@@ -234,3 +234,10 @@
 4. Verify that the 84.2 MHz voice-like transmission plays only once per game session and that closing the receiver, locking the signal, loading a checkpoint, and disposing the game stop radio playback.
 5. If runtime checks pass, decide whether to add original/licensed spoken recordings or retain the generated carrier texture. Do not use unlicensed audio.
 6. Do not begin another major gameplay system until the audio behavior has been tested in the actual desktop game.
+
+
+### Final verification after audio polish
+- Follow-up commit 46c846e5b208bcdf813e1369d4dc7e4ba622456e includes the static melody-note array optimization and clarifies that the 84.2 MHz station carries a voice-like modulation rather than recorded speech.
+- Push workflow 50370750091 completed successfully for that commit: Release build with 0 warnings and 0 errors; 36 tests passed, 0 failed, 0 skipped.
+- Pull-request workflow 50370759295 completed successfully for the same commit: Release build with 0 warnings and 0 errors; 36 tests passed, 0 failed, 0 skipped.
+- The final documentation-only follow-up will be checked by CI as well. The desktop runtime audio test remains outstanding.
