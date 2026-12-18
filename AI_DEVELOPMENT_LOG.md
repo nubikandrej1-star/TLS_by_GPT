@@ -130,3 +130,36 @@
 2. Confirm the font content asset builds, the full solution builds, and the automated tests execute and pass.
 3. If any check fails, diagnose and fix only that failure; do not start radio feature work.
 4. If all checks pass, inspect `GameTLS.cs`, `GameObjects/StationRoom.cs`, `GameObjects/RoomObject.cs`, and the radio assets before designing the frequency-tuning system.
+
+
+## Stage: chapter-one radio frequency tuning
+
+### Analysis
+- Verified the latest CI runs after the deterministic font correction: the push and pull-request workflows both completed successfully.
+- The build reported zero warnings and zero errors. The existing xUnit suite passed all 20 tests.
+- Re-read the radio requirements in the game concept and inspected GameTLS.cs, GameObjects/StationRoom.cs, GameObjects/RoomObject.cs, GameObjects/Player.cs, Save/SaveManager.cs, Content/Content.mgcb, and the existing xUnit tests.
+- The previous radio interaction immediately marked the signal as heard on the first E press. It had no frequency state, tuning limits, broadcast definitions, signal feedback, or confirmation gate.
+- The terminal clue did not contain a frequency, so a concrete target carrier could not be derived from it.
+
+### Implementation
+- Added Project1/Systems/RadioSystem.cs as an isolated, testable radio domain system.
+- Frequencies are stored as integer tenths of MHz to avoid floating-point drift. The dial spans 80.0–100.0 MHz in 0.1 MHz increments and stops at both limits without wrapping.
+- Added five broadcast definitions: static, weather loop, distress call, carrier silence, and the unknown signal.
+- Signal strength is calculated from the nearest broadcast and updates as the dial moves.
+- The control-room terminal now explicitly identifies the emergency beacon at 97.3 MHz. RadioSystem extracts and validates that target from the actual terminal clue text; it does not independently hard-code the target as the progression source.
+- The Radio Room interaction now opens a tuning state. Left/Right tune the receiver, Enter attempts a signal lock, and Escape closes the receiver without quitting the game.
+- The signal is marked as heard only after the tuned frequency falls within the defined ±0.1 MHz lock tolerance. Chapter completion remains a separate interaction after the signal has been acquired.
+- The tuning state blocks player movement and ordinary interaction input while active. Existing save schema remains unchanged; the receiver returns to its initial dial position after loading, while persisted chapter progression remains authoritative.
+- Added Project1.Tests/RadioSystemTests.cs for target extraction, tuning access requirements, tuning step size, lower/upper limits, signal-strength feedback, lock tolerance, progression gating, and broadcast definitions.
+
+### Verification
+- Implementation commit has been pushed to feature/playable-gameplay-loop.
+- GitHub Actions build and tests are pending for this radio implementation commit. Do not report the radio stage as verified until both push and pull-request CI runs finish successfully.
+- Interactive runtime testing is not available through the connected GitHub interface and remains outstanding.
+
+### Next development instructions
+1. Inspect the new push and pull-request CI runs and verify the solution build plus all existing and new radio tests.
+2. If CI fails, fix the specific failure and rerun the checks before extending gameplay.
+3. If CI passes, perform a source-level review of the radio interaction and chapter progression flow. Confirm the tuning overlay is only active in the Radio Room and Escape closes the overlay rather than exiting the game.
+4. Record the final test count and commit hash in this log.
+5. Do not begin another major gameplay system until the radio feature has passed verification.

@@ -5,11 +5,15 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Media;
 using TLS.GameObjects;
+using TLS.Systems;
 
 namespace The_Last_Signal
 {
     public class GameTLS : Game
     {
+        private const string TerminalClue =
+            "LOG 04: Evacuation cancelled. Emergency beacon carrier: 97.3 MHz. The radio room received a signal AFTER the last broadcast ended.";
+
         private readonly GraphicsDeviceManager _graphics;
         private SpriteBatch _spriteBatch = default!;
         private Texture2D _pixel = default!;
@@ -17,7 +21,9 @@ namespace The_Last_Signal
         private Song _theme = default!;
         private Player _player = default!;
         private StationRoom[] _rooms = Array.Empty<StationRoom>();
+        private readonly RadioSystem _radio = new RadioSystem();
         private int _currentRoom;
+        private bool _isRadioTuning;
         private KeyboardState _previousKeyboard;
         private bool _powerRestored;
         private bool _terminalRead;
@@ -76,11 +82,50 @@ namespace The_Last_Signal
         protected override void Update(GameTime gameTime)
         {
             KeyboardState keyboard = Keyboard.GetState();
-            if (keyboard.IsKeyDown(Keys.Escape))
-                Exit();
 
             if (_messageTime > 0)
                 _messageTime -= (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+            if (_isRadioTuning)
+            {
+                if (Pressed(keyboard, Keys.Escape))
+                {
+                    _isRadioTuning = false;
+                    SetMessage("You lower the receiver.");
+                }
+                else
+                {
+                    if (Pressed(keyboard, Keys.Left) && !_radio.TryTune(-1))
+                        SetMessage("The tuning dial has reached 80.0 MHz.", 1.2f);
+
+                    if (Pressed(keyboard, Keys.Right) && !_radio.TryTune(1))
+                        SetMessage("The tuning dial has reached 100.0 MHz.", 1.2f);
+
+                    if (Pressed(keyboard, Keys.Enter))
+                    {
+                        if (_radio.TryConfirmSignal())
+                        {
+                            _isRadioTuning = false;
+                            _signalHeard = true;
+                            SetMessage("SIGNAL FOUND: \"...if anyone can hear this, do not come outside...\"", 9f);
+                            MediaPlayer.Volume = 0.5f;
+                        }
+                        else
+                        {
+                            SetMessage(
+                                "No lock. Signal strength: " + _radio.SignalStrengthPercent + "%.",
+                                2f);
+                        }
+                    }
+                }
+
+                _previousKeyboard = keyboard;
+                base.Update(gameTime);
+                return;
+            }
+
+            if (Pressed(keyboard, Keys.Escape))
+                Exit();
 
             if (Pressed(keyboard, Keys.F5)) SaveGame();
             if (Pressed(keyboard, Keys.F9)) LoadGame();
@@ -137,7 +182,17 @@ namespace The_Last_Signal
                     if (!_terminalRead)
                     {
                         _terminalRead = true;
-                        SetMessage("LOG 04: Evacuation cancelled. The radio room received a signal AFTER the last broadcast ended.", 8f);
+                        _radio.SetProgression(_powerRestored, _terminalRead);
+
+                        if (!_radio.TrySetTargetFromClue(TerminalClue))
+                        {
+                            _terminalRead = false;
+                            _radio.SetProgression(_powerRestored, _terminalRead);
+                            SetMessage("The terminal log is damaged. Its receiver frequency cannot be recovered.", 8f);
+                            break;
+                        }
+
+                        SetMessage(TerminalClue, 8f);
                     }
                     else
                     {
@@ -158,9 +213,14 @@ namespace The_Last_Signal
                     }
                     if (!_signalHeard)
                     {
-                        _signalHeard = true;
-                        SetMessage("SIGNAL FOUND: \"...if anyone can hear this, do not come outside...\"", 9f);
-                        MediaPlayer.Volume = 0.5f;
+                        if (!_radio.CanTune)
+                        {
+                            SetMessage("The receiver cannot decode the terminal frequency.");
+                            break;
+                        }
+
+                        _isRadioTuning = true;
+                        SetMessage("The receiver wakes. Find the beacon frequency and press ENTER to lock it.", 4f);
                     }
                     else if (!_gameCompleted)
                     {
@@ -234,6 +294,7 @@ namespace The_Last_Signal
             _terminalRead = data.TerminalRead;
             _signalHeard = data.SignalHeard;
             _gameCompleted = data.GameCompleted;
+            RefreshRadioState();
 
             foreach (StationRoom stationRoom in _rooms)
                 stationRoom.SetPower(_powerRestored);
@@ -270,6 +331,9 @@ namespace The_Last_Signal
                 + "   SIGNAL " + (_signalHeard ? "FOUND" : "UNKNOWN");
             _spriteBatch.DrawString(_hudFont, status, new Vector2(255, 27), new Color(135, 151, 161));
 
+            if (_isRadioTuning)
+                DrawRadioOverlay();
+
             if (_messageTime > 0)
             {
                 DrawPanel(new Rectangle(16, 278, 608, 54), new Color(7, 10, 15, 235));
@@ -277,11 +341,46 @@ namespace The_Last_Signal
             }
 
             DrawPanel(new Rectangle(0, 338, 640, 22), new Color(7, 10, 15, 230));
-            _spriteBatch.DrawString(_hudFont, "WASD Move   SHIFT Run   E Interact   F5 Save   F9 Load   ESC Quit",
+            string controls = _isRadioTuning
+                ? "LEFT/RIGHT Tune   ENTER Lock   ESC Close"
+                : "WASD Move   SHIFT Run   E Interact   F5 Save   F9 Load   ESC Quit";
+            _spriteBatch.DrawString(_hudFont, controls,
                 new Vector2(12, 341), new Color(145, 155, 165));
 
             _spriteBatch.End();
             base.Draw(gameTime);
+        }
+
+        private void RefreshRadioState()
+        {
+            _isRadioTuning = false;
+            _radio.SetProgression(_powerRestored, _terminalRead);
+
+            if (_terminalRead)
+                _radio.TrySetTargetFromClue(TerminalClue);
+        }
+
+        private void DrawRadioOverlay()
+        {
+            DrawPanel(new Rectangle(104, 92, 432, 160), new Color(3, 7, 12, 245));
+            _spriteBatch.DrawString(_hudFont, "SHORTWAVE RECEIVER",
+                new Vector2(124, 106), new Color(180, 205, 213));
+            _spriteBatch.DrawString(_hudFont,
+                "FREQUENCY  " + _radio.CurrentFrequencyText + " MHz",
+                new Vector2(124, 132), Color.White);
+            _spriteBatch.DrawString(_hudFont,
+                "SIGNAL  " + _radio.SignalStrengthPercent + "%",
+                new Vector2(124, 158), new Color(190, 202, 190));
+
+            DrawPanel(new Rectangle(124, 184, 392, 10), new Color(35, 42, 48));
+            int signalWidth = 392 * _radio.SignalStrengthPercent / 100;
+            if (signalWidth > 0)
+                DrawPanel(new Rectangle(124, 184, signalWidth, 10), new Color(105, 170, 150));
+
+            _spriteBatch.DrawString(_hudFont, _radio.CurrentBroadcastName,
+                new Vector2(124, 204), new Color(180, 205, 213));
+            _spriteBatch.DrawString(_hudFont, _radio.CurrentBroadcastMessage,
+                new Vector2(124, 224), Color.White);
         }
 
         private void DrawPanel(Rectangle bounds, Color color) =>
