@@ -208,6 +208,12 @@ namespace The_Last_Signal
             if (data.RoomIndex < 0 || data.RoomIndex >= roomCount)
                 return false;
 
+            // These progression flags are only reachable in this order in chapter one.
+            if ((data.TerminalRead && !data.PowerRestored) ||
+                (data.SignalHeard && !data.TerminalRead) ||
+                (data.GameCompleted && !data.SignalHeard))
+                return false;
+
             Vector2 position = data.PlayerPosition;
             if (float.IsNaN(position.X) || float.IsInfinity(position.X) ||
                 float.IsNaN(position.Y) || float.IsInfinity(position.Y))

@@ -50,7 +50,7 @@
 ### Implemented
 - Added `Project1/Save/SaveManager.cs` with immutable `SaveData`.
 - Preserved the exact `TLS_SAVE_1` eight-line format and invariant-culture numeric representation.
-- Save now validates room index, finite coordinates, and player collision bounds before writing.
+- Save now validates room index, chapter progression invariants, finite coordinates, and player collision bounds before writing.
 - Save writes a uniquely named temporary file in the destination directory, flushes it to disk, then replaces the active checkpoint. Failed writes clean up the temporary file and do not intentionally truncate the old checkpoint.
 - Load parses all fields into a temporary snapshot, validates the complete snapshot, and only then returns it to `GameTLS`.
 - `GameTLS.LoadGame` applies state only after successful validation and synchronizes room power and music volume.
@@ -59,7 +59,7 @@
 ### Verification
 - Source-level checks confirm the legacy header, field order, and eight-field layout are preserved.
 - Source-level checks confirm validation occurs before assigning loaded state.
-- Source-level checks confirm NaN and infinity are rejected and room/player bounds are validated.
+- Source-level checks confirm NaN and infinity are rejected, chapter progression flags cannot skip prerequisites, and room/player bounds are validated.
 - Source-level checks confirm temporary-file writing and cleanup are present.
 - The .NET SDK is absent in the execution environment. Build, automated C# tests, and interactive MonoGame tests remain unperformed and are not reported as passing.
 
