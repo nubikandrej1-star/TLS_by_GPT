@@ -98,7 +98,8 @@ namespace TLS.GameObjects
             _objects.Add(new RoomObject(RoomObjectType.Decoration, new Rectangle(80, 80, 480, 18), new Color(48, 51, 58)));
             _objects.Add(new RoomObject(RoomObjectType.Decoration, new Rectangle(80, 260, 480, 18), new Color(48, 51, 58)));
             AddDoor(new Rectangle(0, 145, 28, 70), 0, new Vector2(570, 180), false);
-            AddDoor(new Rectangle(300, 12, 70, 28), 2, new Vector2(335, 315), false);
+            // Spawn inside the room, clear of the bottom wall and doorway collision.
+            AddDoor(new Rectangle(300, 12, 70, 28), 2, new Vector2(335, 270), false);
             AddDoor(new Rectangle(470, 332, 70, 28), 3, new Vector2(505, 45), true);
         }
 
@@ -114,7 +115,8 @@ namespace TLS.GameObjects
             _objects.Add(new RoomObject(RoomObjectType.Terminal, new Rectangle(250, 95, 120, 35), new Color(40, 55, 60), true, true, -1, default, "Press E to read the terminal"));
             _objects.Add(new RoomObject(RoomObjectType.Decoration, new Rectangle(100, 210, 160, 30), new Color(55, 58, 63), true));
             AddDoor(new Rectangle(470, 145, 28, 70), 4, new Vector2(45, 180), true);
-            AddDoor(new Rectangle(470, 0, 70, 28), 1, new Vector2(505, 310), false);
+            // Spawn inside the corridor, clear of its bottom wall and doorway collision.
+            AddDoor(new Rectangle(470, 0, 70, 28), 1, new Vector2(505, 270), false);
         }
 
         private void BuildRadio()
