@@ -149,8 +149,9 @@ namespace TheLastSignal.Tests
             RadioSystem radio = new RadioSystem();
 
             Assert.Equal(5, radio.Broadcasts.Count);
-            Assert.Contains(radio.Broadcasts, broadcast => broadcast.Name == "WEATHER LOOP");
-            Assert.Contains(radio.Broadcasts, broadcast => broadcast.Name == "DISTRESS CALL");
+            Assert.Contains(radio.Broadcasts, broadcast => broadcast.Name == "MUSIC");
+            Assert.Contains(radio.Broadcasts, broadcast => broadcast.Name == "VOICE");
+            Assert.Contains(radio.Broadcasts, broadcast => broadcast.Name == "SILENCE");
             Assert.Contains(radio.Broadcasts, broadcast => broadcast.Name == "UNKNOWN SIGNAL");
         }
     }

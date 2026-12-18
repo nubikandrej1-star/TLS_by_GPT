@@ -163,3 +163,30 @@
 3. If CI passes, perform a source-level review of the radio interaction and chapter progression flow. Confirm the tuning overlay is only active in the Radio Room and Escape closes the overlay rather than exiting the game.
 4. Record the final test count and commit hash in this log.
 5. Do not begin another major gameplay system until the radio feature has passed verification.
+
+
+## Stage: radio CI verification and concept alignment
+
+### Verification completed
+- GitHub Actions push run 50369343102 completed successfully for commit 79e1700f4d4c23ac6a9205c9e30bc329a8aae24e.
+- GitHub Actions pull-request run 50369354516 completed successfully for the same commit.
+- Both workflows completed the bundled-font check, dependency restore, Release solution build, and automated tests.
+- Both builds reported 0 warnings and 0 errors.
+- Both test runs reported 33 passed, 0 failed, 0 skipped (33 total). The test count is 33, not the earlier estimate of 30, because parameterized test cases are counted individually.
+- Source-level review confirmed the tuning overlay is entered only through the Radio Room interaction. While tuning is active, movement, room interaction, save/load hotkeys, and global Escape-to-quit are suppressed; Escape closes the tuning overlay.
+- Source-level review confirmed successful tuning sets the existing signal progression flag, and chapter completion remains a separate interaction.
+- The project file uses the SDK default compile item inclusion, so the new Systems and test source files are compiled without manually editing project include lists.
+- Interactive MonoGame runtime verification is still outstanding because the connected GitHub interface cannot launch the desktop game.
+
+### Concept alignment correction
+- Compared the five broadcast definitions against the frequency list in TLS concept.txt.
+- The intended frequencies are 80.4 MHz Static, 81.7 MHz Music, 84.2 MHz Voice, 90.8 MHz Silence, and 97.3 MHz Unknown Signal.
+- Corrected the 81.7, 84.2, and 90.8 broadcast labels/messages to match the concept rather than the earlier provisional Weather Loop, Distress Call, and Carrier Silence labels.
+- Updated broadcast-definition assertions to check Music, Voice, and Silence explicitly.
+- This is a focused content correction; frequency values, tuning behavior, signal strength, lock tolerance, and chapter progression are unchanged.
+
+### Next verification
+- The concept-alignment correction is committed separately after the previously green radio implementation.
+- Run both push and pull-request CI for the new head. Confirm the Release build has 0 warnings/errors and all 33 tests pass.
+- If both workflows pass, the radio frequency-tuning milestone is CI-verified. Do not claim interactive runtime verification.
+- Next development stage: implement meaningful broadcast playback/presentation behavior for the five radio stations, starting with a review of existing audio assets and MonoGame audio handling. Preserve the current tuning model and avoid adding another major gameplay system. Add tests for broadcast selection and any stateful one-time broadcast behavior before integration.

@@ -35,9 +35,9 @@ namespace TLS.Systems
             Array.AsReadOnly(new[]
             {
                 new RadioBroadcast(804, "STATIC", "A low wash of electrical interference."),
-                new RadioBroadcast(817, "WEATHER LOOP", "A forecast repeats without a date."),
-                new RadioBroadcast(842, "DISTRESS CALL", "A distant voice asks if the station is staffed."),
-                new RadioBroadcast(908, "CARRIER SILENCE", "The carrier is present, but no voice follows."),
+                new RadioBroadcast(817, "MUSIC", "A thin melody plays beneath a layer of static."),
+                new RadioBroadcast(842, "VOICE", "A distant voice asks if the station is staffed."),
+                new RadioBroadcast(908, "SILENCE", "The carrier is present, but no voice follows."),
                 new RadioBroadcast(973, "UNKNOWN SIGNAL", "A voice repeats: do not come outside.")
             });
 
