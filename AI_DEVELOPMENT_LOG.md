@@ -65,13 +65,14 @@
 
 ### Known limitations
 - `File.Move(temp, destination, overwrite: true)` uses same-directory replacement; atomicity ultimately depends on the host filesystem and operating system.
-- The project still has no automated test project or CI workflow.
+- Added a dedicated xUnit test project and GitHub Actions .NET 9 build/test workflow in the follow-up CI stage.
 - Existing game architecture still lacks the concept's flashlight, full radio frequency tuning, dynamic lighting, reality system, psychological director, and region progression.
 
 ## Next development stage
-1. Re-read `AI_DEVELOPMENT_LOG.md` and inspect current `SaveManager.cs`, `GameTLS.cs`, and `StationRoom.cs`.
-2. Add an automated test project for SaveManager once a .NET 9 SDK environment is available. Cover legacy save round-trip, malformed/truncated files, extra lines, invalid booleans, invalid room indices, NaN/Infinity, room-edge coordinates, and failed replacement preserving the previous checkpoint.
-3. Run `dotnet build Project1.sln` and all tests in a .NET 9 environment.
-4. If save tests pass, proceed to the radio frequency system: define explicit frequency bands and station broadcasts, implement tuning input and scan feedback, and connect the first chapter's radio puzzle to terminal clues without breaking the existing progression.
-5. Commit verified changes on `feature/playable-gameplay-loop`; never force-push or rewrite history.
+1. Inspect the latest GitHub Actions run for the `.NET CI` workflow and resolve any restore, build, or test failures before adding gameplay features.
+2. If CI is green, extend the radio room with the concept's signature frequency-scanning mechanic. Inspect `GameTLS.cs`, `GameObjects/StationRoom.cs`, `GameObjects/RoomObject.cs`, and radio assets first.
+3. Introduce a small RadioSystem with a tunable frequency value, a defined scan range/step, station broadcast definitions, and clear signal-strength feedback. Keep the chapter-one terminal clue as the source for the target frequency.
+4. Make the existing E interaction confirm a tuned signal rather than immediately completing the radio puzzle on the first interaction. Preserve the chapter progression order: restore power, read terminal, acquire the correct signal, then complete chapter one.
+5. Add unit tests for frequency stepping, clamping/wrapping, signal detection tolerance, and locked progression. Run the full .NET CI workflow and verify existing save tests remain green.
+6. Commit verified changes on `feature/playable-gameplay-loop`; never force-push or rewrite history.
 

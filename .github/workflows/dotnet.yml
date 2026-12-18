@@ -1,0 +1,32 @@
+name: .NET CI
+
+on:
+  push:
+    branches:
+      - master
+      - feature/playable-gameplay-loop
+  pull_request:
+    branches:
+      - master
+      - feature/playable-gameplay-loop
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Restore test project and dependencies
+        run: dotnet restore Project1.Tests/TLS.Tests.csproj
+
+      - name: Build game solution
+        run: dotnet build Project1.sln --configuration Release --no-restore
+
+      - name: Run automated tests
+        run: dotnet test Project1.Tests/TLS.Tests.csproj --configuration Release --no-restore
