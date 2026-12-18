@@ -1,3 +1,4 @@
+using System.Linq;
 using TLS.Systems;
 using Xunit;
 
@@ -144,15 +145,95 @@ namespace TheLastSignal.Tests
         }
 
         [Fact]
-        public void BroadcastDefinitions_ContainSeveralDistinctStations()
+        public void BroadcastDefinitions_ContainExpectedStationsAndAudioProfiles()
         {
             RadioSystem radio = new RadioSystem();
 
             Assert.Equal(5, radio.Broadcasts.Count);
-            Assert.Contains(radio.Broadcasts, broadcast => broadcast.Name == "MUSIC");
-            Assert.Contains(radio.Broadcasts, broadcast => broadcast.Name == "VOICE");
-            Assert.Contains(radio.Broadcasts, broadcast => broadcast.Name == "SILENCE");
-            Assert.Contains(radio.Broadcasts, broadcast => broadcast.Name == "UNKNOWN SIGNAL");
+            Assert.Collection(
+                radio.Broadcasts,
+                broadcast =>
+                {
+                    Assert.Equal(804, broadcast.FrequencyTenths);
+                    Assert.Equal("STATIC", broadcast.Name);
+                    Assert.Equal(RadioAudioProfile.Static, broadcast.AudioProfile);
+                    Assert.False(broadcast.PlayOnce);
+                },
+                broadcast =>
+                {
+                    Assert.Equal(817, broadcast.FrequencyTenths);
+                    Assert.Equal("MUSIC", broadcast.Name);
+                    Assert.Equal(RadioAudioProfile.Music, broadcast.AudioProfile);
+                    Assert.False(broadcast.PlayOnce);
+                },
+                broadcast =>
+                {
+                    Assert.Equal(842, broadcast.FrequencyTenths);
+                    Assert.Equal("VOICE", broadcast.Name);
+                    Assert.Equal(RadioAudioProfile.Voice, broadcast.AudioProfile);
+                    Assert.True(broadcast.PlayOnce);
+                },
+                broadcast =>
+                {
+                    Assert.Equal(908, broadcast.FrequencyTenths);
+                    Assert.Equal("SILENCE", broadcast.Name);
+                    Assert.Equal(RadioAudioProfile.Silence, broadcast.AudioProfile);
+                    Assert.False(broadcast.PlayOnce);
+                },
+                broadcast =>
+                {
+                    Assert.Equal(973, broadcast.FrequencyTenths);
+                    Assert.Equal("UNKNOWN SIGNAL", broadcast.Name);
+                    Assert.Equal(RadioAudioProfile.UnknownSignal, broadcast.AudioProfile);
+                    Assert.False(broadcast.PlayOnce);
+                });
+        }
+
+        [Fact]
+        public void CurrentBroadcast_SelectsNearestStationAndLeavesWideGapsStatic()
+        {
+            RadioSystem radio = CreateUnlockedRadio();
+
+            Assert.Equal(804, radio.CurrentBroadcast?.FrequencyTenths);
+
+            for (int i = 0; i < 17; i++)
+                Assert.True(radio.TryTune(1));
+
+            Assert.Equal(817, radio.CurrentBroadcast?.FrequencyTenths);
+
+            for (int i = 0; i < 33; i++)
+                Assert.True(radio.TryTune(1));
+
+            Assert.Equal(850, radio.CurrentFrequencyTenths);
+            Assert.Null(radio.CurrentBroadcast);
+            Assert.Equal("STATIC", radio.CurrentBroadcastName);
+            Assert.Equal(0, radio.SignalStrengthPercent);
+        }
+
+        [Fact]
+        public void PlaybackTracker_AllowsOneTimeBroadcastOnlyOnce()
+        {
+            RadioSystem radio = new RadioSystem();
+            RadioBroadcast voice = radio.Broadcasts.Single(
+                broadcast => broadcast.AudioProfile == RadioAudioProfile.Voice);
+            RadioPlaybackTracker tracker = new RadioPlaybackTracker();
+
+            Assert.True(tracker.TryBeginPlayback(voice));
+            Assert.True(tracker.HasBeenHeard(voice));
+            Assert.False(tracker.TryBeginPlayback(voice));
+        }
+
+        [Fact]
+        public void PlaybackTracker_AllowsRepeatableBroadcastsToPlayAgain()
+        {
+            RadioSystem radio = new RadioSystem();
+            RadioBroadcast music = radio.Broadcasts.Single(
+                broadcast => broadcast.AudioProfile == RadioAudioProfile.Music);
+            RadioPlaybackTracker tracker = new RadioPlaybackTracker();
+
+            Assert.True(tracker.TryBeginPlayback(music));
+            Assert.True(tracker.TryBeginPlayback(music));
+            Assert.False(tracker.HasBeenHeard(music));
         }
     }
 }

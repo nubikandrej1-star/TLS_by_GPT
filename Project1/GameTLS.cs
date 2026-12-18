@@ -22,6 +22,7 @@ namespace The_Last_Signal
         private Player _player = default!;
         private StationRoom[] _rooms = Array.Empty<StationRoom>();
         private readonly RadioSystem _radio = new RadioSystem();
+        private RadioAudioSystem? _radioAudio;
         private int _currentRoom;
         private bool _isRadioTuning;
         private KeyboardState _previousKeyboard;
@@ -55,6 +56,7 @@ namespace The_Last_Signal
             _hudFont = Content.Load<SpriteFont>("Fonts/Hud");
             _player = Player.CreatePlayer(Content.Load<Texture2D>("Textures/PlayerAtlas"));
             _theme = Content.Load<Song>("Songs/Alone");
+            _radioAudio = new RadioAudioSystem();
 
             _rooms = new[]
             {
@@ -91,21 +93,33 @@ namespace The_Last_Signal
                 if (Pressed(keyboard, Keys.Escape))
                 {
                     _isRadioTuning = false;
+                    _radioAudio?.Stop();
                     SetMessage("You lower the receiver.");
                 }
                 else
                 {
-                    if (Pressed(keyboard, Keys.Left) && !_radio.TryTune(-1))
-                        SetMessage("The tuning dial has reached 80.0 MHz.", 1.2f);
+                    if (Pressed(keyboard, Keys.Left))
+                    {
+                        if (_radio.TryTune(-1))
+                            _radioAudio?.Select(_radio.CurrentBroadcast);
+                        else
+                            SetMessage("The tuning dial has reached 80.0 MHz.", 1.2f);
+                    }
 
-                    if (Pressed(keyboard, Keys.Right) && !_radio.TryTune(1))
-                        SetMessage("The tuning dial has reached 100.0 MHz.", 1.2f);
+                    if (Pressed(keyboard, Keys.Right))
+                    {
+                        if (_radio.TryTune(1))
+                            _radioAudio?.Select(_radio.CurrentBroadcast);
+                        else
+                            SetMessage("The tuning dial has reached 100.0 MHz.", 1.2f);
+                    }
 
                     if (Pressed(keyboard, Keys.Enter))
                     {
                         if (_radio.TryConfirmSignal())
                         {
                             _isRadioTuning = false;
+                            _radioAudio?.Stop();
                             _signalHeard = true;
                             SetMessage("SIGNAL FOUND: \"...if anyone can hear this, do not come outside...\"", 9f);
                             MediaPlayer.Volume = 0.5f;
@@ -220,6 +234,7 @@ namespace The_Last_Signal
                         }
 
                         _isRadioTuning = true;
+                        _radioAudio?.Select(_radio.CurrentBroadcast);
                         SetMessage("The receiver wakes. Find the beacon frequency and press ENTER to lock it.", 4f);
                     }
                     else if (!_gameCompleted)
@@ -354,6 +369,7 @@ namespace The_Last_Signal
         private void RefreshRadioState()
         {
             _isRadioTuning = false;
+            _radioAudio?.Stop();
             _radio.SetProgression(_powerRestored, _terminalRead);
 
             if (_terminalRead)
@@ -381,6 +397,14 @@ namespace The_Last_Signal
                 new Vector2(124, 204), new Color(180, 205, 213));
             _spriteBatch.DrawString(_hudFont, _radio.CurrentBroadcastMessage,
                 new Vector2(124, 224), Color.White);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                _radioAudio?.Dispose();
+
+            base.Dispose(disposing);
         }
 
         private void DrawPanel(Rectangle bounds, Color color) =>

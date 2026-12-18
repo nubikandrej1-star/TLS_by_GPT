@@ -5,17 +5,35 @@ using System.Text.RegularExpressions;
 
 namespace TLS.Systems
 {
+    public enum RadioAudioProfile
+    {
+        Static,
+        Music,
+        Voice,
+        Silence,
+        UnknownSignal
+    }
+
     public sealed class RadioBroadcast
     {
         public int FrequencyTenths { get; }
         public string Name { get; }
         public string Message { get; }
+        public RadioAudioProfile AudioProfile { get; }
+        public bool PlayOnce { get; }
 
-        public RadioBroadcast(int frequencyTenths, string name, string message)
+        public RadioBroadcast(
+            int frequencyTenths,
+            string name,
+            string message,
+            RadioAudioProfile audioProfile,
+            bool playOnce = false)
         {
             FrequencyTenths = frequencyTenths;
             Name = name;
             Message = message;
+            AudioProfile = audioProfile;
+            PlayOnce = playOnce;
         }
     }
 
@@ -34,11 +52,21 @@ namespace TLS.Systems
         private static readonly IReadOnlyList<RadioBroadcast> BroadcastDefinitions =
             Array.AsReadOnly(new[]
             {
-                new RadioBroadcast(804, "STATIC", "A low wash of electrical interference."),
-                new RadioBroadcast(817, "MUSIC", "A thin melody plays beneath a layer of static."),
-                new RadioBroadcast(842, "VOICE", "A distant voice asks if the station is staffed."),
-                new RadioBroadcast(908, "SILENCE", "The carrier is present, but no voice follows."),
-                new RadioBroadcast(973, "UNKNOWN SIGNAL", "A voice repeats: do not come outside.")
+                new RadioBroadcast(
+                    804, "STATIC", "A low wash of electrical interference.",
+                    RadioAudioProfile.Static),
+                new RadioBroadcast(
+                    817, "MUSIC", "A thin melody plays beneath a layer of static.",
+                    RadioAudioProfile.Music),
+                new RadioBroadcast(
+                    842, "VOICE", "A distant voice asks if the station is staffed.",
+                    RadioAudioProfile.Voice, playOnce: true),
+                new RadioBroadcast(
+                    908, "SILENCE", "The carrier is present, but no voice follows.",
+                    RadioAudioProfile.Silence),
+                new RadioBroadcast(
+                    973, "UNKNOWN SIGNAL", "A voice repeats: do not come outside.",
+                    RadioAudioProfile.UnknownSignal)
             });
 
         private static readonly Regex FrequencyPattern = new Regex(
@@ -60,12 +88,12 @@ namespace TLS.Systems
             (CurrentFrequencyTenths % 10).ToString(CultureInfo.InvariantCulture);
 
         public IReadOnlyList<RadioBroadcast> Broadcasts => BroadcastDefinitions;
+        public RadioBroadcast? CurrentBroadcast => FindNearestBroadcast(out _);
 
-        public string CurrentBroadcastName =>
-            FindNearestBroadcast(out _)?.Name ?? "STATIC";
+        public string CurrentBroadcastName => CurrentBroadcast?.Name ?? "STATIC";
 
         public string CurrentBroadcastMessage =>
-            FindNearestBroadcast(out _)?.Message ?? "Only unstructured static answers.";
+            CurrentBroadcast?.Message ?? "Only unstructured static answers.";
 
         public int SignalStrengthPercent
         {
