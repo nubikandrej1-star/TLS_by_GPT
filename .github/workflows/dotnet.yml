@@ -22,6 +22,12 @@ jobs:
         with:
           dotnet-version: 9.0.x
 
+      - name: Install MonoGame font dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes fonts-liberation
+          fc-match Arial
+
       - name: Restore test project and dependencies
         run: dotnet restore Project1.Tests/TLS.Tests.csproj
 
