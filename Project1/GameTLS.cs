@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Globalization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -190,70 +189,57 @@ namespace The_Last_Signal
 
         private void SaveGame()
         {
-            try
+            SaveData data = new SaveData(
+                _currentRoom,
+                _player.Position,
+                _powerRestored,
+                _terminalRead,
+                _signalHeard,
+                _gameCompleted);
+
+            if (SaveManager.TrySave(
+                _savePath,
+                data,
+                _rooms.Length,
+                _player.Bounds.Width,
+                _player.Bounds.Height,
+                out _))
             {
-                Vector2 position = _player.Position;
-                File.WriteAllLines(_savePath, new[]
-                {
-                    "TLS_SAVE_1",
-                    _currentRoom.ToString(CultureInfo.InvariantCulture),
-                    position.X.ToString(CultureInfo.InvariantCulture),
-                    position.Y.ToString(CultureInfo.InvariantCulture),
-                    _powerRestored.ToString(),
-                    _terminalRead.ToString(),
-                    _signalHeard.ToString(),
-                    _gameCompleted.ToString()
-                });
                 SetMessage("Game saved. F9 loads this checkpoint.");
             }
-            catch (Exception)
+            else
             {
-                SetMessage("Could not save the game.");
+                SetMessage("Could not save the game. The previous checkpoint was preserved.");
             }
         }
 
         private void LoadGame()
         {
-            try
+            if (!SaveManager.TryLoad(
+                _savePath,
+                _rooms.Length,
+                _player.Bounds.Width,
+                _player.Bounds.Height,
+                out SaveData? data,
+                out string errorMessage))
             {
-                if (!File.Exists(_savePath))
-                {
-                    SetMessage("No save found. Press F5 to create one.");
-                    return;
-                }
-
-                string[] data = File.ReadAllLines(_savePath);
-                if (data.Length < 8 || data[0] != "TLS_SAVE_1")
-                {
-                    SetMessage("Save file is invalid.");
-                    return;
-                }
-
-                int room = int.Parse(data[1], CultureInfo.InvariantCulture);
-                if (room < 0 || room >= _rooms.Length)
-                {
-                    SetMessage("Save file contains an invalid room.");
-                    return;
-                }
-
-                _currentRoom = room;
-                _player.TeleportTo(new Vector2(
-                    float.Parse(data[2], CultureInfo.InvariantCulture),
-                    float.Parse(data[3], CultureInfo.InvariantCulture)));
-                _powerRestored = bool.Parse(data[4]);
-                _terminalRead = bool.Parse(data[5]);
-                _signalHeard = bool.Parse(data[6]);
-                _gameCompleted = bool.Parse(data[7]);
-
-                foreach (StationRoom stationRoom in _rooms)
-                    stationRoom.SetPower(_powerRestored);
-
-                SetMessage("Checkpoint loaded.");
+                SetMessage(errorMessage);
+                return;
             }
-            catch (Exception)
-            {
-                SetMessage("Could not load the save file.");
-            }
+
+            // Apply the snapshot only after every field and coordinate has been validated.
+            _currentRoom = data!.RoomIndex;
+            _player.TeleportTo(data.PlayerPosition);
+            _powerRestored = data.PowerRestored;
+            _terminalRead = data.TerminalRead;
+            _signalHeard = data.SignalHeard;
+            _gameCompleted = data.GameCompleted;
+
+            foreach (StationRoom stationRoom in _rooms)
+                stationRoom.SetPower(_powerRestored);
+
+            MediaPlayer.Volume = _signalHeard ? 0.5f : _powerRestored ? 0.38f : 0.25f;
+            SetMessage("Checkpoint loaded.");
         }
 
         protected override void Draw(GameTime gameTime)

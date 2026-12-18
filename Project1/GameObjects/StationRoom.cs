@@ -9,6 +9,10 @@ namespace TLS.GameObjects
         private readonly List<RoomObject> _objects = new();
         private readonly Texture2D _pixel;
 
+        public const int RoomWidth = 640;
+        public const int RoomHeight = 360;
+        public const int BoundaryThickness = 12;
+
         public string Name { get; }
         public IReadOnlyList<RoomObject> Objects => _objects;
         public bool PowerRestored { get; private set; }
@@ -72,12 +76,12 @@ namespace TLS.GameObjects
         private void Build()
         {
             _objects.Clear();
-            _objects.Add(new RoomObject(RoomObjectType.Floor, new Rectangle(0, 0, 640, 360), new Color(22, 25, 32)));
-            const int wall = 12;
-            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(0, 0, 640, wall), new Color(55, 58, 66), true));
-            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(0, 348, 640, wall), new Color(55, 58, 66), true));
-            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(0, 0, wall, 360), new Color(55, 58, 66), true));
-            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(628, 0, wall, 360), new Color(55, 58, 66), true));
+            _objects.Add(new RoomObject(RoomObjectType.Floor, new Rectangle(0, 0, RoomWidth, RoomHeight), new Color(22, 25, 32)));
+            const int wall = BoundaryThickness;
+            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(0, 0, RoomWidth, wall), new Color(55, 58, 66), true));
+            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(0, RoomHeight - wall, RoomWidth, wall), new Color(55, 58, 66), true));
+            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(0, 0, wall, RoomHeight), new Color(55, 58, 66), true));
+            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(RoomWidth - wall, 0, wall, RoomHeight), new Color(55, 58, 66), true));
 
             if (Name == "Station Entrance") BuildEntrance();
             else if (Name == "Main Corridor") BuildCorridor();
