@@ -13,6 +13,9 @@ namespace TLS.Systems
     {
         private const int SampleRate = 22050;
         private const int ClipDurationSeconds = 2;
+        private const double MusicNoteDuration = 0.25;
+        private static readonly double[] MusicNotes =
+            { 220.0, 261.63, 293.66, 261.63, 196.0, 246.94, 293.66, 246.94 };
 
         private readonly Dictionary<RadioAudioProfile, SoundEffect> _effects;
         private readonly RadioPlaybackTracker _playbackTracker = new RadioPlaybackTracker();
@@ -117,13 +120,11 @@ namespace TLS.Systems
 
                     case RadioAudioProfile.Music:
                     {
-                        double[] notes = { 220.0, 261.63, 293.66, 261.63, 196.0, 246.94, 293.66, 246.94 };
-                        const double noteDuration = 0.25;
-                        int noteIndex = (int)(time / noteDuration) % notes.Length;
-                        double noteTime = time % noteDuration;
+                        int noteIndex = (int)(time / MusicNoteDuration) % MusicNotes.Length;
+                        double noteTime = time % MusicNoteDuration;
                         double envelope = Math.Min(1.0,
-                            Math.Min(noteTime / 0.025, (noteDuration - noteTime) / 0.025));
-                        double frequency = notes[noteIndex];
+                            Math.Min(noteTime / 0.025, (MusicNoteDuration - noteTime) / 0.025));
+                        double frequency = MusicNotes[noteIndex];
                         sample = (Math.Sin(2.0 * Math.PI * frequency * time)
                             + 0.22 * Math.Sin(4.0 * Math.PI * frequency * time))
                             * 0.065 * envelope;

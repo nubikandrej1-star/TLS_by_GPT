@@ -59,7 +59,7 @@ namespace TLS.Systems
                     817, "MUSIC", "A thin melody plays beneath a layer of static.",
                     RadioAudioProfile.Music),
                 new RadioBroadcast(
-                    842, "VOICE", "A distant voice asks if the station is staffed.",
+                    842, "VOICE", "A broken carrier pulses in uneven bursts, almost like a voice.",
                     RadioAudioProfile.Voice, playOnce: true),
                 new RadioBroadcast(
                     908, "SILENCE", "The carrier is present, but no voice follows.",

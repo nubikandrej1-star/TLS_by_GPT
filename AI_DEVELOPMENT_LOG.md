@@ -190,3 +190,47 @@
 - Run both push and pull-request CI for the new head. Confirm the Release build has 0 warnings/errors and all 33 tests pass.
 - If both workflows pass, the radio frequency-tuning milestone is CI-verified. Do not claim interactive runtime verification.
 - Next development stage: implement meaningful broadcast playback/presentation behavior for the five radio stations, starting with a review of existing audio assets and MonoGame audio handling. Preserve the current tuning model and avoid adding another major gameplay system. Add tests for broadcast selection and any stateful one-time broadcast behavior before integration.
+
+
+## Stage: station-specific radio audio and one-time broadcasts
+
+### Analysis
+- Re-read this development log and reviewed the current branch state after the radio tuning milestone.
+- Re-checked the radio and audio requirements in TLS concept.txt and the mandatory workflow in TLS rules.txt.
+- The concept defines five stations: 80.4 MHz Static, 81.7 MHz Music, 84.2 MHz Voice, 90.8 MHz Silence, and 97.3 MHz Unknown Signal. It also states that some broadcasts should only be heard once.
+- Inspected GameTLS.cs, RadioSystem.cs, Content/Content.mgcb, TLS.csproj, and the existing radio tests.
+- The only existing audio asset is Songs/Alone.mp3. GameTLS uses MediaPlayer for the looping background track; no radio recordings or dedicated audio manager exist.
+- The previous radio implementation presented station descriptions as text only. Adding external audio recordings would introduce assets that are not present in the repository, so this stage uses original generated PCM audio textures rather than pretending recordings exist.
+
+### Implemented
+- Added RadioAudioProfile to define the distinct audio behavior for each station.
+- RadioSystem now exposes CurrentBroadcast so the audio layer can react to the nearest station within the existing signal display range.
+- Added RadioAudioSystem. It generates short, looping 16-bit mono PCM textures at 22.05 kHz for static, melody, voice-like carrier modulation, and the unknown signal's pulsed tones.
+- The 90.8 MHz Silence station deliberately produces no radio effect. The existing background music remains separate and continues playing.
+- The radio effects use MonoGame SoundEffect instances and mix with the existing MediaPlayer soundtrack. No new package or content-pipeline asset was added.
+- Added RadioPlaybackTracker. The 84.2 MHz Voice transmission is marked as one-time and will not replay after it has been heard during the current game session. Other profiles remain repeatable.
+- Integrated radio audio selection with receiver opening and frequency changes. Closing the receiver, locking the signal, loading a checkpoint, and disposing the game stop the active radio effect.
+- Kept the tuning range, step size, lock tolerance, terminal clue, save schema, and chapter progression order unchanged.
+- Added tests for all five station frequencies and profiles, nearest-station selection, static gaps, one-time playback, and repeatable playback.
+- Avoided per-sample melody-array allocation by keeping the note sequence in a static array.
+
+### Verification
+- Implementation commit 38bdbc1c9e9d11056befbe8f5bc71f1c4db15f62 was pushed to feature/playable-gameplay-loop.
+- Push workflow 50370400376 completed successfully. Release build: 0 warnings, 0 errors. Tests: 36 passed, 0 failed, 0 skipped.
+- Pull-request workflow 50370409525 completed successfully for the same commit. Release build: 0 warnings, 0 errors. Tests: 36 passed, 0 failed, 0 skipped.
+- Source review confirms radio audio is stopped on receiver close, successful signal lock, checkpoint load, and game disposal.
+- Interactive MonoGame runtime testing remains outstanding. CI verifies compilation and automated domain tests, not the actual output of a desktop audio device.
+
+### Outstanding issues
+- The Voice profile is a synthetic voice-like carrier texture, not recorded or synthesized speech. Its transmission meaning is currently communicated through the receiver text.
+- One-time playback is tracked for the current game session only; the existing save schema is intentionally unchanged and does not persist broadcast-heard history.
+- Actual audio balance, device compatibility, transition quality, and audible behavior still require a desktop runtime test.
+- The project still has no licensed/recorded dialogue clips for the radio stations.
+
+### Next development instructions
+1. Launch the desktop game on a supported audio device and test the radio receiver at 80.4, 81.7, 84.2, 90.8, and 97.3 MHz.
+2. Verify that static, melody, voice-like modulation, intentional radio silence, and the unknown signal are distinguishable and remain comfortably mixed under Alone.mp3.
+3. Verify that tuning between stations changes audio without restarting the same station on every 0.1 MHz dial step.
+4. Verify that the 84.2 MHz voice-like transmission plays only once per game session and that closing the receiver, locking the signal, loading a checkpoint, and disposing the game stop radio playback.
+5. If runtime checks pass, decide whether to add original/licensed spoken recordings or retain the generated carrier texture. Do not use unlicensed audio.
+6. Do not begin another major gameplay system until the audio behavior has been tested in the actual desktop game.
