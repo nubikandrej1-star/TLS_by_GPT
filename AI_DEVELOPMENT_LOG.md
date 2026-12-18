@@ -96,3 +96,37 @@
 4. Preserve the chapter progression order: restore power -> read terminal clue -> acquire the correct signal -> complete chapter one.
 5. Add unit tests for frequency stepping, bounds behavior, signal tolerance, and progression gating; run the full CI workflow.
 6. Update this log, commit on `feature/playable-gameplay-loop`, and advance the branch with a non-force update guarded by the expected old SHA. Never rewrite history.
+
+
+## Stage: deterministic MonoGame HUD font asset
+
+### Analysis
+- Inspected the failed push and pull-request CI runs for PR #2 at head `a5773e12ebcd555afdc0f3d6868820b930904935`.
+- Both runs restored dependencies successfully and failed in the MonoGame content build at `Project1/Content/Fonts/Hud.spritefont`: `FontDescriptionProcessor` could not find the `Arial` font file. The automated test step was skipped in both runs.
+- Re-examined the earlier CI correction. Installing `fonts-liberation` and checking `fc-match Arial` did not make the font file discoverable by MonoGame's content pipeline. The earlier assumption that this package alone would satisfy the processor was incorrect.
+- Verified the MonoGame spritefont content pipeline supports referencing a font file by filename when that TTF is placed beside the .spritefont file.
+- Selected Liberation Sans Regular as an Arial-metric-compatible, openly licensed font asset so builds no longer depend on host-installed proprietary fonts.
+
+### Implemented
+- Added `Project1/Content/Fonts/LiberationSans-Regular.ttf` as a bundled source font.
+- Changed `Hud.spritefont` to reference the bundled TTF by its exact filename.
+- Added the font's SIL Open Font License as `Project1/Content/Fonts/OFL-LICENSE.txt`.
+- Replaced the ineffective Ubuntu font-package installation with an explicit CI check that the bundled font file exists before restore/build.
+- No gameplay code, progression logic, or radio mechanics were changed.
+
+### Verification
+- Source and workflow changes are prepared as one commit on `feature/playable-gameplay-loop`.
+- The next GitHub Actions run must verify the MonoGame content pipeline can compile the font, then complete the solution build and execute the xUnit suite.
+- No build or test pass is claimed until that run completes successfully.
+- Interactive runtime verification remains outstanding.
+
+### Outstanding issues
+- Inspect the next push and pull-request CI runs, including the font content-build step and xUnit test results.
+- If the bundled TTF is not found by MGCB, inspect its font path resolution and correct the asset reference without disabling content compilation.
+- Only after CI is green, begin the planned radio frequency-tuning system and its unit tests.
+
+### Next execution
+1. Read the latest CI runs for the new branch head.
+2. Confirm the font content asset builds, the full solution builds, and the automated tests execute and pass.
+3. If any check fails, diagnose and fix only that failure; do not start radio feature work.
+4. If all checks pass, inspect `GameTLS.cs`, `GameObjects/StationRoom.cs`, `GameObjects/RoomObject.cs`, and the radio assets before designing the frequency-tuning system.
