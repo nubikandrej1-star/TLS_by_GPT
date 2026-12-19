@@ -93,11 +93,11 @@ namespace TLS.GameObjects
             for (int i = 0; i < _lightBlockers.Count; i++)
             {
                 Rectangle bounds = _lightBlockers[i];
-                spriteBatch.Draw(pixel, bounds, new Color(37, 43, 49));
+                spriteBatch.Draw(pixel, bounds, new Microsoft.Xna.Framework.Color(37, 43, 49));
                 spriteBatch.Draw(pixel, new Rectangle(bounds.X, bounds.Y, bounds.Width, 2),
-                    new Color(91, 105, 109));
+                    new Microsoft.Xna.Framework.Color(91, 105, 109));
                 spriteBatch.Draw(pixel, new Rectangle(bounds.X, bounds.Y, 2, bounds.Height),
-                    new Color(65, 77, 82));
+                    new Microsoft.Xna.Framework.Color(65, 77, 82));
             }
         }
     }
