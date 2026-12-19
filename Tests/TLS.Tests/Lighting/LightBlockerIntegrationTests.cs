@@ -72,6 +72,22 @@ public sealed class LightBlockerIntegrationTests
         Assert.True(room.GetLightBlockers().Count >= 4);
     }
 
+    [Theory]
+    [InlineData("Station Entrance", 5)]
+    [InlineData("Main Corridor", 7)]
+    [InlineData("Generator Room", 6)]
+    [InlineData("Control Room", 7)]
+    [InlineData("Radio Room", 6)]
+    public void EveryStationRoom_HasExpectedExplicitLightBlockers(string roomName, int expectedCount)
+    {
+        var room = new StationRoom(roomName, null!);
+
+        Assert.Equal(expectedCount, room.GetLightBlockers().Count);
+        Assert.All(room.Objects.Where(obj =>
+            obj.Type == RoomObjectType.Wall || obj.Type == RoomObjectType.Door),
+            obj => Assert.True(obj.BlocksLight));
+    }
+
     [Fact]
     public void StationRoom_LightBlockersAreIndependentFromMovementCollision()
     {
