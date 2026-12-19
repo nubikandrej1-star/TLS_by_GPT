@@ -47,3 +47,18 @@
 2. If runtime verification passes, extract the mask into a reusable `LightingEngine` class without changing the current behavior.
 3. Add a basic camera transform before introducing camera-relative world rendering.
 4. Extend the light mask with optional static light sources and simple light-blocking geometry only after the player light and camera are verified.
+
+
+## Menu and interface pass
+- Replaced the persistent radio tuning decoration and flashlight icon with one compact menu glyph and an H key label in the upper-right corner.
+- Added a pause menu opened/closed with H. Escape closes the menu; Escape exits the game only while the menu is closed.
+- The menu pauses player movement and the radio animation while open.
+- Added STATUS, CONTROLS, and TRAINING tabs. The controls tab centralizes current keyboard bindings; the training tab gives short, non-blocking instructions.
+- Added a DejaVu Sans SpriteFont content asset and registered it in Content.mgcb.
+- Kept the existing flashlight implementation unchanged. No LightingEngine extraction or light-blocking geometry was performed in this stage.
+
+### Verification and limitations
+- Source-level review completed for GameTLS.cs, Player.cs, Room.cs, the project file, Content.mgcb, and the game concept.
+- The previous CI build passed for the pre-menu source. A new CI build is required for this change, especially to validate SpriteFont content processing.
+- Runtime menu layout, mouse tab hit targets, and font availability still require launch verification. The UI is designed for the current 640x360 viewport; mouse tab hit positions are centered using that same viewport assumption.
+- Next task: run the new build, fix any content-pipeline or compile issues, then verify H/Escape behavior and menu layout in-game. After that, extract flashlight masking into LightingEngine.cs, test it in runtime, and add simple light-blocking obstacles.
