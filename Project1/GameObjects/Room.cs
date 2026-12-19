@@ -26,7 +26,18 @@ namespace TLS.GameObjects
     {
         private uint lastId = 0;
         private Dictionary<uint, AnimatedCollisionObject> hitboxes { get; set; } = new Dictionary<uint, AnimatedCollisionObject>();
+        private readonly List<Rectangle> _lightBlockers = new List<Rectangle>();
         private ContentManager contentManager;
+
+        public IReadOnlyList<Rectangle> LightBlockers => _lightBlockers;
+
+        public void AddLightBlocker(Rectangle bounds)
+        {
+            if (bounds.Width <= 0 || bounds.Height <= 0)
+                throw new ArgumentOutOfRangeException(nameof(bounds), "Light blockers must have positive dimensions.");
+
+            _lightBlockers.Add(bounds);
+        }
 
         public Room(ContentManager content)
         {
@@ -61,16 +72,32 @@ namespace TLS.GameObjects
             foreach (var hitbox in hitboxes)
             {
                 if (hitbox.Value.Hitbox.Intersects(rectangle) && hitbox.Value.HitboxType == hitboxType)
-                { return true; }
+                    return true;
             }
+
+            if (hitboxType == HitboxType.StopWalking)
+            {
+                for (int i = 0; i < _lightBlockers.Count; i++)
+                    if (_lightBlockers[i].Intersects(rectangle))
+                        return true;
+            }
+
             return false;
         }
 
-        public void Draw(SpriteBatch spriteBatch)
+        public void Draw(SpriteBatch spriteBatch, Texture2D pixel)
         {
-            foreach(var hitbox in hitboxes)
-            {
+            foreach (var hitbox in hitboxes)
                 hitbox.Value.Draw(spriteBatch);
+
+            for (int i = 0; i < _lightBlockers.Count; i++)
+            {
+                Rectangle bounds = _lightBlockers[i];
+                spriteBatch.Draw(pixel, bounds, new Color(37, 43, 49));
+                spriteBatch.Draw(pixel, new Rectangle(bounds.X, bounds.Y, bounds.Width, 2),
+                    new Color(91, 105, 109));
+                spriteBatch.Draw(pixel, new Rectangle(bounds.X, bounds.Y, 2, bounds.Height),
+                    new Color(65, 77, 82));
             }
         }
     }
