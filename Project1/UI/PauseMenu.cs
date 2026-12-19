@@ -39,7 +39,7 @@ namespace TLS.UI
             {
                 int width = 500;
                 int left = (screenWidth - width) / 2;
-                int tabY = (screenHeight - 286) / 2 + 82;
+                int tabY = (screenHeight - 310) / 2 + 82;
                 for (int i = 0; i < Tabs.Length; i++)
                 {
                     Rectangle tab = new Rectangle(left + 22 + i * 148, tabY, 132, 28);
@@ -55,7 +55,7 @@ namespace TLS.UI
                 new Color(1, 4, 8, 205));
 
             int panelWidth = 500;
-            int panelHeight = 286;
+            int panelHeight = 310;
             int left = (screenWidth - panelWidth) / 2;
             int top = (screenHeight - panelHeight) / 2;
             Rectangle panel = new Rectangle(left, top, panelWidth, panelHeight);
@@ -113,28 +113,28 @@ namespace TLS.UI
         private void DrawControls(SpriteBatch batch, int left, int top)
         {
             DrawHeading(batch, "KEY BINDINGS", left + 24, top + 18);
-            DrawLine(batch, "W  A  S  D", "Move", left + 24, top + 27);
-            DrawLine(batch, "LEFT SHIFT", "Run", left + 24, top + 49);
-            DrawLine(batch, "F", "Toggle flashlight", left + 24, top + 71);
-            DrawLine(batch, "H", "Open / close this menu", left + 24, top + 93);
-            DrawLine(batch, "ESC", "Close menu", left + 24, top + 115);
+            DrawLine(batch, "W  A  S  D", "Move", left + 24, top + 42);
+            DrawLine(batch, "LEFT SHIFT", "Run", left + 24, top + 64);
+            DrawLine(batch, "F", "Toggle flashlight", left + 24, top + 86);
+            DrawLine(batch, "H", "Open / close this menu", left + 24, top + 108);
+            DrawLine(batch, "ESC", "Close menu", left + 24, top + 130);
         }
 
         private void DrawTraining(SpriteBatch batch, int left, int top)
         {
             DrawHeading(batch, "FIELD TRAINING", left + 24, top + 18);
-            batch.DrawString(_font, "Movement", new Vector2(left + 24, top + 24),
+            batch.DrawString(_font, "Movement", new Vector2(left + 24, top + 40),
                 new Color(191, 208, 196));
             batch.DrawString(_font, "Use W A S D to move through the station.",
-                new Vector2(left + 24, top + 42), new Color(135, 158, 154));
-            batch.DrawString(_font, "Light", new Vector2(left + 24, top + 62),
+                new Vector2(left + 24, top + 58), new Color(135, 158, 154));
+            batch.DrawString(_font, "Light", new Vector2(left + 24, top + 80),
                 new Color(191, 208, 196));
             batch.DrawString(_font, "Press F to switch the flashlight on or off.",
-                new Vector2(left + 24, top + 80), new Color(135, 158, 154));
-            batch.DrawString(_font, "Menu", new Vector2(left + 24, top + 100),
+                new Vector2(left + 24, top + 98), new Color(135, 158, 154));
+            batch.DrawString(_font, "Menu", new Vector2(left + 24, top + 120),
                 new Color(191, 208, 196));
             batch.DrawString(_font, "Press H at any time to review these notes.",
-                new Vector2(left + 24, top + 118), new Color(135, 158, 154));
+                new Vector2(left + 24, top + 138), new Color(135, 158, 154));
         }
 
         private void DrawHeading(SpriteBatch batch, string text, int x, int y)
