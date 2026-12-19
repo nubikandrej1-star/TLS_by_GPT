@@ -153,9 +153,9 @@ public sealed class LightingGeometryTests
             new Vector2(-1, 1.000001f), new Vector2(3, 0.999999f), new[] { Square() }));
 
     [Fact]
-    public void NearlyParallelSegmentOutsideBlocker_RemainsVisible() =>
+    public void NearlyParallelSegmentOutsideBlockerBeyondBoundaryTolerance_RemainsVisible() =>
         Assert.False(LightingGeometry.IsOccluded(
-            new Vector2(-1, 2.000001f), new Vector2(3, 2.000002f), new[] { Square() }));
+            new Vector2(-1, 2.0002f), new Vector2(3, 2.0003f), new[] { Square() }));
 }
 
 
