@@ -77,10 +77,10 @@ namespace The_Last_Signal
             try
             {
                 _spriteBatch = new SpriteBatch(GraphicsDevice);
-                _menuFont = Content.Load<SpriteFont>("Fonts/MenuFont");
-                _pauseMenu = new PauseMenu(_pixel, _menuFont);
                 _pixel = new Texture2D(GraphicsDevice, 1, 1);
                 _pixel.SetData(new[] { Color.White });
+                _menuFont = Content.Load<SpriteFont>("Fonts/MenuFont");
+                _pauseMenu = new PauseMenu(_pixel, _menuFont);
 
                 // Half-resolution mask keeps the light edge crisp and inexpensive.
                 _lightMask = new Texture2D(GraphicsDevice, 320, 180, false, SurfaceFormat.Color);
@@ -159,7 +159,8 @@ namespace The_Last_Signal
 
             if (_menuOpen)
             {
-                _pauseMenu.Update(keyboardState, _previousKeyboardState, mouseState, _previousMouseState);
+                _pauseMenu.Update(keyboardState, _previousKeyboardState, mouseState, _previousMouseState,
+                    GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
             }
             else
             {
