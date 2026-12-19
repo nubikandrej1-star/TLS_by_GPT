@@ -25,7 +25,75 @@ public sealed class PolygonBlocker
 
         if (_vertices.Any(v => !float.IsFinite(v.X) || !float.IsFinite(v.Y)))
             throw new ArgumentException("Blocker vertices must be finite.", nameof(vertices));
+
+        ValidatePolygon(_vertices, nameof(vertices));
     }
+
+    private static void ValidatePolygon(IReadOnlyList<Vector2> vertices, string parameterName)
+    {
+        // Reject zero-length edges and repeated consecutive vertices before running
+        // intersection checks. The closing edge is included.
+        for (int i = 0; i < vertices.Count; i++)
+        {
+            Vector2 current = vertices[i];
+            Vector2 next = vertices[(i + 1) % vertices.Count];
+            if (Vector2.DistanceSquared(current, next) <= Epsilon * Epsilon)
+                throw new ArgumentException("Blocker polygon cannot contain repeated adjacent vertices or zero-length edges.", parameterName);
+        }
+
+        // A non-zero signed area is required. Accumulate in double precision to
+        // reduce cancellation for large world coordinates.
+        double twiceArea = 0d;
+        for (int i = 0; i < vertices.Count; i++)
+        {
+            Vector2 a = vertices[i];
+            Vector2 b = vertices[(i + 1) % vertices.Count];
+            twiceArea += (double)a.X * b.Y - (double)b.X * a.Y;
+        }
+
+        if (Math.Abs(twiceArea) <= Epsilon)
+            throw new ArgumentException("Blocker polygon must enclose a non-zero area.", parameterName);
+
+        // Non-adjacent edges may neither cross nor touch. Adjacent edges are
+        // expected to meet at their shared endpoint and are therefore skipped.
+        for (int i = 0; i < vertices.Count; i++)
+        {
+            Vector2 a = vertices[i];
+            Vector2 b = vertices[(i + 1) % vertices.Count];
+
+            for (int j = i + 1; j < vertices.Count; j++)
+            {
+                if (j == i || j == (i + 1) % vertices.Count || (j + 1) % vertices.Count == i)
+                    continue;
+
+                Vector2 c = vertices[j];
+                Vector2 d = vertices[(j + 1) % vertices.Count];
+                if (SegmentsIntersectOrTouch(a, b, c, d))
+                    throw new ArgumentException("Blocker polygon must be simple and cannot contain self-intersections or non-adjacent touching edges.", parameterName);
+            }
+        }
+    }
+
+    private static bool SegmentsIntersectOrTouch(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+    {
+        double abC = Orientation(a, b, c);
+        double abD = Orientation(a, b, d);
+        double cdA = Orientation(c, d, a);
+        double cdB = Orientation(c, d, b);
+
+        if (((abC > Epsilon && abD < -Epsilon) || (abC < -Epsilon && abD > Epsilon)) &&
+            ((cdA > Epsilon && cdB < -Epsilon) || (cdA < -Epsilon && cdB > Epsilon)))
+            return true;
+
+        return Math.Abs(abC) <= Epsilon && IsPointOnSegment(c, a, b) ||
+               Math.Abs(abD) <= Epsilon && IsPointOnSegment(d, a, b) ||
+               Math.Abs(cdA) <= Epsilon && IsPointOnSegment(a, c, d) ||
+               Math.Abs(cdB) <= Epsilon && IsPointOnSegment(b, c, d);
+    }
+
+    private static double Orientation(Vector2 a, Vector2 b, Vector2 c) =>
+        ((double)b.X - a.X) * ((double)c.Y - a.Y) -
+        ((double)b.Y - a.Y) * ((double)c.X - a.X);
 }
 
 /// <summary>
