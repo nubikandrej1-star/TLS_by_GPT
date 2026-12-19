@@ -62,3 +62,41 @@
 - The previous CI build passed for the pre-menu source. A new CI build is required for this change, especially to validate SpriteFont content processing.
 - Runtime menu layout, mouse tab hit targets, and font availability still require launch verification. The UI is designed for the current 640x360 viewport; mouse tab hit positions are centered using that same viewport assumption.
 - Next task: run the new build, fix any content-pipeline or compile issues, then verify H/Escape behavior and menu layout in-game. After that, extract flashlight masking into LightingEngine.cs, test it in runtime, and add simple light-blocking obstacles.
+
+## Stage: LightingEngine extraction and first light blockers
+
+### Analysis
+- Re-read the development log and inspected the current `visual/atmospheric-pass` branch before modifying it.
+- Confirmed the H-key menu remains isolated in `Project1/UI/PauseMenu.cs`; menu input and rendering stay in that class.
+- Confirmed the flashlight mask was still generated directly in `GameTLS.DrawFlashlightMask()` at 320x180 resolution, with mouse aiming, F-key toggle, a 225-pixel range, and a soft cone/radial falloff.
+- Confirmed `Room` already owns movement collision objects but had no light-blocking geometry.
+
+### Implemented
+- Added `Project1/Graphics/LightingEngine.cs`. It owns the 320x180 mask texture and reusable pixel buffer, generates the existing cone/radial flashlight mask, and draws it through the existing SpriteBatch pipeline.
+- Added segment-versus-rectangle visibility checks. Rectangular blockers now prevent the flashlight beam from illuminating pixels behind them while their own visible surfaces remain lit.
+- Added `Room.LightBlockers` and `Room.AddLightBlocker`. The same rectangles are rendered as simple crates and participate in player movement collision.
+- Added two visible crates to the prototype room as initial light blockers.
+- Integrated `LightingEngine` into `GameTLS`; the previous mask-generation loop and texture fields were removed from the main game class.
+- The lighting mask is regenerated during gameplay and reused while the pause menu is open, avoiding unnecessary per-frame CPU work while the menu is displayed.
+- Added lightweight generation timing and processed-pixel counters to support profiling.
+
+### Verification
+- Source-level checks confirmed the old inline mask-generation method and buffer fields were removed from `GameTLS`.
+- Source-level checks confirmed the engine retains the original mask resolution, range, cone threshold, and radial falloff.
+- Source-level checks confirmed both obstacles are rendered, block player movement, and are passed to the lighting engine as occluders.
+- A .NET build, automated tests, and interactive gameplay/performance verification have not yet been run in this execution environment. Do not treat this stage as runtime-verified until CI and an actual game launch are completed.
+
+### Outstanding issues
+- Confirm the new `LightingEngine.cs` compiles in GitHub Actions.
+- Visually verify flashlight aiming, toggle behavior, crate illumination, and shadows during gameplay.
+- Profile `LastGenerationMilliseconds` on target hardware. The current CPU path checks each mask pixel against the small blocker list; expand the blocker count only after profiling.
+- Confirm the menu still opens/closes with H/Escape and that the cached light mask does not flicker or reset while the menu is open.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Inspect the GitHub Actions run for the latest `visual/atmospheric-pass` commit. Fix any build/content-pipeline errors before adding more features.
+2. Launch the desktop game and verify F toggles the flashlight, the mouse controls its direction, and the 320x180 mask remains pixel-crisp.
+3. Aim the flashlight across each crate from multiple sides. Confirm the crate face remains visible and the region behind it is darkened; also verify player collision prevents walking through crates.
+4. Open the H menu while the flashlight is active. Confirm the menu renders above the lighting overlay, gameplay remains paused, and closing the menu resumes lighting updates without a stale mask.
+5. Record measured `LightingEngine.LastGenerationMilliseconds` values at the target 640x360 window size and assess whether further optimization is needed.
+6. If CI and runtime checks pass, add focused tests for segment/rectangle occlusion edge cases (parallel rays, source/target inside a blocker, and blockers outside the ray path).
+7. Preserve the separate `PauseMenu` class. Do not move menu drawing or input handling back into `GameTLS`.
