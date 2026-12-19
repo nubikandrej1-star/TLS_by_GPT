@@ -43,11 +43,18 @@ namespace TLS.Systems
             _signalLock = CreateCue(520.0, 1040.0, 0.38, 0.18);
         }
 
-        public void Select(RadioBroadcast? broadcast)
+        public void Select(RadioBroadcast? broadcast) =>
+            Select(broadcast, broadcast?.FrequencyTenths ?? int.MinValue);
+
+        /// <summary>
+        /// Uses the actual dial position as the selection key. Unlisted frequencies
+        /// must remain distinct so old station audio cannot continue after tuning away.
+        /// </summary>
+        public void Select(RadioBroadcast? broadcast, int frequencyTenths)
         {
             ThrowIfDisposed();
 
-            int? frequency = broadcast?.FrequencyTenths;
+            int? frequency = frequencyTenths;
             if (_hasSelection && _selectedFrequencyTenths == frequency)
                 return;
 
