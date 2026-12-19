@@ -11,6 +11,7 @@ namespace TLS.Graphics.Lighting;
 /// </summary>
 public sealed class PolygonBlocker
 {
+    private const float PolygonEpsilon = 1e-5f;
     private readonly Vector2[] _vertices;
 
     public IReadOnlyList<Vector2> Vertices => _vertices;
@@ -37,7 +38,7 @@ public sealed class PolygonBlocker
         {
             Vector2 current = vertices[i];
             Vector2 next = vertices[(i + 1) % vertices.Count];
-            if (Vector2.DistanceSquared(current, next) <= Epsilon * Epsilon)
+            if (Vector2.DistanceSquared(current, next) <= PolygonEpsilon * PolygonEpsilon)
                 throw new ArgumentException("Blocker polygon cannot contain repeated adjacent vertices or zero-length edges.", parameterName);
         }
 
@@ -51,7 +52,7 @@ public sealed class PolygonBlocker
             twiceArea += (double)a.X * b.Y - (double)b.X * a.Y;
         }
 
-        if (Math.Abs(twiceArea) <= Epsilon)
+        if (Math.Abs(twiceArea) <= PolygonEpsilon)
             throw new ArgumentException("Blocker polygon must enclose a non-zero area.", parameterName);
 
         // Non-adjacent edges may neither cross nor touch. Adjacent edges are
@@ -81,14 +82,14 @@ public sealed class PolygonBlocker
         double cdA = Orientation(c, d, a);
         double cdB = Orientation(c, d, b);
 
-        if (((abC > Epsilon && abD < -Epsilon) || (abC < -Epsilon && abD > Epsilon)) &&
-            ((cdA > Epsilon && cdB < -Epsilon) || (cdA < -Epsilon && cdB > Epsilon)))
+        if (((abC > PolygonEpsilon && abD < -PolygonEpsilon) || (abC < -PolygonEpsilon && abD > PolygonEpsilon)) &&
+            ((cdA > PolygonEpsilon && cdB < -PolygonEpsilon) || (cdA < -PolygonEpsilon && cdB > PolygonEpsilon)))
             return true;
 
-        return Math.Abs(abC) <= Epsilon && IsPointOnSegment(c, a, b) ||
-               Math.Abs(abD) <= Epsilon && IsPointOnSegment(d, a, b) ||
-               Math.Abs(cdA) <= Epsilon && IsPointOnSegment(a, c, d) ||
-               Math.Abs(cdB) <= Epsilon && IsPointOnSegment(b, c, d);
+        return Math.Abs(abC) <= PolygonEpsilon && IsPointOnSegment(c, a, b) ||
+               Math.Abs(abD) <= PolygonEpsilon && IsPointOnSegment(d, a, b) ||
+               Math.Abs(cdA) <= PolygonEpsilon && IsPointOnSegment(a, c, d) ||
+               Math.Abs(cdB) <= PolygonEpsilon && IsPointOnSegment(b, c, d);
     }
 
     private static double Orientation(Vector2 a, Vector2 b, Vector2 c) =>
