@@ -187,7 +187,7 @@ namespace The_Last_Signal
 
             byte pulse = (byte)(5 + 4 * (0.5f + 0.5f * (float)Math.Sin(_visualTime * 1.7f)));
             _spriteBatch.Draw(_pixel, new Rectangle(0, 0, width, 3),
-                new Color(100, 145, 160, pulse));
+                new Color(100, 145, 160, (int)pulse));
 
             for (int y = 3; y < height; y += 4)
             {
@@ -201,7 +201,7 @@ namespace The_Last_Signal
                 byte alpha = (byte)(13 + i * 5);
                 int inset = i * edge / 5;
                 int band = Math.Max(1, edge / 5);
-                Color shade = new Color(1, 4, 9, alpha);
+                Color shade = new Color(1, 4, 9, (int)alpha);
                 _spriteBatch.Draw(_pixel, new Rectangle(inset, 0, band, height), shade);
                 _spriteBatch.Draw(_pixel, new Rectangle(width - inset - band, 0, band, height), shade);
                 _spriteBatch.Draw(_pixel, new Rectangle(0, inset, width, band), shade);
@@ -255,7 +255,7 @@ namespace The_Last_Signal
                         }
                         else if (distance <= 0.001f) alpha = 34;
                     }
-                    _lightMaskData[y * maskWidth + x] = new Color(3, 7, 13, alpha);
+                    _lightMaskData[y * maskWidth + x] = new Color(3, 7, 13, (int)alpha);
                 }
             }
             _lightMask.SetData(_lightMaskData);
@@ -305,7 +305,7 @@ namespace The_Last_Signal
                 int barHeight = 3 + i * 3;
                 _spriteBatch.Draw(_pixel,
                     new Rectangle(left + 88 + i * 5, top + 23 - barHeight, 3, barHeight),
-                    new Color(132, 174, 153, (byte)(115 + i * 25)));
+                    new Color(132, 174, 153, 115 + i * 25));
             }
 
             Color lightColor = _flashlightEnabled ? new Color(177, 205, 174, 220) : new Color(86, 98, 101, 130);
@@ -317,7 +317,7 @@ namespace The_Last_Signal
             // Small REC indicator with a subtle pulse.
             byte recAlpha = (byte)(145 + 90 * (0.5f + 0.5f * (float)Math.Sin(_visualTime * 3.2f)));
             _spriteBatch.Draw(_pixel, new Rectangle(width - 25, 15, 4, 4),
-                new Color(190, 72, 61, recAlpha));
+                new Color(190, 72, 61, (int)recAlpha));
             _spriteBatch.Draw(_pixel, new Rectangle(width - 17, 16, 10, 2),
                 new Color(154, 171, 169, 150));
         }
