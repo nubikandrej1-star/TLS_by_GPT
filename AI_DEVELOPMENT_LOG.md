@@ -310,3 +310,35 @@ Add deterministic automated coverage for the player's eight movement directions 
 - On a machine with .NET 9 and a working MonoGame DesktopGL/OpenGL/audio environment, launch the game and perform the original runtime checklist: eight flashlight directions; blockers in all five rooms; visible radial falloff; GPU alpha readback against `A_remaining = A_darkness * (1 - A_mask)`; pause/resume both music and radio while tuning; collision; room transitions; F5/F9.
 - Do not implement adjustable flashlight controls or battery mechanics until runtime verification and confirmed defect fixes are complete.
 - Preserve `LightingRenderer` as the sole lighting composition system; never substitute the legacy `LightingEngine`.
+
+
+## Stage: minimal gameplay HUD with persistent options access (2026-12-19)
+
+### Analysis
+- Inspected the current `master` branch, recent commits, `Project1/GameTLS.cs`, and `Project1/UI/PauseMenu.cs`.
+- Confirmed the gameplay HUD was drawn as a separate post-lighting pass and contained the game title, room name, objective, progression status, transient message panel, and a full control legend.
+- Confirmed H already opens the pause/options interface, and the radio receiver has a dedicated tuning overlay required to complete its frequency puzzle.
+
+### Implemented
+- Removed the title/room header, objective and status readouts, transient message panel, and bottom control legend from normal gameplay.
+- Kept a compact `H OPTIONS` shortcut visible in the upper-right corner.
+- Preserved the radio tuning interface while the receiver puzzle is active.
+- Preserved the pause/options menu and its objective data; the objective is now computed only for the menu instead of being drawn permanently during gameplay.
+- Kept world lighting and atmospheric rendering unchanged.
+
+### Verification
+- Changes were committed directly to `master`.
+- The .NET CI and lighting-test workflows were triggered for the HUD change; their results must be checked before claiming automated verification.
+- Runtime visual inspection is not available through the connected GitHub interface. The in-game layout and mouse/keyboard behavior have not been visually verified in a running MonoGame window.
+
+### Outstanding issues
+- Confirm both CI workflows pass on the latest commit.
+- Verify the options shortcut placement and radio overlay visually in the desktop game.
+- Consider fading the `H OPTIONS` indicator after a short period only if a clear way to rediscover the menu remains.
+
+### Next execution instructions
+1. Check CI runs for the latest `master` commit and resolve any build/test failures.
+2. Inspect the latest `GameTLS.Draw()` to ensure only the options shortcut remains during ordinary gameplay and the radio overlay appears only while tuning.
+3. Confirm H still opens the pause/options menu and Escape/H close behavior remains intact.
+4. Run the full .NET build and tests; do not claim visual validation without launching the game.
+5. Continue with the next highest-priority gameplay or presentation task only after this UI change is verified.
