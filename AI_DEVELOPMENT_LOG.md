@@ -342,3 +342,36 @@ Add deterministic automated coverage for the player's eight movement directions 
 3. Confirm H still opens the pause/options menu and Escape/H close behavior remains intact.
 4. Run the full .NET build and tests; do not claim visual validation without launching the game.
 5. Continue with the next highest-priority gameplay or presentation task only after this UI change is verified.
+
+
+## Stage: branch consolidation audit (2026-12-19)
+
+### Objective
+Consolidate development around `master` without reintroducing superseded implementations or rewriting Git history.
+
+### Branch audit
+- `feature/lighting-geometry-foundation`, `feature/playable-gameplay-loop`, `feature/station-rooms`, and `integration/atmospheric-pass` are already ancestors of `master`; no unique commits remain to merge from those refs.
+- `visual/atmospheric-pass` contains 29 commits not in the current master ancestry, but its implementation is based on the older `Room` / `LightingEngine` architecture and conflicts with the current `StationRoom` / `LightingRenderer` gameplay and geometry systems.
+- Compared the visual branch's changed files with current master. The atmospheric scanline, vignette, dust, and pulse treatment already exists in the current `GameTLS.DrawAtmosphere()`. The H options menu also exists in the current UI, with current gameplay/progression integration.
+- The visual branch's `LightingEngine` is a legacy alternative and must not be restored. Current master explicitly keeps `LightingRenderer` as the sole lighting composition path.
+- The old visual branch also contains a standalone build workflow and stale development log describing a prototype that no longer matches master.
+
+### Consolidation decision
+- Keep `master` as the single canonical development branch.
+- Do not merge the stale visual branch wholesale; doing so would risk replacing current gameplay, room, save, radio, and geometry-lighting implementations with an older prototype.
+- Close PR #5 as superseded after confirming that its useful atmospheric and menu work is already present in master.
+- No source-code feature changes were required for this consolidation audit. No force-push or history rewrite was performed.
+- Branch deletion was not available through the connected GitHub actions in this session. The non-canonical remote refs remain and should be deleted separately only after confirming no collaborator depends on them.
+
+### Verification
+- Current master commit audited: `bb1d4928b8bad01c5c9c8d852d78e41faa6edf1d`.
+- GitHub Actions .NET CI run `50487947456` completed successfully.
+- GitHub Actions lighting geometry/rendering tests run `50487947477` completed successfully.
+- Runtime MonoGame rendering/audio validation remains unavailable through this environment.
+
+### Next execution instructions
+1. Keep all future development commits on `master` unless a short-lived feature branch is explicitly needed.
+2. Before creating any branch, check whether the task can be implemented directly on master and keep the branch lifetime short.
+3. Preserve `LightingRenderer` and the current `StationRoom` architecture; do not restore legacy `LightingEngine` or `Room` implementations from `visual/atmospheric-pass`.
+4. On a machine with .NET 9 and a working MonoGame DesktopGL environment, complete the runtime checklist already recorded above, especially directional lighting, blocker silhouettes, pause/resume audio, room transitions, and save/load.
+5. Confirm the PR is closed and retain the current master CI results as the latest automated verification baseline.
