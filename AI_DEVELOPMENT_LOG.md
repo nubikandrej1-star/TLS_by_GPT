@@ -30,7 +30,7 @@
 ## Verification
 - Added xUnit cases for source inside blocker, target inside blocker, a parallel ray outside an edge, travel along a boundary, corner-only tangency, overlapping blockers, profile mask bounds, collinear profile rays, concave polygon behavior, zero-length segments, and invalid polygon input.
 - Local automated build/test execution is unavailable because the .NET SDK/CLI is not installed in this environment. No local test pass is claimed.
-- GitHub Actions run 50483491422 completed with failure on commit `560f22f91d626c4cf778af15eac7946c7eeed589`. Its compiler output identified unresolved `Epsilon` references and a missing `IsPointOnSegment` helper inside `PolygonBlocker`. Both defects have since been corrected in the latest source. Boundary-origin and near-parallel regression tests were added. GitHub did not return a workflow run for the later commits during this session; the latest code remains unverified by CI.
+- GitHub Actions run 50483491422 failed on older commit `560f22f91d626c4cf778af15eac7946c7eeed589` due to compiler errors. The subsequent run 50483635454 built successfully and executed 22 tests: 21 passed, 1 failed. The failing case used a segment only 1e-6 units beyond the polygon edge, inside the geometry's documented 1e-5 boundary tolerance, so the expected-visible assertion contradicted the current tolerance contract. The test was corrected to use a near-parallel segment 2e-4 units outside the edge, beyond that tolerance. The correction was committed as `e222ebfd50d9072c5559edb76a6ae133d00f7b04`; a new CI run has not yet been returned, so the corrected suite is still pending verification.
 - Rendering integration and visual validation in MonoGame remain outstanding.
 
 ## Known limitations
