@@ -500,7 +500,7 @@ namespace The_Last_Signal
             string[] lines = WrapText(_message, maxTextWidth);
             int lineCount = Math.Min(lines.Length, 3);
             int panelHeight = lineCount * _hudFont.LineSpacing + 12;
-            int panelY = 274;
+            int panelY = 246;
 
             DrawPanel(new Rectangle(8, panelY, 624, panelHeight),
                 new Color(4, 9, 14, 224));
