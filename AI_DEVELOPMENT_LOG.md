@@ -174,3 +174,66 @@ Read this file and compare it with the branch head. Inspect `LightingRenderer.cs
 4. Fix only verified runtime defects; preserve collision behavior, progression order, save compatibility, and radio tuning.
 5. After visual validation, plan the next lighting milestone: directional flashlight cone and soft radial attenuation, with geometry and GPU tests.
 6. Do not claim visual validation from CI alone.
+
+## Stage: directional flashlight cone, radial attenuation, and integrated CI coverage (2026-12-19)
+
+### Context and analysis
+- Re-read `TLS rules.txt` and `TLS concept.txt`. The concept explicitly calls for a cone flashlight with adjustable angle and distance, dynamic shadows from light-blocking world objects, and a render sequence that keeps UI after lighting.
+- Checked master CI run 50485612699 before changes: Release build passed, 36 gameplay/save tests passed, 0 failed, 0 skipped, 0 warnings, 0 errors.
+- Compared the prior development log with the actual master source. The live renderer still built a full circular visibility polygon and assigned uniform alpha to all mask vertices. Player movement had no retained facing vector, and radio tuning was processed before pause-menu input, preventing the pause menu from opening while tuning.
+- Inspected `LightingRenderer.cs`, `LightingGeometry.cs`, `GameTLS.cs`, `Player.cs`, `StationRoom.cs`, `RoomObject.cs`, `PauseMenu.cs`, `RadioAudioSystem.cs`, the two test projects, and both GitHub Actions workflows.
+- Confirmed the container does not have the .NET SDK installed, so the MonoGame executable cannot be launched locally. CI is available, but it cannot replace interactive GPU inspection.
+
+### Implemented
+- Added `LightProfileMaskBuilder.BuildCone()` while retaining the existing circular `Build()` API for compatibility.
+- Cone geometry accepts a direction in radians and a configurable half-angle, includes exact cone boundary rays, samples both sides of blocker vertices inside the cone, and still clips visibility against all polygon blockers.
+- Added persistent `Player.FacingDirection`. It updates from normalized movement and remains stable while idle, so the flashlight keeps pointing in the last movement direction.
+- Connected the player direction to `LightingRenderer.Render()` from `GameTLS.Draw()`. Current station flashlight settings use a 190-world-unit radius and a 60-degree half-angle, with the existing 1.5x world scale.
+- Added `LightingRenderer.GetRadialFalloffAlpha()` using a clamped smoothstep falloff from 62% of the light radius to its outer edge.
+- Replaced the single linear center-to-edge mask fan with six concentric radial rings. This samples the smoothstep curve instead of incorrectly linearly interpolating the entire radius.
+- Kept the darkness target and alpha reveal blend architecture. The light mask still attenuates only darkness alpha, and world, atmosphere, HUD, and pause UI remain separate render passes.
+- Added `Pause()` and `Resume()` to `RadioAudioSystem`. Opening the pause menu pauses the radio effect and background music; closing resumes them.
+- Moved pause-menu handling ahead of radio-tuning input so H can pause during tuning and Escape/H closes the menu without cancelling the active tuning session. Mouse visibility now follows pause-menu state.
+- Added explicit light-blocker count tests for all five station rooms. The expected counts are 5 (Entrance), 7 (Corridor), 6 (Generator), 7 (Control), and 6 (Radio).
+- Added geometry tests for cone angular boundaries, no illumination behind the player, blocker clipping, and radial falloff values. Added composition tests for invalid radial-falloff inputs.
+- Updated `.github/workflows/dotnet.yml` to restore and run both gameplay/save tests and the lighting geometry/integration test project.
+- Updated `.github/workflows/lighting-tests.yml` to run on pushes to master as well as its original feature branch and pull requests.
+
+### CI corrections during implementation
+- Initial compile runs found an ambiguous MonoGame `Color` constructor call; corrected by explicitly converting the alpha argument to `int`.
+- The first concentric-ring optimization left a few old local variable references; corrected all of them to the shared static ring-fraction array.
+- These issues were caught and fixed before the final verified head.
+
+### Verification
+- Final .NET CI run 50486287940 passed on commit `872e367055bba790781c3ed588299514c12dbcdd`: game solution build succeeded with 0 warnings and 0 errors; gameplay/save suite 36/36 passed; lighting geometry/integration suite 56/56 passed.
+- Final dedicated lighting CI run 50486287991 passed on the same commit: game project build succeeded with 0 warnings and 0 errors; lighting suite 56/56 passed.
+- Geometry tests verified cone bounds, behind-player exclusion, blocker clipping, and radial attenuation values.
+- Integration tests verified blocker coverage for all five station rooms and independence of light-blocking metadata from movement collision.
+- The build and automated tests do not exercise actual GPU blending, visible cone orientation, menu readability, audio pausing, or the full gameplay loop in a running window. These remain unverified at runtime.
+
+### Architecture decisions
+- `LightingRenderer` remains the sole lighting composition system. The old `LightingEngine` is not used or reintroduced.
+- `LightProfileMaskBuilder.Build()` remains available for circular light sources. The player flashlight uses `BuildCone()`.
+- Player-facing state is stored in the player, not inferred from sprite effects at render time.
+- Radial attenuation is encoded into vertex alpha in the light-mask target; the existing darkness-alpha reveal blend remains unchanged.
+- Blockers continue to come only from explicit `BlocksLight` metadata. Movement collision remains independent.
+- The UI and atmosphere remain outside the world-light render targets.
+
+### Remaining limitations
+- No local MonoGame desktop launch was possible because the current container has no `dotnet` executable/runtime. The desktop visual inspection remains outstanding.
+- The flashlight cone half-angle is currently a fixed 60 degrees; the concept's adjustable angle control and battery-dependent brightness/distance/flicker are not implemented.
+- The radial falloff is sampled with six concentric rings. GPU visual quality and any visible ring banding still need inspection on a supported desktop GPU.
+- The light blocker silhouettes remain axis-aligned rectangles. No custom object polygons have been introduced.
+- The existing room layouts and chapter progression remain a small vertical-slice prototype rather than the full multi-region game concept.
+
+### Next execution instructions
+1. Check the latest master CI run after this log update; require both test projects to pass.
+2. On a machine with the .NET 9 SDK and a supported MonoGame DesktopGL environment, run `dotnet build Project1.sln -c Release` and `dotnet test Project1.Tests/TLS.Tests.csproj -c Release` plus `dotnet test Tests/TLS.Tests/TLS.Tests.csproj -c Release`.
+3. Launch the game and inspect flashlight direction while moving in all eight directions and while standing still.
+4. Inspect cone boundaries and shadow clipping in all five rooms, including door transitions and equipment blockers.
+5. Inspect darkness alpha and radial falloff for visible banding, harsh transitions, or leaks at blocker edges. Compare the actual render against the alpha formula `A_remaining = A_darkness * (1 - A_mask)`.
+6. Open the pause menu during normal movement and while radio tuning; verify that player movement, tuning, radio audio, and background music pause and resume correctly. Verify mouse navigation and HUD layering.
+7. Test F5/F9 save/load and movement collision after the lighting changes. Confirm no collision bounds, progression flags, or checkpoint format changed.
+8. If runtime inspection identifies a defect, fix it and repeat both CI workflows before claiming completion.
+9. Only after visual validation, consider exposing flashlight angle/radius controls and implementing battery-dependent brightness, distance, and flicker from the concept.
+10. Do not replace `LightingRenderer` with the legacy `LightingEngine`, and do not claim visual GPU verification from CI alone.
