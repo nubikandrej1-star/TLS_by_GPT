@@ -418,6 +418,7 @@ namespace The_Last_Signal
             DrawMenuShortcut();
             _spriteBatch.End();
 
+            string objective = GetObjectiveText();
             if (_menuOpen)
             {
                 _spriteBatch.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
