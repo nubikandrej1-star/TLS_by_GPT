@@ -109,6 +109,7 @@ namespace TLS.GameData
             {
                 if (item == null || string.IsNullOrWhiteSpace(item.Type) ||
                     !Enum.TryParse(item.Type, true, out RoomObjectType type) ||
+                    !Enum.IsDefined(typeof(RoomObjectType), type) ||
                     item.Width <= 0 || item.Height <= 0 ||
                     item.X < 0 || item.Y < 0 ||
                     (long)item.X + item.Width > StationRoom.RoomWidth ||

@@ -29,7 +29,8 @@ namespace TLS.GameObjects
 
             foreach (RoomObjectDefinition item in definition.Objects)
             {
-                if (!Enum.TryParse(item.Type, ignoreCase: true, out RoomObjectType type))
+                if (!Enum.TryParse(item.Type, ignoreCase: true, out RoomObjectType type) ||
+                    !Enum.IsDefined(typeof(RoomObjectType), type))
                     throw new InvalidDataException($"Room '{Name}' contains unknown object type '{item.Type}'.");
 
                 _objects.Add(new RoomObject(

@@ -83,6 +83,17 @@ public sealed class RoomDataLoaderTests : IDisposable
     }
 
     [Fact]
+    public void LoadMap_NumericUndefinedObjectTypeIsRejected()
+    {
+        WriteRoom("RoomA.json", "Room A", "RoomA.json", "999", 10, 10, 20, 20);
+        WriteMap("RoomA.json");
+        var warnings = new System.Collections.Generic.List<string>();
+
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
+        Assert.Single(warnings);
+    }
+
+    [Fact]
     public void LoadMap_OutOfBoundsObjectFailsMapSafely()
     {
         WriteRoom("RoomA.json", "Room A", "RoomA.json", "Wall", 630, 10, 20, 20);

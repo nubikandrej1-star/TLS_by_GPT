@@ -504,3 +504,42 @@ Consolidate development around `master` without reintroducing superseded impleme
 3. Add loader tests covering missing directory, malformed JSON, invalid object type/bounds, deterministic order, and preservation of all five room object sets.
 4. Launch the game and verify every doorway transition, generator/terminal/radio progression, collision, lighting blockers, and F5/F9 checkpoint compatibility.
 5. Only after verification, update the log with actual results and open/merge a PR into master.
+
+
+## Stage: data-driven maps and gameplay responsibility split (2026-12-19)
+
+### Analysis
+- Re-read the TLS rules, concept, technical requirements, and current development log before this stage.
+- Reviewed the map loader, room/object model, gameplay interaction flow, radio progression, save/load integration, HUD rendering, and the two repository CI workflows.
+- The initial JSON layout had room objects embedded in room files and did not yet provide explicit map/object directories. It was replaced with a three-level data model so room order and door indices are controlled by a map definition.
+
+### Implemented
+- Added GameData/Maps/Station.json as the authoritative ordered room list.
+- Split room metadata into GameData/Rooms/*.json and object instances/configuration into GameData/Objects/*.json.
+- Added MapDefinition and updated RoomDataLoader.LoadMap to load the map, room metadata, and object arrays in explicit map order.
+- Added safe JSON validation for missing/malformed files, invalid object types and bounds, unsafe file references, duplicate room references/names, and door targets outside the map. Invalid map data is rejected as a whole to avoid silently shifting room indices used by doors and saved checkpoints.
+- Added GameData/README.md describing the data schema and the steps for adding rooms without changing C#.
+- Extracted HUD and atmosphere drawing into GameHud.
+- Extracted station progression state and object interaction logic into StationProgressionState and StationInteractionSystem. The game class now coordinates these systems rather than owning their detailed logic.
+- Reduced GameTLS.cs from roughly 660 lines at the start of the refactor to approximately 400 lines, while keeping rendering, input, save orchestration, and lifecycle coordination there.
+- Added loader and interaction regression tests. Door target ordering, room object counts, and lighting blocker counts are covered.
+
+### Verification
+- GitHub Actions passed on commit 3db06ccce38f42d23b3e0b0d65fb54eca1b6a474.
+- .NET CI run 50494009831: solution build succeeded with 0 warnings and 0 errors; gameplay/save tests passed (42/42); lighting and JSON data tests passed (78/78).
+- Lighting workflow run 50494009833: game build and lighting integration tests passed (78/78).
+- Earlier intermediate commits exposed a test-project reference path, a test fixture that accidentally created the supposedly missing object file, and invalid field declarations during extraction. These were fixed before the successful CI run.
+- A native interactive MonoGame session has not been run in this environment. Visual room transitions, lighting, audio balance, and checkpoint behavior still require runtime inspection.
+
+### Outstanding issues
+- The loader currently validates enum names and values; continue to keep unknown numeric enum values rejected.
+- Runtime visual/audio verification remains outstanding.
+- The draft pull request must remain unmerged until the latest post-fix CI checks are green and a supported desktop runtime check is performed.
+
+### Next development instructions
+1. Verify the latest branch head and both CI workflows after the enum validation hardening.
+2. Inspect GameTLS.cs, StationInteractionSystem.cs, StationProgressionState, GameHud.cs, and SaveManager for any remaining duplicated state or orchestration.
+3. Keep save data compatible with map room ordering and test F5/F9 after changing the map configuration.
+4. If further reducing GameTLS.cs, extract only cohesive responsibilities with regression tests; do not introduce a generic framework.
+5. Launch the MonoGame game on a supported desktop environment and verify all five rooms, every door, generator/terminal/radio progression, light blockers, pause/resume, and save/load.
+6. Update this log with the actual new CI results and runtime findings before merging PR #7.
