@@ -1,0 +1,273 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+
+namespace TLS.Graphics.Lighting;
+
+/// <summary>
+/// A simple polygon that blocks light. Vertices may be clockwise or counter-clockwise.
+/// The polygon is implicitly closed; the first vertex must not be repeated at the end.
+/// </summary>
+public sealed class PolygonBlocker
+{
+    private readonly Vector2[] _vertices;
+
+    public IReadOnlyList<Vector2> Vertices => _vertices;
+
+    public PolygonBlocker(IEnumerable<Vector2> vertices)
+    {
+        ArgumentNullException.ThrowIfNull(vertices);
+        _vertices = vertices.ToArray();
+
+        if (_vertices.Length < 3)
+            throw new ArgumentException("A blocker must contain at least three vertices.", nameof(vertices));
+
+        if (_vertices.Any(v => !float.IsFinite(v.X) || !float.IsFinite(v.Y)))
+            throw new ArgumentException("Blocker vertices must be finite.", nameof(vertices));
+    }
+}
+
+/// <summary>
+/// Geometry helpers used by the 2D lighting system. Boundary points are considered
+/// blocked. A segment that only touches a corner from the outside remains visible.
+/// </summary>
+public static class LightingGeometry
+{
+    private const float Epsilon = 1e-5f;
+
+    public static bool IsPointBlocked(Vector2 point, PolygonBlocker blocker)
+    {
+        ArgumentNullException.ThrowIfNull(blocker);
+        return LocatePoint(point, blocker) != PointLocation.Outside;
+    }
+
+    public static bool IsOccluded(
+        Vector2 lightPosition,
+        Vector2 targetPosition,
+        IReadOnlyList<PolygonBlocker> blockers)
+    {
+        ArgumentNullException.ThrowIfNull(blockers);
+
+        if (!IsFinite(lightPosition) || !IsFinite(targetPosition))
+            throw new ArgumentException("Light and target positions must be finite.");
+
+        foreach (PolygonBlocker blocker in blockers)
+        {
+            ArgumentNullException.ThrowIfNull(blocker);
+
+            // A light or target inside/on a blocker cannot see through that blocker.
+            if (IsPointBlocked(lightPosition, blocker) || IsPointBlocked(targetPosition, blocker))
+                return true;
+
+            if (SegmentCrossesPolygonInterior(lightPosition, targetPosition, blocker))
+                return true;
+        }
+
+        return false;
+    }
+
+    internal static PointLocation LocatePoint(Vector2 point, PolygonBlocker polygon)
+    {
+        bool inside = false;
+        IReadOnlyList<Vector2> vertices = polygon.Vertices;
+
+        for (int i = 0, j = vertices.Count - 1; i < vertices.Count; j = i++)
+        {
+            Vector2 a = vertices[j];
+            Vector2 b = vertices[i];
+
+            if (IsPointOnSegment(point, a, b))
+                return PointLocation.Boundary;
+
+            bool straddles = (a.Y > point.Y) != (b.Y > point.Y);
+            if (straddles)
+            {
+                float crossingX = a.X + (point.Y - a.Y) * (b.X - a.X) / (b.Y - a.Y);
+                if (crossingX > point.X)
+                    inside = !inside;
+            }
+        }
+
+        return inside ? PointLocation.Inside : PointLocation.Outside;
+    }
+
+    private static bool SegmentCrossesPolygonInterior(Vector2 start, Vector2 end, PolygonBlocker polygon)
+    {
+        Vector2 direction = end - start;
+        float lengthSquared = direction.LengthSquared();
+        if (lengthSquared <= Epsilon * Epsilon)
+            return false;
+
+        var parameters = new List<float> { 0f, 1f };
+        IReadOnlyList<Vector2> vertices = polygon.Vertices;
+
+        for (int i = 0; i < vertices.Count; i++)
+        {
+            Vector2 a = vertices[i];
+            Vector2 edge = vertices[(i + 1) % vertices.Count] - a;
+            Vector2 offset = a - start;
+            float denominator = Cross(direction, edge);
+
+            if (MathF.Abs(denominator) > Epsilon)
+            {
+                float t = Cross(offset, edge) / denominator;
+                float u = Cross(offset, direction) / denominator;
+                if (t >= -Epsilon && t <= 1f + Epsilon && u >= -Epsilon && u <= 1f + Epsilon)
+                    parameters.Add(Math.Clamp(t, 0f, 1f));
+            }
+            else if (MathF.Abs(Cross(offset, direction)) <= Epsilon)
+            {
+                // Collinear overlap (including a ray parallel to and travelling along an edge).
+                parameters.Add(Math.Clamp(Vector2.Dot(a - start, direction) / lengthSquared, 0f, 1f));
+                Vector2 b = vertices[(i + 1) % vertices.Count];
+                parameters.Add(Math.Clamp(Vector2.Dot(b - start, direction) / lengthSquared, 0f, 1f));
+            }
+        }
+
+        parameters.Sort();
+        for (int i = 0; i < parameters.Count - 1; i++)
+        {
+            float left = parameters[i];
+            float right = parameters[i + 1];
+            if (right - left <= Epsilon)
+                continue;
+
+            Vector2 midpoint = start + direction * ((left + right) * 0.5f);
+            if (LocatePoint(midpoint, polygon) != PointLocation.Outside)
+                return true;
+        }
+
+        return false;
+    }
+
+    internal static bool TryGetNearestRayIntersection(
+        Vector2 origin,
+        Vector2 direction,
+        float maxDistance,
+        PolygonBlocker blocker,
+        out float distance)
+    {
+        distance = maxDistance;
+        bool found = false;
+        IReadOnlyList<Vector2> vertices = blocker.Vertices;
+        Vector2 ray = Vector2.Normalize(direction) * maxDistance;
+
+        for (int i = 0; i < vertices.Count; i++)
+        {
+            Vector2 a = vertices[i];
+            Vector2 edge = vertices[(i + 1) % vertices.Count] - a;
+            float denominator = Cross(ray, edge);
+            if (MathF.Abs(denominator) <= Epsilon)
+                continue;
+
+            Vector2 offset = a - origin;
+            float t = Cross(offset, edge) / denominator;
+            float u = Cross(offset, ray) / denominator;
+
+            if (t >= 0f && t <= 1f && u >= -Epsilon && u <= 1f + Epsilon)
+            {
+                float hitDistance = t * maxDistance;
+                if (hitDistance < distance)
+                {
+                    distance = hitDistance;
+                    found = true;
+                }
+            }
+        }
+
+        return found;
+    }
+
+    internal static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
+
+    private static bool IsPointOnSegment(Vector2 point, Vector2 a, Vector2 b)
+    {
+        Vector2 edge = b - a;
+        float lengthSquared = edge.LengthSquared();
+        if (lengthSquared <= Epsilon * Epsilon)
+            return Vector2.DistanceSquared(point, a) <= Epsilon * Epsilon;
+
+        float t = Math.Clamp(Vector2.Dot(point - a, edge) / lengthSquared, 0f, 1f);
+        Vector2 closest = a + edge * t;
+        return Vector2.DistanceSquared(point, closest) <= Epsilon * Epsilon;
+    }
+
+    private static bool IsFinite(Vector2 value) => float.IsFinite(value.X) && float.IsFinite(value.Y);
+
+    internal enum PointLocation { Outside, Inside, Boundary }
+}
+
+/// <summary>
+/// Builds a visibility polygon for a circular light profile. Rays are cast toward
+/// uniformly spaced angles and just to either side of every blocker vertex.
+/// </summary>
+public static class LightProfileMaskBuilder
+{
+    private const float AngularEpsilon = 0.0001f;
+
+    public static IReadOnlyList<Vector2> Build(
+        Vector2 lightPosition,
+        float radius,
+        IReadOnlyList<PolygonBlocker> blockers,
+        int baseRayCount = 64)
+    {
+        ArgumentNullException.ThrowIfNull(blockers);
+        if (!float.IsFinite(lightPosition.X) || !float.IsFinite(lightPosition.Y))
+            throw new ArgumentException("Light position must be finite.", nameof(lightPosition));
+        if (!float.IsFinite(radius) || radius <= 0f)
+            throw new ArgumentOutOfRangeException(nameof(radius), "Radius must be finite and greater than zero.");
+        if (baseRayCount < 3)
+            throw new ArgumentOutOfRangeException(nameof(baseRayCount), "At least three base rays are required.");
+
+        if (blockers.Any(b => b is null))
+            throw new ArgumentException("Blocker collection cannot contain null entries.", nameof(blockers));
+
+        if (blockers.Any(b => LightingGeometry.IsPointBlocked(lightPosition, b)))
+            return Array.Empty<Vector2>();
+
+        var angles = new SortedSet<float>();
+        for (int i = 0; i < baseRayCount; i++)
+            angles.Add(MathF.Tau * i / baseRayCount);
+
+        foreach (PolygonBlocker blocker in blockers)
+        {
+            foreach (Vector2 vertex in blocker.Vertices)
+            {
+                Vector2 offset = vertex - lightPosition;
+                if (offset.LengthSquared() <= 1e-10f || offset.LengthSquared() > radius * radius)
+                    continue;
+
+                float angle = MathF.Atan2(offset.Y, offset.X);
+                angles.Add(NormalizeAngle(angle - AngularEpsilon));
+                angles.Add(NormalizeAngle(angle + AngularEpsilon));
+            }
+        }
+
+        var points = new List<Vector2>(angles.Count);
+        foreach (float angle in angles)
+        {
+            Vector2 direction = new(MathF.Cos(angle), MathF.Sin(angle));
+            float nearestDistance = radius;
+
+            foreach (PolygonBlocker blocker in blockers)
+            {
+                if (LightingGeometry.TryGetNearestRayIntersection(
+                    lightPosition, direction, radius, blocker, out float hitDistance))
+                {
+                    nearestDistance = MathF.Min(nearestDistance, hitDistance);
+                }
+            }
+
+            points.Add(lightPosition + direction * nearestDistance);
+        }
+
+        return points;
+    }
+
+    private static float NormalizeAngle(float angle)
+    {
+        angle %= MathF.Tau;
+        return angle < 0f ? angle + MathF.Tau : angle;
+    }
+}
