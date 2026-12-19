@@ -104,6 +104,51 @@ namespace The_Last_Signal
             if (_messageTime > 0)
                 _messageTime -= (float)gameTime.ElapsedGameTime.TotalSeconds;
 
+            if (_menuOpen)
+            {
+                if (Pressed(keyboard, Keys.Escape) || Pressed(keyboard, Keys.H))
+                {
+                    _menuOpen = false;
+                    IsMouseVisible = false;
+                    _radioAudio?.Resume();
+                    MediaPlayer.Resume();
+                }
+                else
+                {
+                    _pauseMenu.Update(
+                        keyboard,
+                        _previousKeyboard,
+                        mouse,
+                        _previousMouse,
+                        GraphicsDevice.Viewport.Width,
+                        GraphicsDevice.Viewport.Height);
+                }
+
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
+            if (Pressed(keyboard, Keys.H))
+            {
+                _menuOpen = true;
+                IsMouseVisible = true;
+                _radioAudio?.Pause();
+                MediaPlayer.Pause();
+                _pauseMenu.Update(
+                    keyboard,
+                    _previousKeyboard,
+                    mouse,
+                    _previousMouse,
+                    GraphicsDevice.Viewport.Width,
+                    GraphicsDevice.Viewport.Height);
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
             if (_isRadioTuning)
             {
                 if (Pressed(keyboard, Keys.Escape))
@@ -156,36 +201,7 @@ namespace The_Last_Signal
             }
 
             if (Pressed(keyboard, Keys.Escape))
-            {
-                if (_menuOpen)
-                {
-                    _menuOpen = false;
-                    _previousKeyboard = keyboard;
-                    _previousMouse = mouse;
-                    base.Update(gameTime);
-                    return;
-                }
-
                 Exit();
-            }
-
-            if (Pressed(keyboard, Keys.H))
-                _menuOpen = !_menuOpen;
-
-            if (_menuOpen)
-            {
-                _pauseMenu.Update(
-                    keyboard,
-                    _previousKeyboard,
-                    mouse,
-                    _previousMouse,
-                    GraphicsDevice.Viewport.Width,
-                    GraphicsDevice.Viewport.Height);
-                _previousKeyboard = keyboard;
-                _previousMouse = mouse;
-                base.Update(gameTime);
-                return;
-            }
 
             if (Pressed(keyboard, Keys.F5)) SaveGame();
             if (Pressed(keyboard, Keys.F9)) LoadGame();
