@@ -36,9 +36,9 @@ public sealed class LightingRenderer : IDisposable
         Width = width;
         Height = height;
 
-        _worldTarget = CreateTarget(width, height);
-        _lightMaskTarget = CreateTarget(width, height);
-        _darknessTarget = CreateTarget(width, height);
+        _worldTarget = CreateTarget(graphicsDevice, width, height);
+        _lightMaskTarget = CreateTarget(graphicsDevice, width, height);
+        _darknessTarget = CreateTarget(graphicsDevice, width, height);
 
         _whitePixel = new Texture2D(graphicsDevice, 1, 1);
         _whitePixel.SetData(new[] { Color.White });
@@ -52,8 +52,7 @@ public sealed class LightingRenderer : IDisposable
             Projection = Matrix.CreateOrthographicOffCenter(0, width, height, 0, 0, 1)
         };
 
-        // The mask's alpha removes darkness from the darkness target. RGB is
-        // preserved here; only destination alpha is modified.
+        // Preserve darkness RGB and attenuate only its alpha using the light mask.
         _darknessRevealBlend = new BlendState
         {
             ColorSourceBlend = Blend.Zero,
@@ -73,8 +72,7 @@ public sealed class LightingRenderer : IDisposable
     }
 
     /// <summary>
-    /// Returns the expected remaining darkness alpha after applying a light-mask
-    /// alpha value. This mirrors the GPU blend operation used by this renderer.
+    /// Returns the remaining darkness alpha after applying a light-mask alpha value.
     /// </summary>
     public static float GetRemainingDarknessAlpha(float darknessOpacity, float lightMaskAlpha)
     {
