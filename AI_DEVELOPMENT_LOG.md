@@ -28,7 +28,7 @@
 ## Verification
 - Added xUnit cases for source inside blocker, target inside blocker, a parallel ray outside an edge, travel along a boundary, corner-only tangency, overlapping blockers, profile mask bounds, collinear profile rays, concave polygon behavior, zero-length segments, and invalid polygon input.
 - Local automated build/test execution is unavailable because the .NET SDK/CLI is not installed in this environment. No local test pass is claimed.
-- GitHub Actions run 50483491422 was created for commit `560f22f91d626c4cf778af15eac7946c7eeed589`; its lighting-tests job was still queued at the last check. CI result remains pending.
+- GitHub Actions run 50483491422 was created for commit `560f22f91d626c4cf778af15eac7946c7eeed589`; it reached the restore/test step but had not completed at the last check. A subsequent source correction moved the polygon-validation epsilon into the `PolygonBlocker` class where it is used. The CI run predates that correction; the latest commit still requires a fresh successful CI run.
 - Rendering integration and visual validation in MonoGame remain outstanding.
 
 ## Known limitations
@@ -37,7 +37,7 @@
 - No existing gameplay or render pipeline has been modified.
 
 ## Next development stage
-1. Check GitHub Actions run 50483491422 and resolve any compile/test failures; do not claim success until its job concludes successfully.
+1. Trigger/obtain a GitHub Actions run for the latest commit after the epsilon-scope correction; the existing run 50483491422 predates that fix. Resolve any compile/test failures and do not claim success until the latest run concludes successfully.
 2. Add boundary-origin and near-collinear numerical regression tests, then rerun the complete .NET 9 test suite.
 3. Inspect `GameTLS.cs`, the room/hitbox drawing path, and asset/content setup before designing integration.
 4. Integrate visibility polygons into a `RenderTarget2D` lighting mask without changing gameplay behavior; retain the current rendering path as a fallback if required.
