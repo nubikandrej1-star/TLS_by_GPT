@@ -16,4 +16,9 @@
   <ItemGroup>
     <ProjectReference Include="../../Project1/TLS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="../Project1/GameData/Rooms/*.json"
+             Link="GameData/Rooms/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -24,15 +24,36 @@ namespace TLS.GameData
             Action<string>? warning = null)
         {
             var rooms = new List<StationRoom>();
-            if (!Directory.Exists(directory))
+            if (string.IsNullOrWhiteSpace(directory))
             {
-                warning?.Invoke($"Room data directory was not found: {directory}");
+                warning?.Invoke("Room data directory was not configured.");
+                return rooms;
+            }
+
+            string[] files;
+            try
+            {
+                if (!Directory.Exists(directory))
+                {
+                    warning?.Invoke($"Room data directory was not found: {directory}");
+                    return rooms;
+                }
+
+                files = Directory.GetFiles(directory, "*.json")
+                    .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                warning?.Invoke($"Could not enumerate room data directory '{directory}': {ex.Message}");
                 return rooms;
             }
 
             var definitions = new List<RoomDefinition>();
-            foreach (string file in Directory.EnumerateFiles(directory, "*.json")
-                         .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var orders = new HashSet<int>();
+
+            foreach (string file in files)
             {
                 try
                 {
@@ -46,6 +67,12 @@ namespace TLS.GameData
                         continue;
                     }
 
+                    if (!names.Add(definition.Name) || !orders.Add(definition.Order))
+                    {
+                        warning?.Invoke($"Skipped room with duplicate name or order: {file}");
+                        continue;
+                    }
+
                     bool invalidObject = definition.Objects.Any(item =>
                         item == null || string.IsNullOrWhiteSpace(item.Type) ||
                         !Enum.TryParse(item.Type, true, out RoomObjectType _) ||
@@ -56,6 +83,8 @@ namespace TLS.GameData
 
                     if (invalidObject)
                     {
+                        names.Remove(definition.Name);
+                        orders.Remove(definition.Order);
                         warning?.Invoke($"Skipped room with invalid object data: {file}");
                         continue;
                     }
