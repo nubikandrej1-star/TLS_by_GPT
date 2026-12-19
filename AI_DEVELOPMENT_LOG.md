@@ -468,3 +468,10 @@ Consolidate development around `master` without reintroducing superseded impleme
 4. Specifically test flashlight cone geometry with the player facing all four cardinal directions and near each room wall; check for any remaining back-facing wedge or light leaks.
 5. Preserve the dedicated top/bottom interface bands and the shared world/light/blocker transform. Do not reintroduce screen-space HUD overlays over the playable world.
 6. Continue with environment sound zones and improved room tile/texture assets only after current rendering and audio behavior has been verified.
+
+
+### Follow-up verification and fixes
+- The first pull-request CI attempt exposed six compile errors: the actual-dial audio overload had not yet been committed, the radio progression refresh method had been removed during the HUD rewrite, and the procedural room renderer needed the `System` namespace for `Math`.
+- Fixed all six errors by adding the frequency-aware audio overload, restoring `RefreshRadioState`, and importing `System` in `StationRoom.cs`.
+- Re-ran pull-request CI on head commit `54446361dbe71cc3aceaa0c41b4b967ebe4c4b77`: .NET CI run `50489936805` passed, including solution build, gameplay/save tests, and lighting integration tests. Lighting workflow run `50489936799` also passed, including game build and lighting tests.
+- Automated build/test verification is now green. Runtime graphical and audio inspection remains outstanding.
