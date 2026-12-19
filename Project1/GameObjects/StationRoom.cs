@@ -68,7 +68,9 @@ namespace TLS.GameObjects
                 if (obj.Type == RoomObjectType.Generator && !PowerRestored) return obj;
                 if (obj.Type == RoomObjectType.Terminal && PowerRestored) return obj;
                 if (obj.Type == RoomObjectType.Radio) return obj;
-                if (obj.Type == RoomObjectType.Door && (!obj.RequiresPower || PowerRestored)) return obj;
+                // Keep locked doors discoverable so the HUD can explain why they
+                // cannot be opened instead of silently reporting no interaction. 
+                if (obj.Type == RoomObjectType.Door) return obj;
             }
             return null;
         }
