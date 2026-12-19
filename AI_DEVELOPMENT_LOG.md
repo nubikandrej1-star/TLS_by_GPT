@@ -282,3 +282,31 @@ Read this file and compare it with the branch head. Inspect `LightingRenderer.cs
 - Collision and all room transitions work; F5/F9 preserve and restore the complete supported save state.
 - Release build and both automated test suites pass after all fixes.
 - `LightingRenderer` remains the sole lighting composition system.
+
+## Stage: automated player-facing direction coverage (2026-12-19)
+
+### Objective
+Add deterministic automated coverage for the player's eight movement directions and idle-facing persistence, without claiming this replaces interactive DesktopGL verification.
+
+### Source changes
+- Refactored `Player.Update()` to use `Player.GetMovementDirection(KeyboardState)` for WASD input normalization.
+- Added `Player.ResolveFacingDirection(Vector2, Vector2)`; non-zero movement updates facing to its normalized direction, while zero movement preserves the previous facing.
+- Kept horizontal sprite flip behavior tied to horizontal movement. Vertical movement does not overwrite the prior horizontal sprite flip state.
+- Added `Tests/TLS.Tests/Gameplay/PlayerFacingTests.cs` covering all four cardinal directions, all four diagonal directions, normalization, no-input output, idle facing persistence, and movement-driven facing updates.
+- No lighting composition code was modified. `LightingRenderer` remains the only lighting composition system.
+
+### Verification state
+- GitHub Actions .NET CI run `50486938909` and dedicated lighting run `50486938908` were triggered by the gameplay/test commits on head `69e75d318270240792f4014a791206f37d0b2315`; both were queued at the time this entry was written.
+- Local build/test execution remains unavailable: this execution environment has neither `dotnet` nor `mono`.
+- Interactive GPU, audio, collision, room-transition, and F5/F9 runtime checks remain outstanding.
+- Do not mark the eight-direction runtime acceptance criterion complete based on these pure logic tests.
+
+### Commits
+- `77e341eea88aaf46b71f910174decb2577bfb2a4`: extract player facing direction logic.
+- `69e75d318270240792f4014a791206f37d0b2315`: add eight-direction player facing tests.
+
+### Next task
+- Confirm both CI runs on `69e75d318270240792f4014a791206f37d0b2315` complete successfully. If either fails, inspect the job log and fix the actual failure.
+- On a machine with .NET 9 and a working MonoGame DesktopGL/OpenGL/audio environment, launch the game and perform the original runtime checklist: eight flashlight directions; blockers in all five rooms; visible radial falloff; GPU alpha readback against `A_remaining = A_darkness * (1 - A_mask)`; pause/resume both music and radio while tuning; collision; room transitions; F5/F9.
+- Do not implement adjustable flashlight controls or battery mechanics until runtime verification and confirmed defect fixes are complete.
+- Preserve `LightingRenderer` as the sole lighting composition system; never substitute the legacy `LightingEngine`.
