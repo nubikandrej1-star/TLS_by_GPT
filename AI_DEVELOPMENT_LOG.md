@@ -28,8 +28,9 @@
 - Re-read the branch source for `GameTLS.cs`, `Player.cs`, `Room.cs`, `Collision.cs`, `TextureAtlas.cs`, and `Content.mgcb`.
 - Reviewed the GitHub commit history and compared the stage diff; the branch is ahead by the three new commits for this stage.
 - Added `.github/workflows/dotnet-build.yml` to restore and build the .NET 9 project on pushes and pull requests. The workflow installs only `dotnet-mgcb` rather than restoring every platform-specific editor tool from the existing manifest.
-- GitHub's Actions API has not reported a run yet; CI execution is therefore pending and is not counted as a passed build.
-- A local build could not be run because the execution environment does not have the .NET SDK installed. No runtime launch or screenshot verification was possible.
+- The first CI build exposed five ambiguous `Color` constructor overloads where a `byte` alpha value was mixed with integer channels. Those calls were corrected with explicit integer alpha arguments.
+- Latest GitHub Actions run for commit `e300d413306a3567d041d0f051584d58e3fbc269` completed successfully: `dotnet restore` passed, content processing passed, and `dotnet build` succeeded with 0 warnings and 0 errors. Earlier failed runs belong to pre-fix commits.
+- The local execution environment does not have the .NET SDK installed, but the remote GitHub Actions build now provides a successful .NET 9 compile and content-build check. No runtime launch or screenshot verification was possible.
 - The radio atlas's pixel dimensions and the actual in-game flashlight appearance still require runtime verification.
 
 ## Known limitations and risks
@@ -42,7 +43,7 @@
 - The game currently has no real room background/tile map; visual polish is constrained by the available scene content.
 
 ## Next development stage
-1. Check whether `.github/workflows/dotnet-build.yml` has started; inspect its logs and fix any restore/content/build errors.
-2. Run the game and verify radio atlas frame alignment, flashlight aim, toggle behavior, and mask performance.
-3. Once baseline rendering is confirmed, extract the mask into a reusable `LightingEngine` class.
-4. Extend the light mask with optional static light sources and simple light-blocking geometry only after the current player light is verified.
+1. Launch the game on a machine with the .NET 9 SDK and verify the radio atlas frame alignment, flashlight aim, F toggle, and mask performance. The CI build already confirms restore, content processing, and compilation.
+2. If runtime verification passes, extract the mask into a reusable `LightingEngine` class without changing the current behavior.
+3. Add a basic camera transform before introducing camera-relative world rendering.
+4. Extend the light mask with optional static light sources and simple light-blocking geometry only after the player light and camera are verified.
