@@ -66,7 +66,8 @@ namespace TLS.GameData
                     string objectsPath = Path.Combine(objectsDirectory, room.ObjectsFile);
                     List<RoomObjectDefinition>? objects =
                         ReadJson<List<RoomObjectDefinition>>(objectsPath);
-                    if (objects == null || objects.Count == 0 || !AreValidObjects(objects))
+                    if (objects == null || objects.Count == 0 ||
+                        !AreValidObjects(objects, map.Rooms.Count))
                     {
                         warning?.Invoke($"Invalid or missing object data for room '{room.Name}': {objectsPath}");
                         return Array.Empty<StationRoom>();
@@ -101,14 +102,23 @@ namespace TLS.GameData
             string.Equals(Path.GetFileName(fileName), fileName, StringComparison.Ordinal) &&
             string.Equals(Path.GetExtension(fileName), ".json", StringComparison.OrdinalIgnoreCase);
 
-        private static bool AreValidObjects(IReadOnlyList<RoomObjectDefinition> objects) =>
+        private static bool AreValidObjects(
+            IReadOnlyList<RoomObjectDefinition> objects,
+            int roomCount) =>
             objects.All(item =>
-                item != null &&
-                !string.IsNullOrWhiteSpace(item.Type) &&
-                Enum.TryParse(item.Type, true, out RoomObjectType _) &&
-                item.Width > 0 && item.Height > 0 &&
-                item.X >= 0 && item.Y >= 0 &&
-                (long)item.X + item.Width <= StationRoom.RoomWidth &&
-                (long)item.Y + item.Height <= StationRoom.RoomHeight);
+            {
+                if (item == null || string.IsNullOrWhiteSpace(item.Type) ||
+                    !Enum.TryParse(item.Type, true, out RoomObjectType type) ||
+                    item.Width <= 0 || item.Height <= 0 ||
+                    item.X < 0 || item.Y < 0 ||
+                    (long)item.X + item.Width > StationRoom.RoomWidth ||
+                    (long)item.Y + item.Height > StationRoom.RoomHeight)
+                    return false;
+
+                return type != RoomObjectType.Door ||
+                       (item.TargetRoom >= 0 && item.TargetRoom < roomCount &&
+                        item.TargetX >= 0 && item.TargetX < StationRoom.RoomWidth &&
+                        item.TargetY >= 0 && item.TargetY < StationRoom.RoomHeight);
+            });
     }
 }
