@@ -11,6 +11,7 @@
 - Added a polygon blocker representation using `System.Numerics.Vector2`.
 - Added point-in-polygon classification and segment occlusion checks.
 - Added visibility-profile polygon sampling with base angular samples and samples adjacent to blocker vertices.
+- Handled rays collinear with blocker edges so profile rays stop at the first boundary contact instead of leaking along walls.
 - Added `Tests/TLS.Tests/TLS.Tests.csproj` and `Tests/TLS.Tests/Lighting/LightingGeometryTests.cs`.
 
 ## Geometry decisions
@@ -22,14 +23,14 @@
 - The geometry layer is independent of MonoGame types and uses `System.Numerics.Vector2`.
 
 ## Verification
-- Added xUnit cases for source inside blocker, target inside blocker, a parallel ray outside an edge, travel along a boundary, corner-only tangency, overlapping blockers, profile mask bounds, and invalid polygon input.
+- Added xUnit cases for source inside blocker, target inside blocker, a parallel ray outside an edge, travel along a boundary, corner-only tangency, overlapping blockers, profile mask bounds, collinear profile rays, and invalid polygon input.
 - Automated build/test execution was not possible in the current environment because the .NET SDK/CLI is not installed. No test pass is claimed.
 - Rendering integration and visual validation in MonoGame remain outstanding.
 
 ## Known limitations
 - Polygon validation currently checks vertex count and finite coordinates, but does not reject self-intersecting, degenerate, or repeated-edge polygons.
 - The visibility profile is a sampled polygon, not a rasterized GPU light mask.
-- The current ray intersection helper is internal and intended for profile generation; parallel/collinear ray-edge intersections are not added as candidate hits in the profile builder.
+- Polygon validation does not yet reject self-intersecting, degenerate, or repeated-edge polygons.
 - No existing gameplay or render pipeline has been modified.
 
 ## Next development stage
