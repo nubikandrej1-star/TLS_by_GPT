@@ -381,7 +381,9 @@ namespace The_Last_Signal
                 new NumericsVector2(playerCenter.X, playerCenter.Y),
                 lightRadius: 190f,
                 blockers: room.GetLightBlockers(),
-                worldScale: 1.5f);
+                worldScale: 1.5f,
+                coneDirectionRadians: MathF.Atan2(_player.FacingDirection.Y, _player.FacingDirection.X),
+                coneHalfAngleRadians: MathF.PI / 3f);
 
             // Atmospheric treatment is intentionally between world lighting and HUD.
             _spriteBatch.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
