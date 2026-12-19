@@ -177,20 +177,34 @@ public sealed class LightingRenderer : IDisposable
         if (polygon.Count < 3)
             return;
 
-        var vertices = new VertexPositionColor[polygon.Count * 3];
-        var center = new Vector3(origin.X, origin.Y, 0f);
+        // Concentric rings sample the smoothstep curve. A single center-to-edge
+        // triangle would interpolate linearly and would not preserve the intended
+        // radial attenuation profile.
+        ReadOnlySpan<float> ringFractions = new float[] { 0.62f, 0.70f, 0.78f, 0.86f, 0.93f, 1f };
+        var vertices = new List<VertexPositionColor>(
+            polygon.Count * (1 + 2 * (ringFractions.Length - 1)) * 3);
+        var center = new VertexPositionColor(
+            new Vector3(origin.X, origin.Y, 0f), Color.White);
 
         for (int i = 0; i < polygon.Count; i++)
         {
             NumericsVector2 first = polygon[i];
             NumericsVector2 second = polygon[(i + 1) % polygon.Count];
-            int offset = i * 3;
 
-            vertices[offset] = new VertexPositionColor(center, Color.White);
-            vertices[offset + 1] = new VertexPositionColor(
-                new Vector3(first.X, first.Y, 0f), GetFalloffColor(first, origin, radius));
-            vertices[offset + 2] = new VertexPositionColor(
-                new Vector3(second.X, second.Y, 0f), GetFalloffColor(second, origin, radius));
+            VertexPositionColor firstInner = GetRingVertex(first, origin, radius, ringFractions[0]);
+            VertexPositionColor secondInner = GetRingVertex(second, origin, radius, ringFractions[0]);
+            AddTriangle(vertices, center, firstInner, secondInner);
+
+            for (int ring = 0; ring < ringFractions.Length - 1; ring++)
+            {
+                VertexPositionColor firstInnerRing = GetRingVertex(first, origin, radius, ringFractions[ring]);
+                VertexPositionColor secondInnerRing = GetRingVertex(second, origin, radius, ringFractions[ring]);
+                VertexPositionColor firstOuterRing = GetRingVertex(first, origin, radius, ringFractions[ring + 1]);
+                VertexPositionColor secondOuterRing = GetRingVertex(second, origin, radius, ringFractions[ring + 1]);
+
+                AddTriangle(vertices, firstInnerRing, firstOuterRing, secondOuterRing);
+                AddTriangle(vertices, firstInnerRing, secondOuterRing, secondInnerRing);
+            }
         }
 
         RasterizerState previousRasterizer = _graphicsDevice.RasterizerState;
@@ -201,14 +215,15 @@ public sealed class LightingRenderer : IDisposable
             _graphicsDevice.RasterizerState = RasterizerState.CullNone;
             _graphicsDevice.BlendState = BlendState.Opaque;
 
+            VertexPositionColor[] mesh = vertices.ToArray();
             foreach (EffectPass pass in _maskEffect.CurrentTechnique.Passes)
             {
                 pass.Apply();
                 _graphicsDevice.DrawUserPrimitives(
                     PrimitiveType.TriangleList,
-                    vertices,
+                    mesh,
                     0,
-                    polygon.Count);
+                    mesh.Length / 3);
             }
         }
         finally
@@ -218,11 +233,34 @@ public sealed class LightingRenderer : IDisposable
         }
     }
 
-    private static Color GetFalloffColor(NumericsVector2 point, NumericsVector2 origin, float radius)
+    private static VertexPositionColor GetRingVertex(
+        NumericsVector2 boundaryPoint,
+        NumericsVector2 origin,
+        float radius,
+        float ringFraction)
     {
-        float distance = NumericsVector2.Distance(point, origin);
-        byte alpha = (byte)MathF.Round(GetRadialFalloffAlpha(distance, radius) * 255f);
-        return new Color(255, 255, 255, alpha);
+        NumericsVector2 ray = boundaryPoint - origin;
+        float distance = ray.Length();
+        if (distance <= 1e-5f)
+            return new VertexPositionColor(new Vector3(origin.X, origin.Y, 0f), Color.White);
+
+        float ringDistance = MathF.Min(distance, radius * ringFraction);
+        NumericsVector2 position = origin + ray / distance * ringDistance;
+        byte alpha = (byte)MathF.Round(GetRadialFalloffAlpha(ringDistance, radius) * 255f);
+        return new VertexPositionColor(
+            new Vector3(position.X, position.Y, 0f),
+            new Color(255, 255, 255, alpha));
+    }
+
+    private static void AddTriangle(
+        List<VertexPositionColor> vertices,
+        VertexPositionColor first,
+        VertexPositionColor second,
+        VertexPositionColor third)
+    {
+        vertices.Add(first);
+        vertices.Add(second);
+        vertices.Add(third);
     }
 
     private static RenderTarget2D CreateTarget(GraphicsDevice graphicsDevice, int width, int height) =>
