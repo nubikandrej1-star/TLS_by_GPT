@@ -92,7 +92,8 @@ public sealed class LightingRenderer : IDisposable
         IReadOnlyList<PolygonBlocker> blockers,
         float worldScale = 1f,
         float coneDirectionRadians = 0f,
-        float coneHalfAngleRadians = MathF.PI)
+        float coneHalfAngleRadians = MathF.PI,
+        Microsoft.Xna.Framework.Vector2 worldOffset = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -100,20 +101,27 @@ public sealed class LightingRenderer : IDisposable
         ArgumentNullException.ThrowIfNull(blockers);
         if (!float.IsFinite(worldScale) || worldScale <= 0f)
             throw new ArgumentOutOfRangeException(nameof(worldScale), "World scale must be finite and greater than zero.");
+        if (!float.IsFinite(worldOffset.X) || !float.IsFinite(worldOffset.Y))
+            throw new ArgumentOutOfRangeException(nameof(worldOffset), "World offset must be finite.");
+
+        Matrix worldTransform = Matrix.CreateScale(worldScale) *
+            Matrix.CreateTranslation(worldOffset.X, worldOffset.Y, 0f);
 
         _graphicsDevice.SetRenderTarget(_worldTarget);
         _graphicsDevice.Clear(Color.Black);
-        spriteBatch.Begin(sortMode: SpriteSortMode.FrontToBack, transformMatrix: Matrix.CreateScale(worldScale));
+        spriteBatch.Begin(sortMode: SpriteSortMode.FrontToBack, transformMatrix: worldTransform);
         drawWorld(spriteBatch);
         spriteBatch.End();
 
-        NumericsVector2 scaledLightPosition = lightPosition * worldScale;
+        NumericsVector2 scaledLightPosition = lightPosition * worldScale +
+            new NumericsVector2(worldOffset.X, worldOffset.Y);
         var scaledBlockers = new List<PolygonBlocker>(blockers.Count);
         foreach (PolygonBlocker blocker in blockers)
         {
             var scaledVertices = new NumericsVector2[blocker.Vertices.Count];
             for (int i = 0; i < blocker.Vertices.Count; i++)
-                scaledVertices[i] = blocker.Vertices[i] * worldScale;
+                scaledVertices[i] = blocker.Vertices[i] * worldScale +
+                    new NumericsVector2(worldOffset.X, worldOffset.Y);
             scaledBlockers.Add(new PolygonBlocker(scaledVertices));
         }
 
@@ -130,7 +138,11 @@ public sealed class LightingRenderer : IDisposable
 
         _graphicsDevice.SetRenderTarget(_lightMaskTarget);
         _graphicsDevice.Clear(Color.Transparent);
-        DrawVisibilityPolygon(visibilityPolygon, scaledLightPosition, lightRadius * worldScale);
+        DrawVisibilityPolygon(
+            visibilityPolygon,
+            scaledLightPosition,
+            lightRadius * worldScale,
+            coneHalfAngleRadians >= MathF.PI - 0.0001f);
 
         _graphicsDevice.SetRenderTarget(_darknessTarget);
         _graphicsDevice.Clear(Color.Transparent);
@@ -184,9 +196,10 @@ public sealed class LightingRenderer : IDisposable
     private void DrawVisibilityPolygon(
         IReadOnlyList<NumericsVector2> polygon,
         NumericsVector2 origin,
-        float radius)
+        float radius,
+        bool closeLoop)
     {
-        if (polygon.Count < 3)
+        if (polygon.Count < 2)
             return;
 
         // Concentric rings sample the smoothstep curve. A single center-to-edge
@@ -197,7 +210,10 @@ public sealed class LightingRenderer : IDisposable
         var center = new VertexPositionColor(
             new Vector3(origin.X, origin.Y, 0f), Color.White);
 
-        for (int i = 0; i < polygon.Count; i++)
+        // Flashlight visibility is an open arc. Closing it creates a false
+        // triangle behind the player and illuminates the region outside the cone.
+        int segmentCount = GetVisibilitySegmentCount(polygon.Count, closeLoop);
+        for (int i = 0; i < segmentCount; i++)
         {
             NumericsVector2 first = polygon[i];
             NumericsVector2 second = polygon[(i + 1) % polygon.Count];
