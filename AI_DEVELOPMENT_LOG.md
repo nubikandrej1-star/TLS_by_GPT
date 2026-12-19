@@ -16,6 +16,8 @@
 - Added `.github/workflows/lighting-tests.yml` to run the test project on pushes to this feature branch and pull requests targeting master.
 - Added concave-polygon and zero-length-segment tests.
 - Added polygon-construction tests for repeated adjacent vertices, zero-area polygons, bow-tie self-intersections, non-adjacent touching edges, and valid concave polygons.
+- Added regression tests for light origins and targets on blocker boundaries, plus nearly parallel segments that cross or remain outside a blocker.
+- Added the missing polygon-local point-on-segment helper used by edge-touch validation; this resolves a compile-time member-scope defect in the prior validation change.
 
 ## Geometry decisions
 - Polygon boundaries are treated as blocked for source/target point checks.
@@ -28,7 +30,7 @@
 ## Verification
 - Added xUnit cases for source inside blocker, target inside blocker, a parallel ray outside an edge, travel along a boundary, corner-only tangency, overlapping blockers, profile mask bounds, collinear profile rays, concave polygon behavior, zero-length segments, and invalid polygon input.
 - Local automated build/test execution is unavailable because the .NET SDK/CLI is not installed in this environment. No local test pass is claimed.
-- GitHub Actions run 50483491422 was created for commit `560f22f91d626c4cf778af15eac7946c7eeed589`; it reached the restore/test step but had not completed at the last check. A subsequent source correction moved the polygon-validation epsilon into the `PolygonBlocker` class where it is used. The CI run predates that correction; the latest commit still requires a fresh successful CI run.
+- GitHub Actions run 50483491422 was created for commit `560f22f91d626c4cf778af15eac7946c7eeed589`; its final result was not available during this session. Later inspection found and corrected two compile-time issues in polygon validation: the epsilon constant scope and the missing polygon-local point-on-segment helper. Boundary and near-parallel regression tests were also added. No workflow run was returned for the latest commits, so current CI verification remains outstanding.
 - Rendering integration and visual validation in MonoGame remain outstanding.
 
 ## Known limitations
@@ -37,7 +39,7 @@
 - No existing gameplay or render pipeline has been modified.
 
 ## Next development stage
-1. Trigger/obtain a GitHub Actions run for the latest commit after the epsilon-scope correction; the existing run 50483491422 predates that fix. Resolve any compile/test failures and do not claim success until the latest run concludes successfully.
+1. Obtain a GitHub Actions run for the latest commit `3d34ccbdfcdc98d9acb7d6a8485cb083ab147c43`; previous CI run 50483491422 predates the latest validation fixes. Resolve any compile/test failures and do not claim success until the latest run concludes successfully.
 2. Add boundary-origin and near-collinear numerical regression tests, then rerun the complete .NET 9 test suite.
 3. Inspect `GameTLS.cs`, the room/hitbox drawing path, and asset/content setup before designing integration.
 4. Integrate visibility polygons into a `RenderTarget2D` lighting mask without changing gameplay behavior; retain the current rendering path as a fallback if required.
