@@ -65,6 +65,38 @@ public sealed class LightingGeometryTests
     public void ProfileMask_IsEmptyWhenLightStartsInsideBlocker() =>
         Assert.Empty(LightProfileMaskBuilder.Build(new Vector2(1, 1), 10, new[] { Square() }));
 
+    private static PolygonBlocker ConcaveLShape() =>
+        new(new[]
+        {
+            new Vector2(0, 0),
+            new Vector2(4, 0),
+            new Vector2(4, 1),
+            new Vector2(1, 1),
+            new Vector2(1, 4),
+            new Vector2(0, 4)
+        });
+
+    [Fact]
+    public void ConcavePolygon_NotchDoesNotBlockSegment()
+    {
+        Assert.False(LightingGeometry.IsOccluded(
+            new Vector2(2, 2), new Vector2(3, 3), new[] { ConcaveLShape() }));
+    }
+
+    [Fact]
+    public void ConcavePolygon_ArmBlocksSegment()
+    {
+        Assert.True(LightingGeometry.IsOccluded(
+            new Vector2(-1, 2), new Vector2(2, 2), new[] { ConcaveLShape() }));
+    }
+
+    [Fact]
+    public void ZeroLengthSegmentOutsideBlocker_IsNotOccluded()
+    {
+        Assert.False(LightingGeometry.IsOccluded(
+            new Vector2(-1, -1), new Vector2(-1, -1), new[] { Square() }));
+    }
+
     [Fact]
     public void InvalidBlocker_IsRejected() =>
         Assert.Throws<ArgumentException>(() => new PolygonBlocker(new[] { Vector2.Zero, Vector2.One }));
