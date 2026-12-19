@@ -8,7 +8,7 @@ using TLS.GameObjects;
 
 namespace TLS.GameData
 {
-    /// <summary>Loads room definitions from JSON without embedding world layout in gameplay code.</summary>
+    /// <summary>Loads and validates room definitions stored outside gameplay code.</summary>
     public static class RoomDataLoader
     {
         private static readonly JsonSerializerOptions JsonOptions = new()
@@ -24,23 +24,23 @@ namespace TLS.GameData
             Action<string>? warning = null)
         {
             var rooms = new List<StationRoom>();
-            var definitions = new List<RoomDefinition>();
             if (!Directory.Exists(directory))
             {
                 warning?.Invoke($"Room data directory was not found: {directory}");
-                foreach (RoomDefinition definition in definitions.OrderBy(item => item.Order))
-                rooms.Add(new StationRoom(definition, pixel));
-
-            return rooms;
+                return rooms;
             }
 
-            foreach (string file in Directory.EnumerateFiles(directory, "*.json").OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
+            var definitions = new List<RoomDefinition>();
+            foreach (string file in Directory.EnumerateFiles(directory, "*.json")
+                         .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
             {
                 try
                 {
-                    string json = File.ReadAllText(file);
-                    RoomDefinition? definition = JsonSerializer.Deserialize<RoomDefinition>(json, JsonOptions);
-                    if (definition == null || string.IsNullOrWhiteSpace(definition.Name) || definition.Objects == null)
+                    RoomDefinition? definition =
+                        JsonSerializer.Deserialize<RoomDefinition>(File.ReadAllText(file), JsonOptions);
+
+                    if (definition == null || string.IsNullOrWhiteSpace(definition.Name) ||
+                        definition.Objects == null || definition.Objects.Count == 0)
                     {
                         warning?.Invoke($"Skipped invalid room definition: {file}");
                         continue;
@@ -48,10 +48,11 @@ namespace TLS.GameData
 
                     bool invalidObject = definition.Objects.Any(item =>
                         item == null || string.IsNullOrWhiteSpace(item.Type) ||
+                        !Enum.TryParse(item.Type, true, out RoomObjectType _) ||
                         item.Width <= 0 || item.Height <= 0 ||
                         item.X < 0 || item.Y < 0 ||
-                        item.X + item.Width > StationRoom.RoomWidth ||
-                        item.Y + item.Height > StationRoom.RoomHeight);
+                        (long)item.X + item.Width > StationRoom.RoomWidth ||
+                        (long)item.Y + item.Height > StationRoom.RoomHeight);
 
                     if (invalidObject)
                     {
@@ -68,6 +69,9 @@ namespace TLS.GameData
                     warning?.Invoke($"Could not load room '{file}': {ex.Message}");
                 }
             }
+
+            foreach (RoomDefinition definition in definitions.OrderBy(item => item.Order))
+                rooms.Add(new StationRoom(definition, pixel));
 
             return rooms;
         }

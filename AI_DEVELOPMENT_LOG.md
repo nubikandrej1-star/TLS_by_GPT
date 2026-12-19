@@ -475,3 +475,32 @@ Consolidate development around `master` without reintroducing superseded impleme
 - Fixed all six errors by adding the frequency-aware audio overload, restoring `RefreshRadioState`, and importing `System` in `StationRoom.cs`.
 - Re-ran pull-request CI on head commit `54446361dbe71cc3aceaa0c41b4b967ebe4c4b77`: .NET CI run `50489936805` passed, including solution build, gameplay/save tests, and lighting integration tests. Lighting workflow run `50489936799` also passed, including game build and lighting tests.
 - Automated build/test verification is now green. Runtime graphical and audio inspection remains outstanding.
+
+
+
+## Stage: JSON-driven station room data (2026-12-19)
+
+### Analysis
+- Inspected the current master branch, Project1/GameTLS.cs, StationRoom.cs, RoomObject.cs, the project file, test projects, recent commits, and the existing development log.
+- Confirmed the five station room layouts and all object coordinates/configuration were embedded in StationRoom.Build*() methods.
+- Preserved the existing room/object rendering, collision, interaction, lighting-blocker, progression, and save semantics while moving layout definitions out of C#.
+
+### Implemented
+- Added Project1/GameData/RoomDefinition.cs and RoomDataLoader.cs with case-insensitive JSON parsing, comment/trailing-comma support, bounds/type validation, warning callbacks, and safe handling of missing/malformed files.
+- Added five room JSON files under Project1/GameData/Rooms/ and explicit Order values to preserve the original room indices used by door links and checkpoint saves.
+- Refactored StationRoom to instantiate its RoomObject collection from a definition; removed the hardcoded room-building methods.
+- Updated GameTLS.LoadContent() to load room definitions from the deployed GameData/Rooms directory.
+- Configured the project to copy JSON data files to the output directory.
+
+### Verification and limitations
+- Changes are on refactor/json-room-data.
+- GitHub Actions did not report a workflow run for the new branch at the time of inspection. The GitHub connector does not provide a local .NET runtime, so a local build/test has not been performed.
+- Runtime rendering, room transitions, and save compatibility have not yet been visually or interactively verified. They must be checked in CI and on a supported MonoGame desktop runtime before merge.
+- A follow-up review caught and corrected a loader control-flow issue before the stage was reported complete.
+
+### Next execution instructions
+1. Inspect RoomDataLoader.cs, RoomDefinition.cs, all five JSON files, StationRoom.cs, and GameTLS.cs on this branch.
+2. Run dotnet build Project1.sln and dotnet test Project1.sln (or the repository's CI-equivalent test projects).
+3. Add loader tests covering missing directory, malformed JSON, invalid object type/bounds, deterministic order, and preservation of all five room object sets.
+4. Launch the game and verify every doorway transition, generator/terminal/radio progression, collision, lighting blockers, and F5/F9 checkpoint compatibility.
+5. Only after verification, update the log with actual results and open/merge a PR into master.
