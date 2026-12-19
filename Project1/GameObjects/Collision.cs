@@ -34,6 +34,9 @@ namespace TLS.GameObjects
 
         public HitboxType HitboxType { get; set; } = HitboxType.None;
 
+        /// <summary>Explicitly marks this world object as blocking dynamic light.</summary>
+        public bool BlocksLight { get; set; } = false;
+
         #region constructors
         public CollisionObject()
         {
