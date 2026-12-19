@@ -89,7 +89,9 @@ public sealed class LightingRenderer : IDisposable
         NumericsVector2 lightPosition,
         float lightRadius,
         IReadOnlyList<PolygonBlocker> blockers,
-        float worldScale = 1f)
+        float worldScale = 1f,
+        float coneDirectionRadians = 0f,
+        float coneHalfAngleRadians = MathF.PI)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -114,12 +116,20 @@ public sealed class LightingRenderer : IDisposable
             scaledBlockers.Add(new PolygonBlocker(scaledVertices));
         }
 
+        if (!float.IsFinite(lightRadius) || lightRadius <= 0f)
+            throw new ArgumentOutOfRangeException(nameof(lightRadius), "Light radius must be finite and greater than zero.");
+
         IReadOnlyList<NumericsVector2> visibilityPolygon =
-            LightProfileMaskBuilder.Build(scaledLightPosition, lightRadius * worldScale, scaledBlockers);
+            LightProfileMaskBuilder.BuildCone(
+                scaledLightPosition,
+                lightRadius * worldScale,
+                scaledBlockers,
+                coneDirectionRadians,
+                coneHalfAngleRadians);
 
         _graphicsDevice.SetRenderTarget(_lightMaskTarget);
         _graphicsDevice.Clear(Color.Transparent);
-        DrawVisibilityPolygon(visibilityPolygon, scaledLightPosition);
+        DrawVisibilityPolygon(visibilityPolygon, scaledLightPosition, lightRadius * worldScale);
 
         _graphicsDevice.SetRenderTarget(_darknessTarget);
         _graphicsDevice.Clear(Color.Transparent);
@@ -144,9 +154,25 @@ public sealed class LightingRenderer : IDisposable
         spriteBatch.End();
     }
 
+    /// <summary>Returns smooth radial attenuation in the range [0, 1].</summary>
+    public static float GetRadialFalloffAlpha(float distance, float radius)
+    {
+        if (!float.IsFinite(distance))
+            throw new ArgumentOutOfRangeException(nameof(distance), "Distance must be finite.");
+        if (!float.IsFinite(radius) || radius <= 0f)
+            throw new ArgumentOutOfRangeException(nameof(radius), "Radius must be finite and greater than zero.");
+
+        float normalizedDistance = Math.Clamp(distance / radius, 0f, 1f);
+        const float falloffStart = 0.62f;
+        float t = Math.Clamp((normalizedDistance - falloffStart) / (1f - falloffStart), 0f, 1f);
+        float smooth = t * t * (3f - 2f * t);
+        return 1f - smooth;
+    }
+
     private void DrawVisibilityPolygon(
         IReadOnlyList<NumericsVector2> polygon,
-        NumericsVector2 origin)
+        NumericsVector2 origin,
+        float radius)
     {
         if (polygon.Count < 3)
             return;
@@ -162,9 +188,9 @@ public sealed class LightingRenderer : IDisposable
 
             vertices[offset] = new VertexPositionColor(center, Color.White);
             vertices[offset + 1] = new VertexPositionColor(
-                new Vector3(first.X, first.Y, 0f), Color.White);
+                new Vector3(first.X, first.Y, 0f), GetFalloffColor(first, origin, radius));
             vertices[offset + 2] = new VertexPositionColor(
-                new Vector3(second.X, second.Y, 0f), Color.White);
+                new Vector3(second.X, second.Y, 0f), GetFalloffColor(second, origin, radius));
         }
 
         RasterizerState previousRasterizer = _graphicsDevice.RasterizerState;
@@ -190,6 +216,13 @@ public sealed class LightingRenderer : IDisposable
             _graphicsDevice.RasterizerState = previousRasterizer;
             _graphicsDevice.BlendState = previousBlend;
         }
+    }
+
+    private static Color GetFalloffColor(NumericsVector2 point, NumericsVector2 origin, float radius)
+    {
+        float distance = NumericsVector2.Distance(point, origin);
+        byte alpha = (byte)MathF.Round(GetRadialFalloffAlpha(distance, radius) * 255f);
+        return new Color(255, 255, 255, alpha);
     }
 
     private static RenderTarget2D CreateTarget(GraphicsDevice graphicsDevice, int width, int height) =>
