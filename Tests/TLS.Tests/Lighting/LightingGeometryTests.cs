@@ -53,6 +53,15 @@ public sealed class LightingGeometryTests
     }
 
     [Fact]
+    public void ProfileRayCollinearWithBlockerEdge_StopsAtFirstBoundaryPoint()
+    {
+        IReadOnlyList<Vector2> mask = LightProfileMaskBuilder.Build(
+            new Vector2(-2, 0), 10, new[] { Square() }, baseRayCount: 4);
+
+        Assert.InRange(Vector2.Distance(mask[0], Vector2.Zero), 0f, 0.001f);
+    }
+
+    [Fact]
     public void ProfileMask_IsEmptyWhenLightStartsInsideBlocker() =>
         Assert.Empty(LightProfileMaskBuilder.Build(new Vector2(1, 1), 10, new[] { Square() }));
 
