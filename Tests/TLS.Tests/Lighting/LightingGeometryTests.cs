@@ -1,5 +1,6 @@
 using System.Numerics;
 using TLS.Graphics.Lighting;
+using TLS.Graphics;
 using Xunit;
 
 namespace TLS.Tests.Lighting;
@@ -64,6 +65,54 @@ public sealed class LightingGeometryTests
     [Fact]
     public void ProfileMask_IsEmptyWhenLightStartsInsideBlocker() =>
         Assert.Empty(LightProfileMaskBuilder.Build(new Vector2(1, 1), 10, new[] { Square() }));
+
+    [Fact]
+    public void DirectionalCone_StaysWithinAngularBoundaries()
+    {
+        const float direction = 0.35f;
+        const float halfAngle = 0.55f;
+        IReadOnlyList<Vector2> points = LightProfileMaskBuilder.BuildCone(
+            Vector2.Zero, 12f, Array.Empty<PolygonBlocker>(), direction, halfAngle, baseRayCount: 24);
+
+        Assert.Equal(25, points.Count);
+        Assert.All(points, point =>
+        {
+            float angle = MathF.Atan2(point.Y, point.X);
+            float delta = MathF.Atan2(MathF.Sin(angle - direction), MathF.Cos(angle - direction));
+            Assert.InRange(delta, -halfAngle - 1e-5f, halfAngle + 1e-5f);
+            Assert.InRange(point.Length(), 11.99f, 12.01f);
+        });
+    }
+
+    [Fact]
+    public void DirectionalCone_DoesNotIlluminateBehindThePlayer()
+    {
+        IReadOnlyList<Vector2> points = LightProfileMaskBuilder.BuildCone(
+            Vector2.Zero, 10f, Array.Empty<PolygonBlocker>(), 0f, MathF.PI / 4f, baseRayCount: 16);
+
+        Assert.All(points, point => Assert.True(point.X > 0f));
+    }
+
+    [Fact]
+    public void DirectionalCone_StillStopsAtBlockerGeometry()
+    {
+        var blocker = Square(3f, -1f, 4f, 1f);
+        IReadOnlyList<Vector2> points = LightProfileMaskBuilder.BuildCone(
+            Vector2.Zero, 10f, new[] { blocker }, 0f, MathF.PI / 4f, baseRayCount: 24);
+
+        Assert.Contains(points, point => point.X <= 3.001f && MathF.Abs(point.Y) < 0.2f);
+    }
+
+    [Theory]
+    [InlineData(0f, 10f, 1f)]
+    [InlineData(5f, 10f, 1f)]
+    [InlineData(8f, 10f, 0.539f)]
+    [InlineData(10f, 10f, 0f)]
+    [InlineData(12f, 10f, 0f)]
+    public void RadialFalloff_IsSmoothAndClamped(float distance, float radius, float expected)
+    {
+        Assert.Equal(expected, LightingRenderer.GetRadialFalloffAlpha(distance, radius), 2);
+    }
 
     private static PolygonBlocker ConcaveLShape() =>
         new(new[]
