@@ -1,24 +1,46 @@
 # TLS Development Log
 
-## Current progress
-- Existing MonoGame project uses a 640x360 backbuffer and sprite-based room/player rendering.
-- Added an atmospheric visual pass in `Project1/GameTLS.cs` on branch `visual/atmospheric-pass`.
+## Current project status
+- MonoGame DesktopGL project targets .NET 9 and uses a 640x360 preferred backbuffer.
+- Current development branch: `visual/atmospheric-pass`.
+- The project is still an early prototype: one room, a controllable player, and a radio sprite are present. Full region, camera, lighting, radio gameplay, and save systems are not yet implemented.
 
-## Implemented
-- Created a reusable 1x1 white texture for inexpensive primitive overlays.
-- Added a restrained blue-grey screen grade, scanlines, edge darkening, drifting dust pixels, and a subtle top-edge pulse.
-- Added a compact diegetic radio tuning panel and pulsing REC indicator.
-- Kept pixel edges crisp with `SamplerState.PointClamp`.
-- Switched to deferred SpriteBatch sorting so atmospheric overlays are drawn after the world and player.
+## Implemented visual work
+- Added a reusable 1x1 white texture for primitive overlays.
+- Added a restrained blue-grey grade, scanlines, edge darkening, drifting dust pixels, and a subtle top-edge pulse.
+- Added a compact decorative radio tuning panel and REC indicator.
+- Added a half-resolution (320x180) directional flashlight darkness mask. It is generated from a soft cone and radial falloff, follows the mouse cursor, and is toggled with F.
+- Added a player center-position accessor for screen-space lighting.
+- Kept the render pipeline pixel-crisp with `SamplerState.PointClamp` and deferred draw order.
+
+## Stability fix
+- Removed the runtime dependency on an external `TestAtlas` JSON file. The old code attempted to load this file before checking whether it existed, so a clean checkout without that untracked file could fail during content loading.
+- Radio frame regions and the 250 ms animation are now registered directly from the committed `RadioAtlas` texture, using the four 32x15 frame coordinates that were already documented in the original source comments.
+- Added a dimension guard that reports a clear error if the atlas is smaller than 64x31 pixels.
+
+## Files changed in this stage
+- `Project1/GameTLS.cs`: flashlight mask, F toggle, flashlight status indicator, and in-code radio atlas setup.
+- `Project1/GameObjects/Player.cs`: `CenterPosition` accessor.
+- `AI_DEVELOPMENT_LOG.md`: updated development record.
 
 ## Verification
-- Reviewed the source and the resulting Git commit diff.
-- Build and runtime launch were not available through the connected GitHub environment; compilation and in-game appearance remain unverified.
+- Re-read the branch source for `GameTLS.cs`, `Player.cs`, `Room.cs`, `Collision.cs`, `TextureAtlas.cs`, and `Content.mgcb`.
+- Reviewed the GitHub commit history and compared the stage diff; the branch is ahead by the three new commits for this stage.
+- Confirmed there are no GitHub Actions workflow runs for this branch.
+- A local build could not be run because the execution environment does not have the .NET SDK installed. No runtime launch or screenshot verification was possible.
+- The radio atlas's pixel dimensions and the actual in-game flashlight appearance still require runtime verification.
 
-## Known limitations
-- The radio HUD is currently decorative and not connected to a real radio-frequency gameplay state.
-- The atmospheric pass is a lightweight overlay, not the full dynamic flashlight/light-mask system described in the concept.
-- Existing room/background content is unchanged.
+## Known limitations and risks
+- The flashlight is currently a visual-only prototype: no battery drain, flicker at low charge, or light-blocking shadows.
+- The beam is aimed by the mouse; there is no camera transform yet.
+- The light mask is CPU-generated and uploaded each frame. It is bounded to 320x180, but profiling is still needed.
+- The radio HUD is decorative and is not connected to radio-frequency gameplay.
+- The radio frame coordinates are based on the original code comments and guarded at runtime; verify the committed PNG dimensions and frame alignment in-game.
+- No automated tests or CI build are configured.
+- The game currently has no real room background/tile map; visual polish is constrained by the available scene content.
 
 ## Next development stage
-Inspect the room/player rendering and texture atlas assets, then implement a real low-resolution render target pipeline with integer-scaled presentation and a flashlight light mask. Preserve current collision and animation behavior. Verify with a local .NET build and runtime screenshot before marking complete.
+1. Establish a local or CI build path and add a minimal GitHub Actions workflow for .NET 9 restore/build.
+2. Run the game and verify radio atlas frame alignment, flashlight aim, toggle behavior, and mask performance.
+3. Once baseline rendering is confirmed, add a small reusable `LightingEngine` class so the mask is no longer embedded in `GameTLS`.
+4. Extend the light mask with optional static light sources and simple light-blocking geometry only after the current player light is verified.
