@@ -33,6 +33,18 @@ public class LightingCompositionTests
     public void ValidateDimensions_AcceptsPositiveDimensions() =>
         LightingRenderer.ValidateDimensions(640, 360);
 
+    [Theory]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    public void RadialFalloff_RejectsNonFiniteDistance(float distance) =>
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => LightingRenderer.GetRadialFalloffAlpha(distance, 10f));
+
+    [Fact]
+    public void RadialFalloff_RejectsInvalidRadius() =>
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => LightingRenderer.GetRadialFalloffAlpha(1f, 0f));
+
     [Fact]
     public void RemainingDarknessAlpha_RejectsNonFiniteValues() =>
         Assert.Throws<ArgumentException>(() =>
