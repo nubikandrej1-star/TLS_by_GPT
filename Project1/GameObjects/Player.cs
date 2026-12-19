@@ -28,6 +28,7 @@ namespace TLS.GameObjects
 
         public Rectangle Bounds => _collisionSprite.Hitbox;
         public Vector2 Position => _collisionSprite.Position;
+        public Vector2 FacingDirection { get; private set; } = Vector2.UnitX;
 
         public void Draw(SpriteBatch spriteBatch) => _collisionSprite.Draw(spriteBatch);
 
@@ -54,6 +55,7 @@ namespace TLS.GameObjects
                 return;
 
             direction.Normalize();
+            FacingDirection = direction;
             float moveX = direction.X * speed * deltaTime;
             float moveY = direction.Y * speed * deltaTime;
 
