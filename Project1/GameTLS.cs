@@ -17,9 +17,6 @@ namespace The_Last_Signal
 {
     public class GameTLS : Game
     {
-        private const string TerminalClue =
-            "LOG 04: Evacuation cancelled. Emergency beacon carrier: 97.3 MHz. The radio room received a signal AFTER the last broadcast ended.";
-
         private readonly GraphicsDeviceManager _graphics;
         private SpriteBatch _spriteBatch = default!;
         private LightingRenderer _lightingRenderer = default!;
@@ -28,15 +25,17 @@ namespace The_Last_Signal
         private Song _theme = default!;
         private Player _player = default!;
         private StationRoom[] _rooms = Array.Empty<StationRoom>();
+        private readonly StationProgressionState _progression = new();
+        private StationInteractionSystem _interactionSystem = default!;
         private readonly RadioSystem _radio = new RadioSystem();
         private RadioAudioSystem? _radioAudio;
-        private int _currentRoom;
-        private bool _isRadioTuning;
+        private int _progression.CurrentRoomIndex;
+        private bool _progression.IsRadioTuning;
         private KeyboardState _previousKeyboard;
-        private bool _powerRestored;
-        private bool _terminalRead;
-        private bool _signalHeard;
-        private bool _gameCompleted;
+        private bool _progression.PowerRestored;
+        private bool _progression.TerminalRead;
+        private bool _progression.SignalHeard;
+        private bool _progression.GameCompleted;
         private string _message = "You are alone. Find out why the station went silent.";
         private float _messageTime = 8f;
         private string _savePath = string.Empty;
@@ -76,6 +75,9 @@ namespace The_Last_Signal
             _player = Player.CreatePlayer(Content.Load<Texture2D>("Textures/PlayerAtlas"));
             _theme = Content.Load<Song>("Songs/Alone");
             _radioAudio = new RadioAudioSystem();
+            _interactionSystem = new StationInteractionSystem(
+                _rooms, _radio, _radioAudio, _progression, SetMessage,
+                volume => MediaPlayer.Volume = volume);
 
             string gameDataDirectory = Path.Combine(AppContext.BaseDirectory, "GameData");
             _rooms = RoomDataLoader.LoadMap(
@@ -98,7 +100,7 @@ namespace The_Last_Signal
             MediaPlayer.Volume = 0.25f;
             MediaPlayer.Play(_theme);
 
-            _currentRoom = 0;
+            _progression.CurrentRoomIndex = 0;
             _player.TeleportTo(new Vector2(520, 180));
         }
 
@@ -156,11 +158,11 @@ namespace The_Last_Signal
                 return;
             }
 
-            if (_isRadioTuning)
+            if (_progression.IsRadioTuning)
             {
                 if (Pressed(keyboard, Keys.Escape))
                 {
-                    _isRadioTuning = false;
+                    _progression.IsRadioTuning = false;
                     _radioAudio?.Stop();
                     SetMessage("You lower the receiver.");
                 }
@@ -192,9 +194,9 @@ namespace The_Last_Signal
                     {
                         if (_radio.TryConfirmSignal())
                         {
-                            _isRadioTuning = false;
+                            _progression.IsRadioTuning = false;
                             _radioAudio?.Stop();
-                            _signalHeard = true;
+                            _progression.SignalHeard = true;
                             _radioAudio?.PlaySignalLock();
                             SetMessage("SIGNAL FOUND: \"...if anyone can hear this, do not come outside...\"", 9f);
                             MediaPlayer.Volume = 0.5f;
@@ -220,12 +222,12 @@ namespace The_Last_Signal
             if (Pressed(keyboard, Keys.F5)) SaveGame();
             if (Pressed(keyboard, Keys.F9)) LoadGame();
 
-            StationRoom room = _rooms[_currentRoom];
-            room.SetPower(_powerRestored);
+            StationRoom room = _rooms[_progression.CurrentRoomIndex];
+            room.SetPower(_progression.PowerRestored);
             _player.Update(gameTime, keyboard, room);
 
             if (Pressed(keyboard, Keys.E))
-                Interact(room);
+                _interactionSystem.Interact(_player.Bounds, _player.TeleportTo);
 
             _previousKeyboard = keyboard;
             _previousMouse = mouse;
@@ -241,115 +243,15 @@ namespace The_Last_Signal
             _messageTime = seconds;
         }
 
-        private void Interact(StationRoom room)
-        {
-            RoomObject? target = room.GetInteractable(_player.Bounds);
-            if (target == null)
-            {
-                SetMessage("Nothing within reach.");
-                return;
-            }
-
-            switch (target.Type)
-            {
-                case RoomObjectType.Generator:
-                    if (!_powerRestored)
-                    {
-                        _powerRestored = true;
-                        _radioAudio?.PlayPowerRestored();
-                        foreach (StationRoom stationRoom in _rooms)
-                            stationRoom.SetPower(true);
-                        SetMessage("The generator coughs back to life. Somewhere, a relay clicks.");
-                        MediaPlayer.Volume = 0.38f;
-                    }
-                    break;
-
-                case RoomObjectType.Terminal:
-                    if (!_powerRestored)
-                    {
-                        SetMessage("The terminal has no power.");
-                        break;
-                    }
-
-                    if (!_terminalRead)
-                    {
-                        _terminalRead = true;
-                        _radio.SetProgression(_powerRestored, _terminalRead);
-
-                        if (!_radio.TrySetTargetFromClue(TerminalClue))
-                        {
-                            _terminalRead = false;
-                            _radio.SetProgression(_powerRestored, _terminalRead);
-                            SetMessage("The terminal log is damaged. Its receiver frequency cannot be recovered.", 8f);
-                            break;
-                        }
-
-                        SetMessage(TerminalClue, 8f);
-                    }
-                    else
-                    {
-                        SetMessage("LOG 04 remains on screen. No personnel records follow it.");
-                    }
-                    break;
-
-                case RoomObjectType.Radio:
-                    if (!_powerRestored)
-                    {
-                        SetMessage("The radio is dead. Restore power first.");
-                        break;
-                    }
-                    if (!_terminalRead)
-                    {
-                        SetMessage("The receiver is locked to a channel marked in the control-room log. Check the terminal.");
-                        break;
-                    }
-                    if (!_signalHeard)
-                    {
-                        if (!_radio.CanTune)
-                        {
-                            SetMessage("The receiver cannot decode the terminal frequency.");
-                            break;
-                        }
-
-                        _isRadioTuning = true;
-                        _radioAudio?.Select(_radio.CurrentBroadcast, _radio.CurrentFrequencyTenths);
-                        SetMessage("The receiver wakes. Find the beacon frequency and press ENTER to lock it.", 4f);
-                    }
-                    else if (!_gameCompleted)
-                    {
-                        _gameCompleted = true;
-                        SetMessage("END OF CHAPTER ONE. The signal repeats your own voice, recorded tomorrow.", 10f);
-                    }
-                    else
-                    {
-                        SetMessage("The signal keeps repeating. It never answers questions.");
-                    }
-                    break;
-
-                case RoomObjectType.Door:
-                    if (target.RequiresPower && !_powerRestored)
-                    {
-                        SetMessage("The magnetic lock has no power.");
-                        break;
-                    }
-
-                    _radioAudio?.PlayDoorTransition();
-                    _currentRoom = target.TargetRoom;
-                    _player.TeleportTo(target.TargetPosition);
-                    SetMessage(_rooms[_currentRoom].Name, 2.5f);
-                    break;
-            }
-        }
-
         private void SaveGame()
         {
             SaveData data = new SaveData(
-                _currentRoom,
+                _progression.CurrentRoomIndex,
                 _player.Position,
-                _powerRestored,
-                _terminalRead,
-                _signalHeard,
-                _gameCompleted);
+                _progression.PowerRestored,
+                _progression.TerminalRead,
+                _progression.SignalHeard,
+                _progression.GameCompleted);
 
             if (SaveManager.TrySave(
                 _savePath,
@@ -382,24 +284,24 @@ namespace The_Last_Signal
             }
 
             // Apply the snapshot only after every field and coordinate has been validated.
-            _currentRoom = data!.RoomIndex;
+            _progression.CurrentRoomIndex = data!.RoomIndex;
             _player.TeleportTo(data.PlayerPosition);
-            _powerRestored = data.PowerRestored;
-            _terminalRead = data.TerminalRead;
-            _signalHeard = data.SignalHeard;
-            _gameCompleted = data.GameCompleted;
-            RefreshRadioState();
+            _progression.PowerRestored = data.PowerRestored;
+            _progression.TerminalRead = data.TerminalRead;
+            _progression.SignalHeard = data.SignalHeard;
+            _progression.GameCompleted = data.GameCompleted;
+            _interactionSystem.RefreshRadioState();
 
             foreach (StationRoom stationRoom in _rooms)
-                stationRoom.SetPower(_powerRestored);
+                stationRoom.SetPower(_progression.PowerRestored);
 
-            MediaPlayer.Volume = _signalHeard ? 0.5f : _powerRestored ? 0.38f : 0.25f;
+            MediaPlayer.Volume = _progression.SignalHeard ? 0.5f : _progression.PowerRestored ? 0.38f : 0.25f;
             SetMessage("Checkpoint loaded.");
         }
 
         protected override void Draw(GameTime gameTime)
         {
-            StationRoom room = _rooms[_currentRoom];
+            StationRoom room = _rooms[_progression.CurrentRoomIndex];
             Rectangle gameViewport = GetGameViewport();
             float worldScale = gameViewport.Width / (float)StationRoom.RoomWidth;
             Vector2 playerCenter = _player.Position +
@@ -429,11 +331,11 @@ namespace The_Last_Signal
                     _player,
                     _radio,
                     gameViewport,
-                    _isRadioTuning,
-                    _powerRestored,
-                    _terminalRead,
-                    _signalHeard,
-                    _gameCompleted,
+                    _progression.IsRadioTuning,
+                    _progression.PowerRestored,
+                    _progression.TerminalRead,
+                    _progression.SignalHeard,
+                    _progression.GameCompleted,
                     _message,
                     _messageTime,
                     _visualTime));
@@ -446,10 +348,10 @@ namespace The_Last_Signal
                     GraphicsDevice.Viewport.Width,
                     GraphicsDevice.Viewport.Height,
                     room.Name,
-                    _hud.GetObjectiveText(_powerRestored, _terminalRead, _signalHeard, _gameCompleted),
-                    _powerRestored,
-                    _terminalRead,
-                    _signalHeard);
+                    _hud.GetObjectiveText(_progression.PowerRestored, _progression.TerminalRead, _progression.SignalHeard, _progression.GameCompleted),
+                    _progression.PowerRestored,
+                    _progression.TerminalRead,
+                    _progression.SignalHeard);
                 _spriteBatch.End();
             }
 
@@ -476,15 +378,6 @@ namespace The_Last_Signal
                 worldHeight);
         }
 
-        private void RefreshRadioState()
-        {
-            _isRadioTuning = false;
-            _radioAudio?.Stop();
-            _radio.SetProgression(_powerRestored, _terminalRead);
-            if (_terminalRead)
-                _radio.TrySetTargetFromClue(TerminalClue);
-        }
-
         protected override void Dispose(bool disposing)
         {
             if (disposing)
@@ -498,7 +391,5 @@ namespace The_Last_Signal
             base.Dispose(disposing);
         }
 
-        private void DrawPanel(Rectangle bounds, Color color) =>
-            _spriteBatch.Draw(_pixel, bounds, color);
     }
 }
