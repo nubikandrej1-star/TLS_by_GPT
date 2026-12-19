@@ -75,10 +75,6 @@ namespace The_Last_Signal
             _player = Player.CreatePlayer(Content.Load<Texture2D>("Textures/PlayerAtlas"));
             _theme = Content.Load<Song>("Songs/Alone");
             _radioAudio = new RadioAudioSystem();
-            _interactionSystem = new StationInteractionSystem(
-                _rooms, _radio, _radioAudio, _progression, SetMessage,
-                volume => MediaPlayer.Volume = volume);
-
             string gameDataDirectory = Path.Combine(AppContext.BaseDirectory, "GameData");
             _rooms = RoomDataLoader.LoadMap(
                 Path.Combine(gameDataDirectory, "Maps", "Station.json"),
@@ -89,6 +85,10 @@ namespace The_Last_Signal
 
             if (_rooms.Length == 0)
                 throw new InvalidOperationException("No valid rooms were loaded from GameData/Maps/Station.json.");
+
+            _interactionSystem = new StationInteractionSystem(
+                _rooms, _radio, _radioAudio, _progression, SetMessage,
+                volume => MediaPlayer.Volume = volume);
 
             string saveDirectory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
