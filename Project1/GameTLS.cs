@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
@@ -24,33 +24,29 @@ namespace The_Last_Signal
         public static uint currentRoom = 0;
 
         private Song _theme = default!;
-
         private Player _player = default!;
+        private Texture2D _pixel = default!;
+        private float _visualTime;
 
         private static Logger _log = new LoggerConfiguration().MinimumLevel.Verbose()
-            .WriteTo.File(
-                "logs/app-.txt",
-                rollingInterval: RollingInterval.Day)
+            .WriteTo.File("logs/app-.txt", rollingInterval: RollingInterval.Day)
             .CreateLogger();
 
         public GameTLS()
         {
             _graphics = new GraphicsDeviceManager(this);
-            //640 x 360 || 320 x 180
             _graphics.PreferredBackBufferWidth = 640;
             _graphics.PreferredBackBufferHeight = 360;
             _graphics.IsFullScreen = true;
             _graphics.ApplyChanges();
 
             Window.Title = "The Last Signal";
-
             Content.RootDirectory = "Content";
             IsMouseVisible = true;
         }
 
         protected override void Initialize()
         {
-            // TODO: Add your initialization logic her
             try
             {
                 _textureAtlas = new TextureAtlas(Content.Load<Texture2D>("Textures/RadioAtlas"));
@@ -64,6 +60,7 @@ namespace The_Last_Signal
                 _log.Debug(e.Message + "\n");
                 throw;
             }
+
             base.Initialize();
         }
 
@@ -71,59 +68,49 @@ namespace The_Last_Signal
         {
             try
             {
-                List<int> numbers = new List<int> { 1, 2, 3 };
                 _spriteBatch = new SpriteBatch(GraphicsDevice);
+                _pixel = new Texture2D(GraphicsDevice, 1, 1);
+                _pixel.SetData(new[] { Color.White });
 
-                // TODO: use this.Content to load your game content here
                 _textureAtlas.LoadFromFile("TestAtlas");
                 rooms[0] = new Room(Content);
                 rooms[1] = new Room(Content);
-                /*
-                _textureAtlas.AddRegion("radio-1", 0, 0, 32, 15);
-                _textureAtlas.AddRegion("radio-2", 32, 0, 32, 15);
-                _textureAtlas.AddRegion("radio-3", 0, 16, 32, 15);
-                _textureAtlas.AddRegion("radio-4", 32, 16, 32, 15);
 
-                TextureRegion[] framesArr = { 
-                    _textureAtlas.GetRegion("radio-1"), _textureAtlas.GetRegion("radio-2"),
-                    _textureAtlas.GetRegion("radio-3"), _textureAtlas.GetRegion("radio-4")
-                };
-                _textureAtlas.AddAnimation("radioAnimation", new Animation(framesArr,250));
-                */
                 if (File.Exists("TestAtlas"))
                 {
                     rooms[currentRoom].AddHitbox(_textureAtlas.CreateAnimatedSprite("radioAnimation"), 1);
-                    //_textureAtlas.ToFile("TestAtlas");
                 }
                 else
                 {
                     using (File.Create("TestAtlas")) { }
                     rooms[currentRoom].AddHitbox(_textureAtlas.CreateAnimatedSprite("radioAnimation"), 1);
                 }
+
                 rooms[currentRoom].GetHitbox(0).SetAnimation(0);
                 rooms[currentRoom].GetHitbox(0).Scale = new Vector2(3.0f);
                 rooms[currentRoom].GetHitbox(0).CorrectHytboxByScale();
-                rooms[currentRoom].GetHitbox(0).Position = new Vector2(Window.ClientBounds.Width,Window.ClientBounds.Height) * 0.5f;
+                rooms[currentRoom].GetHitbox(0).Position =
+                    new Vector2(Window.ClientBounds.Width, Window.ClientBounds.Height) * 0.5f;
                 rooms[currentRoom].GetHitbox(0).HitboxType = HitboxType.StopWalking;
 
                 MediaPlayer.Play(_theme);
             }
-            catch(Exception e)
+            catch (Exception e)
             {
-                _log.Debug(e.Message+"\n");
+                _log.Debug(e.Message + "\n");
                 throw;
             }
-            
         }
 
         protected override void Update(GameTime gameTime)
         {
-            if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed || Keyboard.GetState().IsKeyDown(Keys.Escape))
+            if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed ||
+                Keyboard.GetState().IsKeyDown(Keys.Escape))
             {
                 Exit();
             }
 
-            // TODO: Add your update logic here
+            _visualTime += (float)gameTime.ElapsedGameTime.TotalSeconds;
             rooms[currentRoom].GetHitbox(0).Update(gameTime);
             _player.Update(gameTime, Keyboard.GetState());
 
@@ -134,16 +121,20 @@ namespace The_Last_Signal
         {
             try
             {
-                GraphicsDevice.Clear(Color.Black);
+                GraphicsDevice.Clear(new Color(5, 8, 13));
 
-                // TODO: Add your drawing code here
-                _spriteBatch.Begin(sortMode: SpriteSortMode.FrontToBack);
+                _spriteBatch.Begin(
+                    sortMode: SpriteSortMode.FrontToBack,
+                    blendState: BlendState.AlphaBlend,
+                    samplerState: SamplerState.PointClamp);
 
                 rooms[currentRoom].Draw(_spriteBatch);
                 _player.Draw(_spriteBatch);
 
-                _spriteBatch.End();
+                DrawAtmosphere();
+                DrawRadioHud();
 
+                _spriteBatch.End();
                 base.Draw(gameTime);
             }
             catch (Exception e)
@@ -151,6 +142,104 @@ namespace The_Last_Signal
                 _log.Debug(e.Message + "\n");
                 throw;
             }
+        }
+
+        // A restrained blue-grey grade, scanlines and edge falloff make the scene
+        // feel like a degraded signal without blurring the pixel-art sprites.
+        private void DrawAtmosphere()
+        {
+            int width = GraphicsDevice.Viewport.Width;
+            int height = GraphicsDevice.Viewport.Height;
+
+            _spriteBatch.Draw(_pixel, new Rectangle(0, 0, width, height),
+                new Color(8, 15, 25, 34));
+
+            byte pulse = (byte)(5 + 4 * (0.5f + 0.5f * (float)Math.Sin(_visualTime * 1.7f)));
+            _spriteBatch.Draw(_pixel, new Rectangle(0, 0, width, 3),
+                new Color(100, 145, 160, pulse));
+
+            for (int y = 3; y < height; y += 4)
+            {
+                _spriteBatch.Draw(_pixel, new Rectangle(0, y, width, 1),
+                    new Color(2, 7, 12, 24));
+            }
+
+            int edge = Math.Max(18, width / 16);
+            for (int i = 0; i < 5; i++)
+            {
+                byte alpha = (byte)(13 + i * 5);
+                int inset = i * edge / 5;
+                int band = Math.Max(1, edge / 5);
+                Color shade = new Color(1, 4, 9, alpha);
+                _spriteBatch.Draw(_pixel, new Rectangle(inset, 0, band, height), shade);
+                _spriteBatch.Draw(_pixel, new Rectangle(width - inset - band, 0, band, height), shade);
+                _spriteBatch.Draw(_pixel, new Rectangle(0, inset, width, band), shade);
+                _spriteBatch.Draw(_pixel, new Rectangle(0, height - inset - band, width, band), shade);
+            }
+
+            // Sparse drifting dust catches the light and gives empty rooms depth.
+            for (int i = 0; i < 24; i++)
+            {
+                float seed = i * 37.17f;
+                float x = (float)((seed * 19.0f + Math.Sin(_visualTime * 0.18f + seed) * 13.0f) % width);
+                float y = (float)((seed * 11.0f - _visualTime * (5.0f + i % 4) + height * 4) % height);
+                _spriteBatch.Draw(_pixel, new Rectangle((int)x, (int)y, 1, 1),
+                    new Color(145, 170, 177, 65));
+            }
+        }
+
+        // Compact diegetic radio readout. It stays deliberately quiet so it
+        // supports the atmosphere instead of turning the screen into a HUD wall.
+        private void DrawRadioHud()
+        {
+            int width = GraphicsDevice.Viewport.Width;
+            int height = GraphicsDevice.Viewport.Height;
+            int left = 14;
+            int top = height - 43;
+            int panelWidth = 116;
+            int panelHeight = 29;
+
+            _spriteBatch.Draw(_pixel, new Rectangle(left, top, panelWidth, panelHeight),
+                new Color(4, 9, 14, 190));
+            _spriteBatch.Draw(_pixel, new Rectangle(left, top, panelWidth, 1),
+                new Color(92, 139, 148, 180));
+            _spriteBatch.Draw(_pixel, new Rectangle(left, top, 1, panelHeight),
+                new Color(92, 139, 148, 130));
+
+            // Frequency scale and a slowly wandering tuning marker.
+            _spriteBatch.Draw(_pixel, new Rectangle(left + 8, top + 9, 98, 1),
+                new Color(73, 103, 110, 170));
+            for (int i = 0; i < 13; i++)
+            {
+                int x = left + 8 + i * 8;
+                int tickHeight = i % 3 == 0 ? 5 : 2;
+                _spriteBatch.Draw(_pixel, new Rectangle(x, top + 6, 1, tickHeight),
+                    new Color(105, 139, 143, 190));
+            }
+
+            int markerX = left + 8 + (int)((_visualTime * 7f) % 98f);
+            _spriteBatch.Draw(_pixel, new Rectangle(markerX, top + 4, 2, 11),
+                new Color(177, 205, 174, 235));
+
+            _spriteBatch.Draw(_pixel, new Rectangle(left + 8, top + 19, 25, 2),
+                new Color(118, 158, 151, 200));
+            _spriteBatch.Draw(_pixel, new Rectangle(left + 38, top + 19, 15, 2),
+                new Color(118, 158, 151, 130));
+
+            for (int i = 0; i < 4; i++)
+            {
+                int barHeight = 3 + i * 3;
+                _spriteBatch.Draw(_pixel,
+                    new Rectangle(left + 88 + i * 5, top + 23 - barHeight, 3, barHeight),
+                    new Color(132, 174, 153, (byte)(115 + i * 25)));
+            }
+
+            // Small REC indicator with a subtle pulse.
+            byte recAlpha = (byte)(145 + 90 * (0.5f + 0.5f * (float)Math.Sin(_visualTime * 3.2f)));
+            _spriteBatch.Draw(_pixel, new Rectangle(width - 25, 15, 4, 4),
+                new Color(190, 72, 61, recAlpha));
+            _spriteBatch.Draw(_pixel, new Rectangle(width - 17, 16, 10, 2),
+                new Color(154, 171, 169, 150));
         }
     }
 }
