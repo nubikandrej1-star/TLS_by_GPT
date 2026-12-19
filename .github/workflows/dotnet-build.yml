@@ -22,8 +22,8 @@ jobs:
         with:
           dotnet-version: 9.0.x
 
-      - name: Restore local tools
-        run: dotnet tool restore --tool-manifest Project1/.config/dotnet-tools.json
+      - name: Install MonoGame Content Builder
+        run: dotnet tool install --global dotnet-mgcb --version 3.8.4.1
 
       - name: Restore project
         run: dotnet restore Project1/TLS.csproj
