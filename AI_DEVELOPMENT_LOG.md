@@ -100,3 +100,8 @@
 5. Record measured `LightingEngine.LastGenerationMilliseconds` values at the target 640x360 window size and assess whether further optimization is needed.
 6. If CI and runtime checks pass, add focused tests for segment/rectangle occlusion edge cases (parallel rays, source/target inside a blocker, and blockers outside the ray path).
 7. Preserve the separate `PauseMenu` class. Do not move menu drawing or input handling back into `GameTLS`.
+
+### CI build correction
+- The first build for the LightingEngine stage failed in `Room.cs`: the file imports both `System.Drawing` and `Microsoft.Xna.Framework`, making the new obstacle-rendering `Color` constructors ambiguous.
+- Fixed the three new obstacle colors by fully qualifying `Microsoft.Xna.Framework.Color`. Existing unrelated imports and rectangle aliasing were left unchanged.
+- A new GitHub Actions build was triggered by this fix. The correction is not considered verified until that run completes successfully.
