@@ -158,10 +158,34 @@ public static class LightingGeometry
             Vector2 a = vertices[i];
             Vector2 edge = vertices[(i + 1) % vertices.Count] - a;
             float denominator = Cross(ray, edge);
-            if (MathF.Abs(denominator) <= Epsilon)
-                continue;
-
             Vector2 offset = a - origin;
+            if (MathF.Abs(denominator) <= Epsilon)
+            {
+                // A collinear ray overlaps the edge. The nearest endpoint is the first
+                // boundary contact; ignoring this case would let light leak along walls.
+                if (MathF.Abs(Cross(offset, ray)) <= Epsilon)
+                {
+                    Vector2 unitDirection = ray / maxDistance;
+                    Vector2 b = vertices[(i + 1) % vertices.Count];
+                    float distanceA = Vector2.Dot(a - origin, unitDirection);
+                    float distanceB = Vector2.Dot(b - origin, unitDirection);
+                    float firstDistance = MathF.Min(distanceA, distanceB);
+                    float lastDistance = MathF.Max(distanceA, distanceB);
+
+                    if (lastDistance >= 0f && firstDistance <= maxDistance)
+                    {
+                        float hitDistance = MathF.Max(0f, firstDistance);
+                        if (hitDistance < distance)
+                        {
+                            distance = hitDistance;
+                            found = true;
+                        }
+                    }
+                }
+
+                continue;
+            }
+
             float t = Cross(offset, edge) / denominator;
             float u = Cross(offset, ray) / denominator;
 
