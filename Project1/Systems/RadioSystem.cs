@@ -107,6 +107,21 @@ namespace TLS.Systems
             }
         }
 
+        /// <summary>Measures progress toward the carrier identified by the terminal log.</summary>
+        public int TargetAccuracyPercent
+        {
+            get
+            {
+                if (!_targetFrequencyTenths.HasValue)
+                    return 0;
+
+                int distance = Math.Abs(CurrentFrequencyTenths - _targetFrequencyTenths.Value);
+                return distance <= SignalLockToleranceTenths
+                    ? 100
+                    : Math.Max(0, 100 - distance * 8);
+            }
+        }
+
         public void SetProgression(bool powerRestored, bool terminalRead)
         {
             _powerRestored = powerRestored;
