@@ -102,9 +102,9 @@ namespace TLS.GameObjects
             _objects.Add(new RoomObject(RoomObjectType.Floor, new Rectangle(0, 0, RoomWidth, RoomHeight), new Color(22, 25, 32)));
             const int wall = BoundaryThickness;
             _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(0, 0, RoomWidth, wall), new Color(55, 58, 66), true, blocksLight: true));
-            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(0, RoomHeight - wall, RoomWidth, wall), new Color(55, 58, 66), true));
-            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(0, 0, wall, RoomHeight), new Color(55, 58, 66), true));
-            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(RoomWidth - wall, 0, wall, RoomHeight), new Color(55, 58, 66), true));
+            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(0, RoomHeight - wall, RoomWidth, wall), new Color(55, 58, 66), true, blocksLight: true));
+            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(0, 0, wall, RoomHeight), new Color(55, 58, 66), true, blocksLight: true));
+            _objects.Add(new RoomObject(RoomObjectType.Wall, new Rectangle(RoomWidth - wall, 0, wall, RoomHeight), new Color(55, 58, 66), true, blocksLight: true));
 
             if (Name == "Station Entrance") BuildEntrance();
             else if (Name == "Main Corridor") BuildCorridor();
