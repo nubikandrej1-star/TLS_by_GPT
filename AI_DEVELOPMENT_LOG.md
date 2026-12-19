@@ -375,3 +375,41 @@ Consolidate development around `master` without reintroducing superseded impleme
 3. Preserve `LightingRenderer` and the current `StationRoom` architecture; do not restore legacy `LightingEngine` or `Room` implementations from `visual/atmospheric-pass`.
 4. On a machine with .NET 9 and a working MonoGame DesktopGL environment, complete the runtime checklist already recorded above, especially directional lighting, blocker silhouettes, pause/resume audio, room transitions, and save/load.
 5. Confirm the PR is closed and retain the current master CI results as the latest automated verification baseline.
+
+
+## Stage: restore clear gameplay guidance and fix UI interaction issues (2026-12-19)
+
+### Analysis
+- Inspected `GameTLS.cs`, `PauseMenu.cs`, `Player.cs`, `StationRoom.cs`, and `RoomObject.cs`.
+- The latest master intentionally hid all gameplay guidance except the H/options shortcut. This made the next objective and nearby interactions undiscoverable without opening the menu.
+- `StationRoom.GetInteractable()` filtered out powered doors while power was offline, preventing the player from receiving an explanation for the locked door.
+- Message lifetime was decremented before the pause-menu early return, so messages could expire while gameplay was paused.
+- Existing message rendering had no normal-gameplay presentation after the HUD was hidden.
+
+### Implemented
+- Restored a compact objective panel at the upper-left and current room label at the upper-right.
+- Added contextual E prompts for nearby generators, terminals, radios, and doors.
+- Locked doors are now discoverable by the interaction prompt; attempting one still follows the existing power-lock logic and displays its explanation.
+- Restored transient narrative/status messages in a dark panel with word wrapping and a three-line cap.
+- Positioned the message panel above the interaction prompt to prevent overlap.
+- Moved message countdown after the pause-menu early return so pausing no longer consumes message display time.
+- Kept the radio tuning overlay and H/options shortcut intact; HUD remains rendered after lighting composition.
+
+### Verification
+- Changes are on branch `feature/clear-gameplay-ui`.
+- Commits: `05920f6cb0e9839f55ca40f3b01ecad06d5acb79` (HUD), `b2b7b232c974751ee071b1918031d96df87a0844` (locked-door prompt), `b9c45046068ef628d9229196170771b91c35c162` (panel spacing).
+- Existing master CI baseline at `d5ca3b37460be12ee0e64121a9500b824bf91d04`: .NET CI run `50488179913` and lighting tests run `50488179953` both passed.
+- A CI run for this feature branch was not returned by the available Actions query. Therefore the new commits have not yet been confirmed by CI.
+- Runtime visual validation and local `dotnet test` execution were unavailable in this connected GitHub environment.
+
+### Outstanding issues
+- Run .NET CI and lighting tests against the feature branch head before merging.
+- Visually inspect the HUD at the target 960x540 presentation size, especially long message wrapping and prompt/message separation.
+- Verify that all room-door prompts are reachable and do not mask other interactables.
+
+### Next execution instructions
+1. Fetch the current feature branch head and inspect the diff against master.
+2. Trigger or otherwise obtain .NET 9 build and test results for the branch.
+3. Launch the MonoGame application and verify objective, contextual interaction, message timing during pause, radio overlay, and locked-door messaging.
+4. Fix any layout or behavior regressions before merging.
+5. Merge the verified feature branch into master without force-pushing.
