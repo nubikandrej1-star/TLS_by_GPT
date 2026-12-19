@@ -124,7 +124,7 @@ namespace The_Last_Signal
                 GraphicsDevice.Clear(new Color(5, 8, 13));
 
                 _spriteBatch.Begin(
-                    sortMode: SpriteSortMode.FrontToBack,
+                    sortMode: SpriteSortMode.Deferred,
                     blendState: BlendState.AlphaBlend,
                     samplerState: SamplerState.PointClamp);
 
@@ -182,7 +182,7 @@ namespace The_Last_Signal
             {
                 float seed = i * 37.17f;
                 float x = (float)((seed * 19.0f + Math.Sin(_visualTime * 0.18f + seed) * 13.0f) % width);
-                float y = (float)((seed * 11.0f - _visualTime * (5.0f + i % 4) + height * 4) % height);
+                float y = (float)(((seed * 11.0f - _visualTime * (5.0f + i % 4)) % height + height) % height);
                 _spriteBatch.Draw(_pixel, new Rectangle((int)x, (int)y, 1, 1),
                     new Color(145, 170, 177, 65));
             }
