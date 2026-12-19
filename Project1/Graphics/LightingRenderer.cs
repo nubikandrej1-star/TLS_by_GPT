@@ -155,6 +155,17 @@ public sealed class LightingRenderer : IDisposable
         spriteBatch.End();
     }
 
+    /// <summary>
+    /// Returns the number of adjacent boundary segments used by the light mesh.
+    /// A cone is an open arc; a circular light closes its final segment.
+    /// </summary>
+    public static int GetVisibilitySegmentCount(int pointCount, bool closeLoop)
+    {
+        if (pointCount < 2)
+            throw new ArgumentOutOfRangeException(nameof(pointCount), "At least two visibility points are required.");
+        return closeLoop ? pointCount : pointCount - 1;
+    }
+
     /// <summary>Returns smooth radial attenuation in the range [0, 1].</summary>
     public static float GetRadialFalloffAlpha(float distance, float radius)
     {
