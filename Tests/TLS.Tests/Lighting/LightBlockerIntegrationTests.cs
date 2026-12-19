@@ -1,4 +1,4 @@
-using System.Numerics;
+using NumericsVector2 = System.Numerics.Vector2;
 using Microsoft.Xna.Framework;
 using TLS.GameObjects;
 using TLS.Graphics.Lighting;
@@ -21,8 +21,8 @@ public sealed class LightBlockerIntegrationTests
 
         Assert.Single(blockers);
         Assert.True(LightingGeometry.IsOccluded(
-            new Vector2(-5, 10),
-            new Vector2(15, 10),
+            new NumericsVector2(-5, 10),
+            new NumericsVector2(15, 10),
             blockers));
     }
 
