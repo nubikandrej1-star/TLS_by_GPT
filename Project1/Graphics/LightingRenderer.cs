@@ -249,7 +249,7 @@ public sealed class LightingRenderer : IDisposable
         byte alpha = (byte)MathF.Round(GetRadialFalloffAlpha(ringDistance, radius) * 255f);
         return new VertexPositionColor(
             new Vector3(position.X, position.Y, 0f),
-            new Color(255, 255, 255, alpha));
+            new Color(255, 255, 255, (int)alpha));
     }
 
     private static void AddTriangle(
