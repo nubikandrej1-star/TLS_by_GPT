@@ -163,7 +163,10 @@ namespace The_Last_Signal
                     if (Pressed(keyboard, Keys.Left) || Pressed(keyboard, Keys.A))
                     {
                         if (_radio.TryTune(-1))
+                        {
                             _radioAudio?.Select(_radio.CurrentBroadcast, _radio.CurrentFrequencyTenths);
+                            _radioAudio?.PlayTuneStep();
+                        }
                         else
                             SetMessage("The tuning dial has reached 80.0 MHz.", 1.2f);
                     }
@@ -171,7 +174,10 @@ namespace The_Last_Signal
                     if (Pressed(keyboard, Keys.Right) || Pressed(keyboard, Keys.D))
                     {
                         if (_radio.TryTune(1))
+                        {
                             _radioAudio?.Select(_radio.CurrentBroadcast, _radio.CurrentFrequencyTenths);
+                            _radioAudio?.PlayTuneStep();
+                        }
                         else
                             SetMessage("The tuning dial has reached 100.0 MHz.", 1.2f);
                     }
@@ -183,6 +189,7 @@ namespace The_Last_Signal
                             _isRadioTuning = false;
                             _radioAudio?.Stop();
                             _signalHeard = true;
+                            _radioAudio?.PlaySignalLock();
                             SetMessage("SIGNAL FOUND: \"...if anyone can hear this, do not come outside...\"", 9f);
                             MediaPlayer.Volume = 0.5f;
                         }
@@ -243,6 +250,7 @@ namespace The_Last_Signal
                     if (!_powerRestored)
                     {
                         _powerRestored = true;
+                        _radioAudio?.PlayPowerRestored();
                         foreach (StationRoom stationRoom in _rooms)
                             stationRoom.SetPower(true);
                         SetMessage("The generator coughs back to life. Somewhere, a relay clicks.");
@@ -319,6 +327,7 @@ namespace The_Last_Signal
                         break;
                     }
 
+                    _radioAudio?.PlayDoorTransition();
                     _currentRoom = target.TargetRoom;
                     _player.TeleportTo(target.TargetPosition);
                     SetMessage(_rooms[_currentRoom].Name, 2.5f);
@@ -477,9 +486,9 @@ namespace The_Last_Signal
             _spriteBatch.DrawString(_hudFont, GetObjectiveText(),
                 new Vector2(22, 21), new Color(220, 226, 214));
             _spriteBatch.DrawString(_hudFont, room.Name.ToUpperInvariant(),
-                new Vector2(width - 250, 15), new Color(150, 174, 169));
+                new Vector2(width - 380, 15), new Color(150, 174, 169));
             _spriteBatch.DrawString(_hudFont, _powerRestored ? "POWER  ONLINE" : "POWER  OFFLINE",
-                new Vector2(width - 142, 15),
+                new Vector2(width - 235, 15),
                 _powerRestored ? new Color(126, 194, 145) : new Color(190, 126, 105));
             DrawMenuShortcut();
         }
@@ -495,7 +504,7 @@ namespace The_Last_Signal
 
             if (_messageTime > 0f && !string.IsNullOrWhiteSpace(_message))
             {
-                string[] lines = WrapText(_message, width * 0.53f);
+                string[] lines = WrapText(_message, width * 0.47f);
                 int lineCount = Math.Min(lines.Length, 2);
                 for (int i = 0; i < lineCount; i++)
                     _spriteBatch.DrawString(_hudFont, lines[i],
