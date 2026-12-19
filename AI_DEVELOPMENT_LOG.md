@@ -30,7 +30,7 @@
 ## Verification
 - Added xUnit cases for source inside blocker, target inside blocker, a parallel ray outside an edge, travel along a boundary, corner-only tangency, overlapping blockers, profile mask bounds, collinear profile rays, concave polygon behavior, zero-length segments, and invalid polygon input.
 - Local automated build/test execution is unavailable because the .NET SDK/CLI is not installed in this environment. No local test pass is claimed.
-- GitHub Actions run 50483491422 was created for commit `560f22f91d626c4cf778af15eac7946c7eeed589`; its final result was not available during this session. Later inspection found and corrected two compile-time issues in polygon validation: the epsilon constant scope and the missing polygon-local point-on-segment helper. Boundary and near-parallel regression tests were also added. No workflow run was returned for the latest commits, so current CI verification remains outstanding.
+- GitHub Actions run 50483491422 completed with failure on commit `560f22f91d626c4cf778af15eac7946c7eeed589`. Its compiler output identified unresolved `Epsilon` references and a missing `IsPointOnSegment` helper inside `PolygonBlocker`. Both defects have since been corrected in the latest source. Boundary-origin and near-parallel regression tests were added. GitHub did not return a workflow run for the later commits during this session; the latest code remains unverified by CI.
 - Rendering integration and visual validation in MonoGame remain outstanding.
 
 ## Known limitations
@@ -39,7 +39,7 @@
 - No existing gameplay or render pipeline has been modified.
 
 ## Next development stage
-1. Obtain a GitHub Actions run for the latest commit `3d34ccbdfcdc98d9acb7d6a8485cb083ab147c43`; previous CI run 50483491422 predates the latest validation fixes. Resolve any compile/test failures and do not claim success until the latest run concludes successfully.
+1. Obtain a GitHub Actions run for the latest source commit `3d34ccbdfcdc98d9acb7d6a8485cb083ab147c43` (or the newer documentation commit). Run 50483491422 failed on older commit `560f22f91d626c4cf778af15eac7946c7eeed589` due to the now-corrected polygon validation compile errors. Resolve any remaining failures and do not claim success until current code passes.
 2. Add boundary-origin and near-collinear numerical regression tests, then rerun the complete .NET 9 test suite.
 3. Inspect `GameTLS.cs`, the room/hitbox drawing path, and asset/content setup before designing integration.
 4. Integrate visibility polygons into a `RenderTarget2D` lighting mask without changing gameplay behavior; retain the current rendering path as a fallback if required.
