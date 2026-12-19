@@ -24,10 +24,14 @@ namespace TLS.GameData
             Action<string>? warning = null)
         {
             var rooms = new List<StationRoom>();
+            var definitions = new List<RoomDefinition>();
             if (!Directory.Exists(directory))
             {
                 warning?.Invoke($"Room data directory was not found: {directory}");
-                return rooms;
+                foreach (RoomDefinition definition in definitions.OrderBy(item => item.Order))
+                rooms.Add(new StationRoom(definition, pixel));
+
+            return rooms;
             }
 
             foreach (string file in Directory.EnumerateFiles(directory, "*.json").OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
@@ -47,8 +51,7 @@ namespace TLS.GameData
                         item.Width <= 0 || item.Height <= 0 ||
                         item.X < 0 || item.Y < 0 ||
                         item.X + item.Width > StationRoom.RoomWidth ||
-                        item.Y + item.Height > StationRoom.RoomHeight ||
-                        item.ColorA < 0);
+                        item.Y + item.Height > StationRoom.RoomHeight);
 
                     if (invalidObject)
                     {
@@ -56,7 +59,7 @@ namespace TLS.GameData
                         continue;
                     }
 
-                    rooms.Add(new StationRoom(definition, pixel));
+                    definitions.Add(definition);
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
                                            ex is JsonException || ex is ArgumentException ||

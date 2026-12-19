@@ -5,6 +5,7 @@ namespace TLS.GameData
     public sealed class RoomDefinition
     {
         public string Name { get; set; } = string.Empty;
+        public int Order { get; set; }
         public List<RoomObjectDefinition> Objects { get; set; } = new();
     }
 

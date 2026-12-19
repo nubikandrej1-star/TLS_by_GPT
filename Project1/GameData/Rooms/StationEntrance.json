@@ -145,5 +145,6 @@
       "interactionText": "Press E to open the door",
       "blocksLight": true
     }
-  ]
+  ],
+  "order": 0
 }
