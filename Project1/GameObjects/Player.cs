@@ -38,6 +38,11 @@ namespace TLS.GameObjects
         {
             return _elum;
         }
+
+        // Screen-space center used by the flashlight renderer.
+        public Vector2 CenterPosition =>
+            _collisionSprite.Position +
+            new Vector2(_collisionSprite.Hitbox.Width, _collisionSprite.Hitbox.Height) * 0.5f;
         #endregion
 
         #region functions
