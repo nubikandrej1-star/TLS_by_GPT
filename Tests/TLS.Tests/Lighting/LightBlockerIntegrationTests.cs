@@ -84,8 +84,18 @@ public sealed class LightBlockerIntegrationTests
             Assert.True(wall.BlocksLight);
         });
 
-        var floor = Assert.Single(room.Objects.Where(obj => obj.Type == RoomObjectType.Floor));
+        var floor = Assert.Single(room.Objects, obj => obj.Type == RoomObjectType.Floor);
         Assert.False(floor.BlocksMovement);
         Assert.False(floor.BlocksLight);
+    }
+
+    [Fact]
+    public void MovementObstacleCanRemainTransparentToLight()
+    {
+        var room = new StationRoom("Control Room", null!);
+        var decoration = Assert.Single(room.Objects, obj => obj.Type == RoomObjectType.Decoration);
+
+        Assert.True(decoration.BlocksMovement);
+        Assert.False(decoration.BlocksLight);
     }
 }
