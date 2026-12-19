@@ -25,11 +25,16 @@ jobs:
       - name: Verify bundled MonoGame font
         run: test -f Project1/Content/Fonts/LiberationSans-Regular.ttf
 
-      - name: Restore test project and dependencies
-        run: dotnet restore Project1.Tests/TLS.Tests.csproj
+      - name: Restore gameplay and lighting test projects
+        run: |
+          dotnet restore Project1.Tests/TLS.Tests.csproj
+          dotnet restore Tests/TLS.Tests/TLS.Tests.csproj
 
       - name: Build game solution
         run: dotnet build Project1.sln --configuration Release --no-restore
 
-      - name: Run automated tests
+      - name: Run gameplay and save tests
         run: dotnet test Project1.Tests/TLS.Tests.csproj --configuration Release --no-restore
+
+      - name: Run lighting geometry and integration tests
+        run: dotnet test Tests/TLS.Tests/TLS.Tests.csproj --configuration Release --no-restore
