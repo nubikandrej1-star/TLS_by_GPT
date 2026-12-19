@@ -8,8 +8,8 @@
     <Style>Regular</Style>
     <CharacterRegions>
       <CharacterRegion>
-        <Start>&amp;#32;</Start>
-        <End>&amp;#126;</End>
+        <Start>&#32;</Start>
+        <End>&#126;</End>
       </CharacterRegion>
     </CharacterRegions>
   </Asset>
