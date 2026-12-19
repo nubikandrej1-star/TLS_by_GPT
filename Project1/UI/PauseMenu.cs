@@ -23,7 +23,7 @@ namespace TLS.UI
         }
 
         public void Update(KeyboardState keyboard, KeyboardState previousKeyboard,
-            MouseState mouse, MouseState previousMouse)
+            MouseState mouse, MouseState previousMouse, int screenWidth, int screenHeight)
         {
             if (Pressed(keyboard, previousKeyboard, Keys.Right) ||
                 Pressed(keyboard, previousKeyboard, Keys.Down) ||
@@ -38,8 +38,8 @@ namespace TLS.UI
                 previousMouse.LeftButton == ButtonState.Released)
             {
                 int width = 500;
-                int left = (640 - width) / 2;
-                int tabY = 108;
+                int left = (screenWidth - width) / 2;
+                int tabY = (screenHeight - 286) / 2 + 82;
                 for (int i = 0; i < Tabs.Length; i++)
                 {
                     Rectangle tab = new Rectangle(left + 22 + i * 148, tabY, 132, 28);
