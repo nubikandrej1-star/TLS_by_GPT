@@ -14,6 +14,8 @@ using System.Xml.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
+using TLS.Graphics.Lighting;
+using NumericsVector2 = System.Numerics.Vector2;
 using Rectangle = Microsoft.Xna.Framework.Rectangle;
 
 namespace TLS.GameObjects
@@ -65,6 +67,36 @@ namespace TLS.GameObjects
             }
             return false;
         }
+
+        /// <summary>
+        /// Converts only explicitly marked world objects into light blockers. Collision
+        /// remains independent: StopWalking and other hitbox behavior are unchanged.
+        /// </summary>
+        public static IReadOnlyList<PolygonBlocker> BuildLightBlockers(IEnumerable<CollisionObject> worldObjects)
+        {
+            ArgumentNullException.ThrowIfNull(worldObjects);
+            var blockers = new List<PolygonBlocker>();
+
+            foreach (CollisionObject worldObject in worldObjects)
+            {
+                ArgumentNullException.ThrowIfNull(worldObject);
+                Rectangle bounds = worldObject.Hitbox;
+                if (!worldObject.BlocksLight || bounds.Width <= 0 || bounds.Height <= 0)
+                    continue;
+
+                blockers.Add(new PolygonBlocker(new[]
+                {
+                    new NumericsVector2(bounds.Left, bounds.Top),
+                    new NumericsVector2(bounds.Right, bounds.Top),
+                    new NumericsVector2(bounds.Right, bounds.Bottom),
+                    new NumericsVector2(bounds.Left, bounds.Bottom)
+                }));
+            }
+
+            return blockers;
+        }
+
+        public IReadOnlyList<PolygonBlocker> GetLightBlockers() => BuildLightBlockers(hitboxes.Values);
 
         public void Draw(SpriteBatch spriteBatch)
         {

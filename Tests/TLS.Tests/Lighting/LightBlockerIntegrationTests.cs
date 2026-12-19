@@ -1,0 +1,65 @@
+using NumericsVector2 = System.Numerics.Vector2;
+using Microsoft.Xna.Framework;
+using TLS.GameObjects;
+using TLS.Graphics.Lighting;
+using Xunit;
+
+namespace TLS.Tests.Lighting;
+
+public sealed class LightBlockerIntegrationTests
+{
+    [Fact]
+    public void ExplicitlyMarkedWorldObject_BlocksLightThroughRoomAdapter()
+    {
+        var worldObject = new CollisionObject
+        {
+            BlocksLight = true
+        };
+        worldObject.ChangeHitbox(new Rectangle(0, 0, 10, 20));
+
+        var blockers = Room.BuildLightBlockers(new[] { worldObject });
+
+        Assert.Single(blockers);
+        Assert.True(LightingGeometry.IsOccluded(
+            new NumericsVector2(-5, 10),
+            new NumericsVector2(15, 10),
+            blockers));
+    }
+
+    [Fact]
+    public void UnmarkedWorldObject_DoesNotBlockLight()
+    {
+        var worldObject = new CollisionObject
+        {
+            BlocksLight = false
+        };
+        worldObject.ChangeHitbox(new Rectangle(0, 0, 10, 20));
+
+        Assert.Empty(Room.BuildLightBlockers(new[] { worldObject }));
+    }
+
+    [Fact]
+    public void LightBlockingMetadata_DoesNotChangeCollisionType()
+    {
+        var worldObject = new CollisionObject
+        {
+            BlocksLight = true,
+            HitboxType = HitboxType.StopWalking
+        };
+        worldObject.ChangeHitbox(new Rectangle(0, 0, 10, 20));
+
+        Assert.Equal(HitboxType.StopWalking, worldObject.HitboxType);
+        Assert.Single(Room.BuildLightBlockers(new[] { worldObject }));
+    }
+
+    [Fact]
+    public void EmptyHitbox_IsNotConvertedIntoLightBlocker()
+    {
+        var worldObject = new CollisionObject
+        {
+            BlocksLight = true
+        };
+
+        Assert.Empty(Room.BuildLightBlockers(new[] { worldObject }));
+    }
+}
