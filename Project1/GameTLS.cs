@@ -77,13 +77,16 @@ namespace The_Last_Signal
             _theme = Content.Load<Song>("Songs/Alone");
             _radioAudio = new RadioAudioSystem();
 
-            _rooms = RoomDataLoader.LoadRooms(
-                Path.Combine(AppContext.BaseDirectory, "GameData", "Rooms"),
+            string gameDataDirectory = Path.Combine(AppContext.BaseDirectory, "GameData");
+            _rooms = RoomDataLoader.LoadMap(
+                Path.Combine(gameDataDirectory, "Maps", "Station.json"),
+                Path.Combine(gameDataDirectory, "Rooms"),
+                Path.Combine(gameDataDirectory, "Objects"),
                 _pixel,
                 message => Serilog.Log.Warning(message)).ToArray();
 
             if (_rooms.Length == 0)
-                throw new InvalidOperationException("No valid rooms were loaded from GameData/Rooms.");
+                throw new InvalidOperationException("No valid rooms were loaded from GameData/Maps/Station.json.");
 
             string saveDirectory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
