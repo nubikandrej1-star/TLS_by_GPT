@@ -237,3 +237,48 @@ Read this file and compare it with the branch head. Inspect `LightingRenderer.cs
 8. If runtime inspection identifies a defect, fix it and repeat both CI workflows before claiming completion.
 9. Only after visual validation, consider exposing flashlight angle/radius controls and implementing battery-dependent brightness, distance, and flicker from the concept.
 10. Do not replace `LightingRenderer` with the legacy `LightingEngine`, and do not claim visual GPU verification from CI alone.
+
+## Stage: runtime verification readiness assessment (2026-12-19)
+
+### Repository and CI state
+- Inspected repository `nubikandrej1-star/TLS_by_GPT`; default branch is `master`.
+- Current master head at assessment time: `32f7cfc2de832862727133582e5e19ec4abc4eec` (`Document directional flashlight and radial lighting milestone`).
+- Confirmed the latest .NET CI run `50486432533` completed successfully on that head. Its job explicitly set up .NET 9, restored both test projects, built `Project1.sln`, and ran the gameplay/save and lighting geometry/integration test suites.
+- The dedicated lighting workflow `50486287991` also completed successfully on `872e367055bba790781c3ed588299514c12dbcdd`.
+- CI success is build/test evidence only. Neither workflow launches the MonoGame window or captures actual GPU output.
+
+### Source review
+- Re-inspected `Project1/Graphics/LightingRenderer.cs`, `Project1/Graphics/Lighting/LightingGeometry.cs`, `Project1/GameTLS.cs`, `Project1/GameObjects/Player.cs`, `Project1/GameObjects/StationRoom.cs`, `Project1/Systems/RadioAudioSystem.cs`, `Tests/TLS.Tests/Lighting/LightingGeometryTests.cs`, `Tests/TLS.Tests/Lighting/LightBlockerIntegrationTests.cs`, and the .NET workflow.
+- `LightingRenderer` remains the sole world-light composition path. Its reveal blend uses source mask alpha with inverse-source-alpha destination blending on the alpha channel, corresponding to `A_remaining = A_darkness * (1 - A_mask)`. This source-level configuration is consistent with the expected equation, but the actual GPU result has not been measured.
+- Player facing is derived from normalized WASD movement and passed to the cone renderer using `atan2(Y, X)`. The geometry tests verify generic angular boundaries, behind-player exclusion, and blocker clipping; they do not exercise all eight player-input directions through the running game.
+- Station integration tests verify expected blocker counts for all five rooms. They do not visually verify the rendered shadow silhouettes in each room.
+- Radial attenuation is a smoothstep profile sampled into six concentric rings. The mathematical profile is tested, but visible banding can only be judged from rendered output.
+- Pause handling is ordered before radio-tuning input. Both radio `SoundEffectInstance` and `MediaPlayer` have pause/resume calls in the menu transitions. Automated CI does not verify audible pause/resume behavior.
+
+### Runtime execution limitation
+- Attempted to inspect the available execution environment. It has no `dotnet` executable and no Mono runtime; the working directory is not a checkout of the TLS repository.
+- The connected GitHub interface can inspect source and CI metadata but cannot launch an interactive MonoGame DesktopGL window or inspect its framebuffer/audio output.
+- Therefore no runtime claim is made for eight-direction orientation, five-room GPU light blocking, visible radial banding, GPU alpha composition, pause-during-tuning audio, collision, room transitions, F5/F9 interaction, or save/load behavior.
+- No confirmed runtime defect was available to fix. No gameplay or rendering source was changed in this assessment.
+
+### Next execution instructions
+1. Run the repository on a machine with the .NET 9 SDK, MonoGame DesktopGL runtime dependencies, an active display/OpenGL context, and audio output. Start from master head `32f7cfc2de832862727133582e5e19ec4abc4eec` or a newer verified head; inspect Git status before changes.
+2. Capture the flashlight cone while moving independently in the eight WASD directions (W, S, A, D, WA, WD, SA, SD). Confirm the cone tracks the last movement direction while idle and is not mirrored or rotated incorrectly.
+3. In each of the five station rooms, place the player on both sides of every marked blocker and verify that the blocker clips the cone as expected. Confirm unmarked decorations do not block light.
+4. Inspect the radial gradient at native and scaled presentation sizes. Record visible banding, abrupt ring boundaries, clipping artifacts, and edge behavior.
+5. Capture or read back the actual light-mask and darkness render-target alpha values on the GPU. Compare representative center, partial-mask, and unlit pixels against `A_remaining = A_darkness * (1 - A_mask)`; do not substitute CPU helper tests for this.
+6. While tuning the radio, open the pause menu with H. Confirm radio audio and background music both stop, remain stopped while paused, and resume correctly after closing the menu. Confirm the tuning session and selected frequency are preserved.
+7. Exercise collision against walls, decorations, doors, and interactables; traverse every connected room transition; save with F5; change room/progression; load with F9; and verify room, position, power, terminal, signal, and completion state.
+8. Fix only defects reproduced during these checks. Keep `LightingRenderer` as the only lighting composition system; do not restore or introduce the legacy `LightingEngine`.
+9. Re-run the .NET 9 Release solution build and both test projects after any fix. Update this log with actual runtime evidence, screenshots/captures where available, test results, Git commit, and unresolved limitations.
+10. Do not add adjustable flashlight controls or battery mechanics until the runtime checklist above is completed and defects are resolved.
+
+### Acceptance criteria
+- Eight movement directions produce the correct cone orientation, including stable idle facing.
+- All intended blockers occlude light correctly in all five rooms, while non-blocking objects remain transparent.
+- Radial falloff has no unacceptable visible banding at the game's presentation scale.
+- GPU alpha readback matches the expected remaining-darkness equation within the chosen 8-bit render-target tolerance.
+- Pause/resume works for both music and radio during active tuning without losing tuning state.
+- Collision and all room transitions work; F5/F9 preserve and restore the complete supported save state.
+- Release build and both automated test suites pass after all fixes.
+- `LightingRenderer` remains the sole lighting composition system.
