@@ -110,6 +110,18 @@ namespace TheLastSignal.Tests
         }
 
         [Fact]
+        public void TargetAccuracy_ReachesLockReadyAtEitherValidFrequencyStep()
+        {
+            RadioSystem radio = CreateUnlockedRadio();
+            for (int i = 0; i < 172; i++)
+                Assert.True(radio.TryTune(1));
+
+            Assert.Equal("97.2", radio.CurrentFrequencyText);
+            Assert.Equal(100, radio.TargetAccuracyPercent);
+            Assert.True(radio.TryConfirmSignal());
+        }
+
+        [Fact]
         public void TryConfirmSignal_RequiresFrequencyWithinTolerance()
         {
             RadioSystem radio = CreateUnlockedRadio();

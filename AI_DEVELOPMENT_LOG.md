@@ -375,3 +375,103 @@ Consolidate development around `master` without reintroducing superseded impleme
 3. Preserve `LightingRenderer` and the current `StationRoom` architecture; do not restore legacy `LightingEngine` or `Room` implementations from `visual/atmospheric-pass`.
 4. On a machine with .NET 9 and a working MonoGame DesktopGL environment, complete the runtime checklist already recorded above, especially directional lighting, blocker silhouettes, pause/resume audio, room transitions, and save/load.
 5. Confirm the PR is closed and retain the current master CI results as the latest automated verification baseline.
+
+
+## Stage: restore clear gameplay guidance and fix UI interaction issues (2026-12-19)
+
+### Analysis
+- Inspected `GameTLS.cs`, `PauseMenu.cs`, `Player.cs`, `StationRoom.cs`, and `RoomObject.cs`.
+- The latest master intentionally hid all gameplay guidance except the H/options shortcut. This made the next objective and nearby interactions undiscoverable without opening the menu.
+- `StationRoom.GetInteractable()` filtered out powered doors while power was offline, preventing the player from receiving an explanation for the locked door.
+- Message lifetime was decremented before the pause-menu early return, so messages could expire while gameplay was paused.
+- Existing message rendering had no normal-gameplay presentation after the HUD was hidden.
+
+### Implemented
+- Restored a compact objective panel at the upper-left and current room label at the upper-right.
+- Added contextual E prompts for nearby generators, terminals, radios, and doors.
+- Locked doors are now discoverable by the interaction prompt; attempting one still follows the existing power-lock logic and displays its explanation.
+- Restored transient narrative/status messages in a dark panel with word wrapping and a three-line cap.
+- Positioned the message panel above the interaction prompt to prevent overlap.
+- Moved message countdown after the pause-menu early return so pausing no longer consumes message display time.
+- Kept the radio tuning overlay and H/options shortcut intact; HUD remains rendered after lighting composition.
+
+### Verification
+- Changes are on branch `feature/clear-gameplay-ui`.
+- Commits: `05920f6cb0e9839f55ca40f3b01ecad06d5acb79` (HUD), `b2b7b232c974751ee071b1918031d96df87a0844` (locked-door prompt), `b9c45046068ef628d9229196170771b91c35c162` (panel spacing).
+- Existing master CI baseline at `d5ca3b37460be12ee0e64121a9500b824bf91d04`: .NET CI run `50488179913` and lighting tests run `50488179953` both passed.
+- A CI run for this feature branch was not returned by the available Actions query. Therefore the new commits have not yet been confirmed by CI.
+- Runtime visual validation and local `dotnet test` execution were unavailable in this connected GitHub environment.
+
+### Outstanding issues
+- Run .NET CI and lighting tests against the feature branch head before merging.
+- Visually inspect the HUD at the target 960x540 presentation size, especially long message wrapping and prompt/message separation.
+- Verify that all room-door prompts are reachable and do not mask other interactables.
+
+### Next execution instructions
+1. Fetch the current feature branch head and inspect the diff against master.
+2. Trigger or otherwise obtain .NET 9 build and test results for the branch.
+3. Launch the MonoGame application and verify objective, contextual interaction, message timing during pause, radio overlay, and locked-door messaging.
+4. Fix any layout or behavior regressions before merging.
+5. Merge the verified feature branch into master without force-pushing.
+
+
+## Stage: dedicated gameplay viewport, radio guidance, lighting cone fix and presentation polish (2026-12-19)
+
+### Pre-development analysis
+- Read `TLS rules.txt`, `TLS concept.txt`, and the technical requirements document supplied with the project.
+- Inspected the current feature branch, game loop, `LightingRenderer`, `LightingGeometry`, `StationRoom`, `RadioSystem`, `RadioAudioSystem`, pause menu, content pipeline, and existing lighting/radio tests.
+- Identified a lighting composition defect: flashlight visibility is an open angular arc, but `DrawVisibilityPolygon` connected the last ray back to the first. This generated an unintended triangle behind the player and illuminated areas outside the flashlight cone.
+- Identified a radio audio selection defect: audio selection was keyed only by the nearest named broadcast. Frequencies with no named broadcast all mapped to null, so audio from a previous station could continue after the dial moved away.
+- The existing radio overlay covered the center of the room and did not show the target frequency, a clear lock threshold, or enough explicit controls.
+- The prior HUD used the same screen area as room geometry. The generator-room exit at the bottom edge was obscured by the bottom HUD panel.
+
+### Implemented
+- Added an explicit world offset to `LightingRenderer.Render`, applying the same scale/offset transform to the world, light origin, and blocker polygons.
+- Separated flashlight cones from full-circle visibility meshes. Cone meshes now use an open arc and do not connect the last ray to the first; full-circle lights retain a closed boundary.
+- Added `GetVisibilitySegmentCount` and unit coverage for open cone vs closed circular mesh topology.
+- Reworked `GameTLS.Draw` around a centered, aspect-preserving gameplay viewport. Objective/room/power information is in a dedicated top bar; messages and contextual interaction prompts are in a dedicated bottom bar. Neither HUD bar is drawn over the game world.
+- Moved the radio UI to the bottom interface band. It now explicitly shows the target carrier from the terminal log, current dial frequency, target accuracy, lock-ready state, tuning controls (A/D or arrow keys), Enter to lock, and Escape to exit.
+- Added `RadioSystem.TargetAccuracyPercent`, with 100% accuracy at any frequency accepted by the existing lock tolerance. Added a unit test for the boundary case at 97.2 MHz.
+- Changed radio audio selection to use the actual dial frequency, even when no named broadcast is nearby, preventing stale broadcast audio while scanning.
+- Added generated short sound cues for tuning, generator startup, door transitions, and successful signal lock. Existing radio profile loops and background theme remain in place.
+- Added procedural pixel-art detailing to doors, generator, terminal, radio receiver, walls, and room trim using the existing 1x1 texture; no new external assets or runtime dependencies are required.
+- Disabled window resizing because the current renderer allocates fixed-size render targets at initialization. This prevents a resized backbuffer from silently desynchronizing the lighting targets and world viewport.
+
+### Files changed in this stage
+- `Project1/GameTLS.cs`
+- `Project1/Graphics/LightingRenderer.cs`
+- `Project1/Systems/RadioSystem.cs`
+- `Project1/Systems/RadioAudioSystem.cs`
+- `Project1/GameObjects/StationRoom.cs`
+- `Project1.Tests/RadioSystemTests.cs`
+- `Tests/TLS.Tests/Lighting/LightingCompositionTests.cs`
+
+### Verification
+- Confirmed by source inspection that the world, light origin, and blockers all use the same viewport transform.
+- Confirmed that cone segment count is one less than its boundary-point count, while closed circular visibility retains one segment per point.
+- Added unit tests for the cone topology and radio lock-accuracy boundary.
+- Confirmed that radio controls and instructions are authored in the bottom interface band, outside the world viewport.
+- Automated CI has not yet run for this branch. The existing workflows only run push checks on `master` and selected legacy feature branches; a pull request targeting `master` is required to trigger CI.
+- Runtime MonoGame rendering/audio validation has not been performed in this environment. In particular, final visual alignment, perceived audio balance, and lighting behavior on a live GPU still require runtime verification.
+
+### Outstanding issues
+- Run both .NET CI and lighting tests against this branch via a pull request to master; fix all build/test failures before merge.
+- Launch the game and inspect the viewport at 960x540, including the generator-room bottom exit, top/bottom HUD separation, and all room transitions.
+- Verify the flashlight cone no longer reveals the region behind the player and that blockers cast stable silhouettes when the player moves near corners and walls.
+- Tune procedural cue volume and the radio/static mix by ear on the target platform.
+- Confirm the generated prop details read clearly at the game's native pixel scale and do not obscure interaction silhouettes.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Fetch the latest head of `feature/radio-hud-lighting-polish` and its pull-request CI results.
+2. Do not merge until .NET build, gameplay/save tests, and lighting tests pass.
+3. Perform runtime checks at 960x540: walk through every room, interact with generator/terminal/radio/doors, verify the generator exit is never covered, and verify radio A/D + arrow tuning, Enter lock, Escape exit, and pause/resume audio.
+4. Specifically test flashlight cone geometry with the player facing all four cardinal directions and near each room wall; check for any remaining back-facing wedge or light leaks.
+5. Preserve the dedicated top/bottom interface bands and the shared world/light/blocker transform. Do not reintroduce screen-space HUD overlays over the playable world.
+6. Continue with environment sound zones and improved room tile/texture assets only after current rendering and audio behavior has been verified.
+
+
+### Follow-up verification and fixes
+- The first pull-request CI attempt exposed six compile errors: the actual-dial audio overload had not yet been committed, the radio progression refresh method had been removed during the HUD rewrite, and the procedural room renderer needed the `System` namespace for `Math`.
+- Fixed all six errors by adding the frequency-aware audio overload, restoring `RefreshRadioState`, and importing `System` in `StationRoom.cs`.
+- Re-ran pull-request CI on head commit `54446361dbe71cc3aceaa0c41b4b967ebe4c4b77`: .NET CI run `50489936805` passed, including solution build, gameplay/save tests, and lighting integration tests. Lighting workflow run `50489936799` also passed, including game build and lighting tests.
+- Automated build/test verification is now green. Runtime graphical and audio inspection remains outstanding.

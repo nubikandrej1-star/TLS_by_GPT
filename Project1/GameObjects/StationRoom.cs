@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -68,7 +69,9 @@ namespace TLS.GameObjects
                 if (obj.Type == RoomObjectType.Generator && !PowerRestored) return obj;
                 if (obj.Type == RoomObjectType.Terminal && PowerRestored) return obj;
                 if (obj.Type == RoomObjectType.Radio) return obj;
-                if (obj.Type == RoomObjectType.Door && (!obj.RequiresPower || PowerRestored)) return obj;
+                // Keep locked doors discoverable so the HUD can explain why they
+                // cannot be opened instead of silently reporting no interaction. 
+                if (obj.Type == RoomObjectType.Door) return obj;
             }
             return null;
         }
@@ -87,13 +90,76 @@ namespace TLS.GameObjects
                 else if (obj.Type == RoomObjectType.Radio)
                     color = PowerRestored ? new Color(100, 115, 122) : new Color(55, 58, 62);
 
-                spriteBatch.Draw(_pixel, obj.Bounds, color);
+                DrawTexturedObject(spriteBatch, obj, color);
             }
 
-            for (int x = 32; x < 620; x += 64)
-                spriteBatch.Draw(_pixel, new Rectangle(x, 18, 22, 3), new Color(105, 120, 130, 110));
-            for (int y = 55; y < 340; y += 48)
-                spriteBatch.Draw(_pixel, new Rectangle(18, y, 604, 1), new Color(70, 75, 82, 70));
+            // Repeating floor seams and ceiling conduit break up the flat prototype
+            // surfaces while keeping the original restrained industrial palette.
+            for (int x = 24; x < RoomWidth - 20; x += 32)
+            {
+                spriteBatch.Draw(_pixel, new Rectangle(x, 22, 18, 2), new Color(91, 104, 111, 125));
+                spriteBatch.Draw(_pixel, new Rectangle(x, RoomHeight - 25, 18, 2), new Color(9, 12, 17, 145));
+            }
+            for (int y = 58; y < RoomHeight - 20; y += 32)
+                spriteBatch.Draw(_pixel, new Rectangle(18, y, RoomWidth - 36, 1), new Color(70, 75, 82, 45));
+        }
+
+        private void DrawTexturedObject(SpriteBatch batch, RoomObject obj, Color baseColor)
+        {
+            Rectangle b = obj.Bounds;
+            batch.Draw(_pixel, b, baseColor);
+
+            switch (obj.Type)
+            {
+                case RoomObjectType.Wall:
+                    batch.Draw(_pixel, new Rectangle(b.X, b.Y, b.Width, 2), new Color(112, 119, 126, 115));
+                    batch.Draw(_pixel, new Rectangle(b.X, b.Bottom - 2, b.Width, 2), new Color(5, 8, 12, 180));
+                    break;
+
+                case RoomObjectType.Door:
+                    batch.Draw(_pixel, new Rectangle(b.X + 3, b.Y + 3, b.Width - 6, b.Height - 6), new Color(28, 34, 40));
+                    batch.Draw(_pixel, new Rectangle(b.X + 7, b.Y + 7, b.Width - 14, b.Height - 14), baseColor);
+                    batch.Draw(_pixel, new Rectangle(b.Center.X - 2, b.Y + 9, 3, Math.Max(4, b.Height - 18)), new Color(25, 30, 35));
+                    batch.Draw(_pixel, new Rectangle(b.Right - 12, b.Center.Y - 2, 4, 4), new Color(186, 153, 91));
+                    for (int x = b.X + 5; x < b.Right - 5; x += 8)
+                        batch.Draw(_pixel, new Rectangle(x, b.Bottom - 5, 4, 2), new Color(175, 139, 72, 190));
+                    break;
+
+                case RoomObjectType.Generator:
+                    batch.Draw(_pixel, new Rectangle(b.X + 8, b.Y + 8, b.Width - 16, 15), new Color(27, 33, 38));
+                    batch.Draw(_pixel, new Rectangle(b.X + 14, b.Y + 12, b.Width - 28, 5),
+                        PowerRestored ? new Color(94, 196, 132) : new Color(160, 83, 57));
+                    for (int x = b.X + 14; x < b.Right - 18; x += 12)
+                        batch.Draw(_pixel, new Rectangle(x, b.Y + 34, 5, b.Height - 48), new Color(25, 31, 36));
+                    batch.Draw(_pixel, new Rectangle(b.X + 10, b.Bottom - 10, b.Width - 20, 3), new Color(135, 140, 137));
+                    batch.Draw(_pixel, new Rectangle(b.X + 20, b.Y + 25, 4, 4), new Color(205, 176, 111));
+                    batch.Draw(_pixel, new Rectangle(b.Right - 24, b.Y + 25, 4, 4), new Color(205, 176, 111));
+                    break;
+
+                case RoomObjectType.Terminal:
+                    batch.Draw(_pixel, new Rectangle(b.X + 5, b.Y + 5, b.Width - 10, b.Height - 12), new Color(8, 20, 25));
+                    batch.Draw(_pixel, new Rectangle(b.X + 10, b.Y + 10, b.Width - 20, 3),
+                        PowerRestored ? new Color(111, 206, 190) : new Color(55, 65, 67));
+                    batch.Draw(_pixel, new Rectangle(b.X + 10, b.Y + 17, b.Width - 34, 2), new Color(65, 135, 139));
+                    batch.Draw(_pixel, new Rectangle(b.X + 10, b.Y + 22, b.Width - 25, 2), new Color(65, 135, 139, 160));
+                    batch.Draw(_pixel, new Rectangle(b.X + b.Width / 2 - 2, b.Bottom - 7, 4, 7), new Color(31, 39, 44));
+                    break;
+
+                case RoomObjectType.Radio:
+                    batch.Draw(_pixel, new Rectangle(b.X + 5, b.Y + 5, b.Width - 10, b.Height - 10), new Color(22, 29, 34));
+                    batch.Draw(_pixel, new Rectangle(b.X + 10, b.Y + 9, b.Width - 30, 12),
+                        PowerRestored ? new Color(54, 112, 101) : new Color(35, 42, 44));
+                    batch.Draw(_pixel, new Rectangle(b.X + 13, b.Y + 12, b.Width - 36, 2), new Color(147, 205, 171));
+                    batch.Draw(_pixel, new Rectangle(b.Right - 17, b.Y + 9, 7, 7), new Color(174, 151, 104));
+                    batch.Draw(_pixel, new Rectangle(b.Right - 17, b.Y + 23, 7, 7), new Color(92, 105, 112));
+                    batch.Draw(_pixel, new Rectangle(b.X + 11, b.Bottom - 9, b.Width - 22, 2), new Color(90, 101, 105));
+                    break;
+
+                case RoomObjectType.Decoration:
+                    batch.Draw(_pixel, new Rectangle(b.X, b.Y, b.Width, 2), new Color(122, 127, 130, 70));
+                    batch.Draw(_pixel, new Rectangle(b.X + 5, b.Bottom - 3, Math.Max(1, b.Width - 10), 2), new Color(9, 12, 17, 130));
+                    break;
+            }
         }
 
         private void Build()
