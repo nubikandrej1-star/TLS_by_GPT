@@ -121,7 +121,7 @@ namespace The_Last_Signal
                     },
                     new System.Numerics.Vector2(lightPosition.X, lightPosition.Y),
                     lightRadius: 190f,
-                    blockers: Array.Empty<PolygonBlocker>());
+                    blockers: rooms[currentRoom].GetLightBlockers());
 
                 // Draw future UI in a separate SpriteBatch pass after lighting composition.
                 base.Draw(gameTime);
