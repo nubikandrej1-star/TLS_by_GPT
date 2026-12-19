@@ -50,7 +50,7 @@ public sealed class StationInteractionSystemTests
 
         system.Interact(new Rectangle(25, 25, 10, 10), _ => { });
         Assert.False(state.TerminalRead);
-        Assert.Contains("no power", messages[^1].ToLowerInvariant());
+        Assert.Contains("nothing within reach", messages[^1].ToLowerInvariant());
 
         state.PowerRestored = true;
         room.SetPower(true);
