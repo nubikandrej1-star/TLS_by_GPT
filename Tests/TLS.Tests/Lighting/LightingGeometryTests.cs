@@ -136,5 +136,26 @@ public sealed class LightingGeometryTests
     [Fact]
     public void ValidConcavePolygon_IsAccepted() =>
         Assert.NotNull(ConcaveLShape());
+
+    [Fact]
+    public void LightStartingOnBlockerBoundary_IsOccluded() =>
+        Assert.True(LightingGeometry.IsOccluded(
+            new Vector2(0, 1), new Vector2(-2, 1), new[] { Square() }));
+
+    [Fact]
+    public void TargetOnBlockerBoundary_IsOccluded() =>
+        Assert.True(LightingGeometry.IsOccluded(
+            new Vector2(-2, 1), new Vector2(0, 1), new[] { Square() }));
+
+    [Fact]
+    public void NearlyParallelSegmentCrossingBlocker_IsOccluded() =>
+        Assert.True(LightingGeometry.IsOccluded(
+            new Vector2(-1, 1.000001f), new Vector2(3, 0.999999f), new[] { Square() }));
+
+    [Fact]
+    public void NearlyParallelSegmentOutsideBlocker_RemainsVisible() =>
+        Assert.False(LightingGeometry.IsOccluded(
+            new Vector2(-1, 2.000001f), new Vector2(3, 2.000002f), new[] { Square() }));
 }
+
 
