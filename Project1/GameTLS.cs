@@ -171,7 +171,7 @@ namespace The_Last_Signal
                     if (Pressed(keyboard, Keys.Right) || Pressed(keyboard, Keys.D))
                     {
                         if (_radio.TryTune(1))
-                            _radioAudio?.Select(_radio.CurrentBroadcast);
+                            _radioAudio?.Select(_radio.CurrentBroadcast, _radio.CurrentFrequencyTenths);
                         else
                             SetMessage("The tuning dial has reached 100.0 MHz.", 1.2f);
                     }
@@ -298,7 +298,7 @@ namespace The_Last_Signal
                         }
 
                         _isRadioTuning = true;
-                        _radioAudio?.Select(_radio.CurrentBroadcast);
+                        _radioAudio?.Select(_radio.CurrentBroadcast, _radio.CurrentFrequencyTenths);
                         SetMessage("The receiver wakes. Find the beacon frequency and press ENTER to lock it.", 4f);
                     }
                     else if (!_gameCompleted)
