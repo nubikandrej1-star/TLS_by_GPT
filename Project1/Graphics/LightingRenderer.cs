@@ -192,15 +192,15 @@ public sealed class LightingRenderer : IDisposable
             NumericsVector2 second = polygon[(i + 1) % polygon.Count];
 
             VertexPositionColor firstInner = GetRingVertex(first, origin, radius, FalloffRingFractions[0]);
-            VertexPositionColor secondInner = GetRingVertex(second, origin, radius, ringFractions[0]);
+            VertexPositionColor secondInner = GetRingVertex(second, origin, radius, FalloffRingFractions[0]);
             AddTriangle(vertices, center, firstInner, secondInner);
 
-            for (int ring = 0; ring < ringFractions.Length - 1; ring++)
+            for (int ring = 0; ring < FalloffRingFractions.Length - 1; ring++)
             {
-                VertexPositionColor firstInnerRing = GetRingVertex(first, origin, radius, ringFractions[ring]);
-                VertexPositionColor secondInnerRing = GetRingVertex(second, origin, radius, ringFractions[ring]);
-                VertexPositionColor firstOuterRing = GetRingVertex(first, origin, radius, ringFractions[ring + 1]);
-                VertexPositionColor secondOuterRing = GetRingVertex(second, origin, radius, ringFractions[ring + 1]);
+                VertexPositionColor firstInnerRing = GetRingVertex(first, origin, radius, FalloffRingFractions[ring]);
+                VertexPositionColor secondInnerRing = GetRingVertex(second, origin, radius, FalloffRingFractions[ring]);
+                VertexPositionColor firstOuterRing = GetRingVertex(first, origin, radius, FalloffRingFractions[ring + 1]);
+                VertexPositionColor secondOuterRing = GetRingVertex(second, origin, radius, FalloffRingFractions[ring + 1]);
 
                 AddTriangle(vertices, firstInnerRing, firstOuterRing, secondOuterRing);
                 AddTriangle(vertices, firstInnerRing, secondOuterRing, secondInnerRing);
