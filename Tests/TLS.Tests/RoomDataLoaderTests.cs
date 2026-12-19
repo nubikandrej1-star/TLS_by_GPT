@@ -52,7 +52,8 @@ public sealed class RoomDataLoaderTests : IDisposable
     [Fact]
     public void LoadMap_MissingObjectFileFailsMapSafely()
     {
-        WriteRoom("RoomA.json", "Room A", "MissingObjects.json", "Wall", 10, 10, 20, 20);
+        File.WriteAllText(Path.Combine(Rooms, "RoomA.json"),
+            """{"name":"Room A","objectsFile":"MissingObjects.json"}""");
         WriteMap("RoomA.json");
         var warnings = new System.Collections.Generic.List<string>();
         Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));

@@ -29,13 +29,7 @@ namespace The_Last_Signal
         private StationInteractionSystem _interactionSystem = default!;
         private readonly RadioSystem _radio = new RadioSystem();
         private RadioAudioSystem? _radioAudio;
-        private int _progression.CurrentRoomIndex;
-        private bool _progression.IsRadioTuning;
         private KeyboardState _previousKeyboard;
-        private bool _progression.PowerRestored;
-        private bool _progression.TerminalRead;
-        private bool _progression.SignalHeard;
-        private bool _progression.GameCompleted;
         private string _message = "You are alone. Find out why the station went silent.";
         private float _messageTime = 8f;
         private string _savePath = string.Empty;
