@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Media;
 using TLS.UI;
+using TLS.Graphics;
 
 namespace The_Last_Signal
 {
@@ -26,8 +27,7 @@ namespace The_Last_Signal
         private Song _theme = default!;
         private Player _player = default!;
         private Texture2D _pixel = default!;
-        private Texture2D _lightMask = default!;
-        private Color[] _lightMaskData = default!;
+        private LightingEngine _lightingEngine = default!;
         private KeyboardState _previousKeyboardState;
         private bool _flashlightEnabled = true;
         private float _visualTime;
@@ -79,16 +79,17 @@ namespace The_Last_Signal
                 _spriteBatch = new SpriteBatch(GraphicsDevice);
                 _pixel = new Texture2D(GraphicsDevice, 1, 1);
                 _pixel.SetData(new[] { Color.White });
+                _lightingEngine = new LightingEngine(GraphicsDevice, 320, 180);
                 _menuFont = Content.Load<SpriteFont>("Fonts/MenuFont");
                 _pauseMenu = new PauseMenu(_pixel, _menuFont);
-
-                // Half-resolution mask keeps the light edge crisp and inexpensive.
-                _lightMask = new Texture2D(GraphicsDevice, 320, 180, false, SurfaceFormat.Color);
-                _lightMaskData = new Color[320 * 180];
 
                 ConfigureRadioAtlas();
                 rooms[0] = new Room(Content);
                 rooms[1] = new Room(Content);
+
+                // These crates are ordinary movement obstacles and also cast flashlight shadows.
+                rooms[0].AddLightBlocker(new Rectangle(250, 150, 42, 56));
+                rooms[0].AddLightBlocker(new Rectangle(430, 230, 48, 32));
 
                 rooms[currentRoom].AddHitbox(_textureAtlas.CreateAnimatedSprite("radioAnimation"), 1);
 
@@ -187,11 +188,11 @@ namespace The_Last_Signal
                     blendState: BlendState.AlphaBlend,
                     samplerState: SamplerState.PointClamp);
 
-                rooms[currentRoom].Draw(_spriteBatch);
+                rooms[currentRoom].Draw(_spriteBatch, _pixel);
                 _player.Draw(_spriteBatch);
 
                 DrawAtmosphere();
-                DrawFlashlightMask();
+                DrawFlashlight();
                 DrawMenuShortcut();
                 if (_menuOpen) _pauseMenu.Draw(_spriteBatch, GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
 
@@ -249,47 +250,30 @@ namespace The_Last_Signal
             }
         }
 
-        // Builds a soft directional darkness mask. The mouse aims the beam; F toggles it.
-        private void DrawFlashlightMask()
+        // Lighting is generated independently; the cached mask is reused while the menu is open.
+        private void DrawFlashlight()
         {
-            int maskWidth = _lightMask.Width;
-            int maskHeight = _lightMask.Height;
-            int screenWidth = GraphicsDevice.Viewport.Width;
-            int screenHeight = GraphicsDevice.Viewport.Height;
-            Vector2 lightOrigin = _player.CenterPosition;
-            Vector2 aim = new Vector2(Mouse.GetState().X, Mouse.GetState().Y) - lightOrigin;
-            if (aim.LengthSquared() < 1f) aim = Vector2.UnitX;
-            else aim.Normalize();
+            int width = GraphicsDevice.Viewport.Width;
+            int height = GraphicsDevice.Viewport.Height;
+            Vector2 origin = _player.CenterPosition;
+            Vector2 aim = new Vector2(Mouse.GetState().X, Mouse.GetState().Y) - origin;
 
-            const float range = 225f;
-            const float coneCosine = 0.78f;
-            for (int y = 0; y < maskHeight; y++)
-            {
-                for (int x = 0; x < maskWidth; x++)
-                {
-                    byte alpha = 224;
-                    if (_flashlightEnabled)
-                    {
-                        Vector2 point = new Vector2((x + 0.5f) * screenWidth / maskWidth,
-                            (y + 0.5f) * screenHeight / maskHeight);
-                        Vector2 offset = point - lightOrigin;
-                        float distance = offset.Length();
-                        if (distance < range && distance > 0.001f)
-                        {
-                            float dot = Vector2.Dot(offset / distance, aim);
-                            float cone = MathHelper.Clamp((dot - coneCosine) / (1f - coneCosine), 0f, 1f);
-                            cone = cone * cone * (3f - 2f * cone);
-                            float radial = 1f - distance / range;
-                            radial = radial * radial * (3f - 2f * radial);
-                            alpha = (byte)(224f - cone * radial * 167f);
-                        }
-                        else if (distance <= 0.001f) alpha = 34;
-                    }
-                    _lightMaskData[y * maskWidth + x] = new Color(3, 7, 13, (int)alpha);
-                }
-            }
-            _lightMask.SetData(_lightMaskData);
-            _spriteBatch.Draw(_lightMask, new Rectangle(0, 0, screenWidth, screenHeight), Color.White);
+            _lightingEngine.Draw(
+                _spriteBatch,
+                new Rectangle(0, 0, width, height),
+                origin,
+                aim,
+                _flashlightEnabled,
+                rooms[currentRoom].LightBlockers,
+                regenerate: !_menuOpen);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                _lightingEngine?.Dispose();
+
+            base.Dispose(disposing);
         }
 
         // Persistent UI is limited to a small menu shortcut; all control help lives in the menu.
