@@ -10,6 +10,7 @@ using Serilog.Core;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Media;
+using TLS.UI;
 
 namespace The_Last_Signal
 {
@@ -30,6 +31,10 @@ namespace The_Last_Signal
         private KeyboardState _previousKeyboardState;
         private bool _flashlightEnabled = true;
         private float _visualTime;
+        private SpriteFont _menuFont = default!;
+        private PauseMenu _pauseMenu = default!;
+        private MouseState _previousMouseState;
+        private bool _menuOpen;
 
         private static Logger _log = new LoggerConfiguration().MinimumLevel.Verbose()
             .WriteTo.File("logs/app-.txt", rollingInterval: RollingInterval.Day)
@@ -72,6 +77,8 @@ namespace The_Last_Signal
             try
             {
                 _spriteBatch = new SpriteBatch(GraphicsDevice);
+                _menuFont = Content.Load<SpriteFont>("Fonts/MenuFont");
+                _pauseMenu = new PauseMenu(_pixel, _menuFont);
                 _pixel = new Texture2D(GraphicsDevice, 1, 1);
                 _pixel.SetData(new[] { Color.White });
 
@@ -128,22 +135,43 @@ namespace The_Last_Signal
 
         protected override void Update(GameTime gameTime)
         {
-            if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed ||
-                Keyboard.GetState().IsKeyDown(Keys.Escape))
-            {
+            KeyboardState keyboardState = Keyboard.GetState();
+            MouseState mouseState = Mouse.GetState();
+
+            bool escapePressed = keyboardState.IsKeyDown(Keys.Escape) &&
+                _previousKeyboardState.IsKeyUp(Keys.Escape);
+            bool menuPressed = keyboardState.IsKeyDown(Keys.H) &&
+                _previousKeyboardState.IsKeyUp(Keys.H);
+
+            if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed)
                 Exit();
+
+            if (escapePressed)
+            {
+                if (_menuOpen) _menuOpen = false;
+                else Exit();
             }
+
+            if (menuPressed)
+                _menuOpen = !_menuOpen;
 
             _visualTime += (float)gameTime.ElapsedGameTime.TotalSeconds;
 
-            KeyboardState keyboardState = Keyboard.GetState();
-            if (keyboardState.IsKeyDown(Keys.F) && _previousKeyboardState.IsKeyUp(Keys.F))
-                _flashlightEnabled = !_flashlightEnabled;
+            if (_menuOpen)
+            {
+                _pauseMenu.Update(keyboardState, _previousKeyboardState, mouseState, _previousMouseState);
+            }
+            else
+            {
+                if (keyboardState.IsKeyDown(Keys.F) && _previousKeyboardState.IsKeyUp(Keys.F))
+                    _flashlightEnabled = !_flashlightEnabled;
+
+                rooms[currentRoom].GetHitbox(0).Update(gameTime);
+                _player.Update(gameTime, keyboardState);
+            }
+
             _previousKeyboardState = keyboardState;
-
-            rooms[currentRoom].GetHitbox(0).Update(gameTime);
-            _player.Update(gameTime, keyboardState);
-
+            _previousMouseState = mouseState;
             base.Update(gameTime);
         }
 
@@ -163,7 +191,8 @@ namespace The_Last_Signal
 
                 DrawAtmosphere();
                 DrawFlashlightMask();
-                DrawRadioHud();
+                DrawMenuShortcut();
+                if (_menuOpen) _pauseMenu.Draw(_spriteBatch, GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
 
                 _spriteBatch.End();
                 base.Draw(gameTime);
@@ -262,64 +291,18 @@ namespace The_Last_Signal
             _spriteBatch.Draw(_lightMask, new Rectangle(0, 0, screenWidth, screenHeight), Color.White);
         }
 
-        // Compact diegetic radio readout. It stays deliberately quiet so it
-        // supports the atmosphere instead of turning the screen into a HUD wall.
-        private void DrawRadioHud()
+        // Persistent UI is limited to a small menu shortcut; all control help lives in the menu.
+        private void DrawMenuShortcut()
         {
-            int width = GraphicsDevice.Viewport.Width;
-            int height = GraphicsDevice.Viewport.Height;
-            int left = 14;
-            int top = height - 43;
-            int panelWidth = 116;
-            int panelHeight = 29;
-
-            _spriteBatch.Draw(_pixel, new Rectangle(left, top, panelWidth, panelHeight),
-                new Color(4, 9, 14, 190));
-            _spriteBatch.Draw(_pixel, new Rectangle(left, top, panelWidth, 1),
-                new Color(92, 139, 148, 180));
-            _spriteBatch.Draw(_pixel, new Rectangle(left, top, 1, panelHeight),
-                new Color(92, 139, 148, 130));
-
-            // Frequency scale and a slowly wandering tuning marker.
-            _spriteBatch.Draw(_pixel, new Rectangle(left + 8, top + 9, 98, 1),
-                new Color(73, 103, 110, 170));
-            for (int i = 0; i < 13; i++)
-            {
-                int x = left + 8 + i * 8;
-                int tickHeight = i % 3 == 0 ? 5 : 2;
-                _spriteBatch.Draw(_pixel, new Rectangle(x, top + 6, 1, tickHeight),
-                    new Color(105, 139, 143, 190));
-            }
-
-            int markerX = left + 8 + (int)((_visualTime * 7f) % 98f);
-            _spriteBatch.Draw(_pixel, new Rectangle(markerX, top + 4, 2, 11),
-                new Color(177, 205, 174, 235));
-
-            _spriteBatch.Draw(_pixel, new Rectangle(left + 8, top + 19, 25, 2),
-                new Color(118, 158, 151, 200));
-            _spriteBatch.Draw(_pixel, new Rectangle(left + 38, top + 19, 15, 2),
-                new Color(118, 158, 151, 130));
-
-            for (int i = 0; i < 4; i++)
-            {
-                int barHeight = 3 + i * 3;
-                _spriteBatch.Draw(_pixel,
-                    new Rectangle(left + 88 + i * 5, top + 23 - barHeight, 3, barHeight),
-                    new Color(132, 174, 153, 115 + i * 25));
-            }
-
-            Color lightColor = _flashlightEnabled ? new Color(177, 205, 174, 220) : new Color(86, 98, 101, 130);
-            _spriteBatch.Draw(_pixel, new Rectangle(width - 54, 14, 8, 5), lightColor);
-            _spriteBatch.Draw(_pixel, new Rectangle(width - 51, 11, 2, 3), lightColor);
-            _spriteBatch.Draw(_pixel, new Rectangle(width - 57, 16, 2, 1), lightColor);
-            _spriteBatch.Draw(_pixel, new Rectangle(width - 45, 16, 2, 1), lightColor);
-
-            // Small REC indicator with a subtle pulse.
-            byte recAlpha = (byte)(145 + 90 * (0.5f + 0.5f * (float)Math.Sin(_visualTime * 3.2f)));
-            _spriteBatch.Draw(_pixel, new Rectangle(width - 25, 15, 4, 4),
-                new Color(190, 72, 61, (int)recAlpha));
-            _spriteBatch.Draw(_pixel, new Rectangle(width - 17, 16, 10, 2),
-                new Color(154, 171, 169, 150));
+            int right = GraphicsDevice.Viewport.Width - 18;
+            int top = 16;
+            Color ink = new Color(170, 190, 187, 220);
+            for (int i = 0; i < 3; i++)
+                _spriteBatch.Draw(_pixel, new Rectangle(right - 42, top + i * 5, 12, 1), ink);
+            _spriteBatch.Draw(_pixel, new Rectangle(right - 22, top - 2, 18, 18),
+                new Color(7, 13, 19, 190));
+            _spriteBatch.Draw(_pixel, new Rectangle(right - 22, top - 2, 18, 1), new Color(90, 133, 143, 180));
+            _spriteBatch.DrawString(_menuFont, "H", new Vector2(right - 19, top - 1), ink);
         }
     }
 }
