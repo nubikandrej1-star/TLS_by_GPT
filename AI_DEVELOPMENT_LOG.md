@@ -129,3 +129,48 @@ Read this file and compare it with the branch head. Inspect `LightingRenderer.cs
 4. Review `GameTLS.Update()`, `GameTLS.Draw()`, and `PauseMenu.cs` for pause-state input handling and UI ordering.
 5. Merge the atmospheric integration PR into `master` only after both CI workflows pass.
 6. Do not claim visual GPU verification until the desktop MonoGame application is launched and inspected.
+
+## Integration checkpoint: all compatible branches merged into master (2026-12-19)
+
+### Merge record
+- Lighting geometry and blocker integration PR #3 merged as `83e5da93724fb83f2da29f5fac1aac42f0948ae6`.
+- Playable station gameplay + lighting integration PR #2 merged as `6a649eebeb53e87faa118c2da89486ff0c2b15da`.
+- Atmospheric presentation and pause-menu integration PR #4 merged as `06bdf1f73f2d667ac2f1fb7222be283080050f3e`.
+- Station-only PR #1 was closed as superseded because its changes are already included in PR #2.
+- The repository has no `matter` branch. `master` was used as the integration target.
+
+### Verified integration
+- Gameplay/save CI run 50485200969 passed: Release solution build succeeded, 36 tests passed, 0 failed, 0 skipped.
+- Lighting/geometry CI run 50485200895 passed: game build succeeded, 40 tests passed, 0 failed, 0 skipped, 0 warnings, 0 errors.
+- Atmospheric integration CI run 50485459311 passed: Release solution build succeeded, 36 tests passed, 0 failed, 0 skipped, 0 warnings, 0 errors.
+- Atmospheric integration lighting CI run 50485459340 passed: game build succeeded, 40 tests passed, 0 failed, 0 skipped, 0 warnings, 0 errors.
+- Master push CI run 50485584476 was queued immediately after PR #4 merged; inspect its final status before reporting the current master head as fully green.
+
+### Atmospheric branch disposition
+- Ported the compatible atmosphere overlay and progression-aware pause menu from `visual/atmospheric-pass`.
+- The branch's older `LightingEngine` and legacy rectangle-only `Room.AddLightBlocker` system were not copied because the geometry-based `LightingRenderer` and `StationRoom.GetLightBlockers()` supersede them.
+- Pause UI is rendered after the lighting and atmosphere passes. H toggles pause; Escape closes the menu when paused and retains quit behavior when unpaused.
+- The atmospheric overlay uses low-opacity scanlines, edge shading, a subtle pulse, and sparse dust particles. It has not been visually inspected in a running desktop game.
+
+### Current architecture
+- `CollisionObject.BlocksLight` and `RoomObject.BlocksLight` are explicit opt-in metadata, independent of movement collision.
+- Station walls, doors, generator, terminal, and radio are marked as light blockers. Floors and unmarked decorations remain non-blocking.
+- `StationRoom.GetLightBlockers()` creates validated rectangle polygons from marked objects.
+- `LightingRenderer` is the sole world-light composition path. It scales world geometry, light origin, radius, and blockers consistently with the existing 1.5x presentation.
+- World rendering is composed first, atmosphere second, and HUD/pause UI last.
+- The existing five-room chapter loop, radio tuning/audio, progression, and checkpoint format remain in place.
+
+### Remaining limitations
+- GPU output has not been visually inspected in a desktop MonoGame session. Alpha composition, blocker silhouettes, scanline strength, and pause-menu readability still need runtime review.
+- Light blockers use axis-aligned rectangles; custom silhouettes are deferred until visual evidence justifies them.
+- Lighting remains a hard-edged circular profile rather than the final directional flashlight cone with soft radial attenuation.
+- The 320x180 internal resolution described in the concept remains a future decision; the current 640x360 logical world at 1.5x presentation is preserved.
+- The old visual branch remains in the repository as historical source; its superseded lighting implementation is intentionally not merged.
+
+### Next execution instructions
+1. Inspect master CI run 50485584476 and confirm the merged master head builds and its gameplay/save tests pass.
+2. Review `GameTLS.Update()`, `GameTLS.Draw()`, `LightingRenderer.cs`, `StationRoom.cs`, `RoomObject.cs`, and `PauseMenu.cs`.
+3. If a supported desktop runtime is available, launch the game and visually inspect world/mask/darkness alpha composition, all room blockers, 1.5x scaling, atmosphere overlays, pause-menu input, and UI ordering.
+4. Fix only verified runtime defects; preserve collision behavior, progression order, save compatibility, and radio tuning.
+5. After visual validation, plan the next lighting milestone: directional flashlight cone and soft radial attenuation, with geometry and GPU tests.
+6. Do not claim visual validation from CI alone.
