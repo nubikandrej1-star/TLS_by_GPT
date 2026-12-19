@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
@@ -80,19 +79,11 @@ namespace The_Last_Signal
                 _lightMask = new Texture2D(GraphicsDevice, 320, 180, false, SurfaceFormat.Color);
                 _lightMaskData = new Color[320 * 180];
 
-                _textureAtlas.LoadFromFile("TestAtlas");
+                ConfigureRadioAtlas();
                 rooms[0] = new Room(Content);
                 rooms[1] = new Room(Content);
 
-                if (File.Exists("TestAtlas"))
-                {
-                    rooms[currentRoom].AddHitbox(_textureAtlas.CreateAnimatedSprite("radioAnimation"), 1);
-                }
-                else
-                {
-                    using (File.Create("TestAtlas")) { }
-                    rooms[currentRoom].AddHitbox(_textureAtlas.CreateAnimatedSprite("radioAnimation"), 1);
-                }
+                rooms[currentRoom].AddHitbox(_textureAtlas.CreateAnimatedSprite("radioAnimation"), 1);
 
                 rooms[currentRoom].GetHitbox(0).SetAnimation(0);
                 rooms[currentRoom].GetHitbox(0).Scale = new Vector2(3.0f);
@@ -108,6 +99,31 @@ namespace The_Last_Signal
                 _log.Debug(e.Message + "\n");
                 throw;
             }
+        }
+
+        private void ConfigureRadioAtlas()
+        {
+            Texture2D texture = _textureAtlas.Texture ??
+                throw new InvalidOperationException("Radio atlas texture was not loaded.");
+
+            // The committed radio sheet contains four 32x15 frames in a 2x2 grid.
+            if (texture.Width < 64 || texture.Height < 31)
+                throw new InvalidOperationException(
+                    $"RadioAtlas must be at least 64x31 pixels; received {texture.Width}x{texture.Height}.");
+
+            _textureAtlas.AddRegion("radio-1", 0, 0, 32, 15);
+            _textureAtlas.AddRegion("radio-2", 32, 0, 32, 15);
+            _textureAtlas.AddRegion("radio-3", 0, 16, 32, 15);
+            _textureAtlas.AddRegion("radio-4", 32, 16, 32, 15);
+
+            TextureRegion[] frames =
+            {
+                _textureAtlas.GetRegion("radio-1"),
+                _textureAtlas.GetRegion("radio-2"),
+                _textureAtlas.GetRegion("radio-3"),
+                _textureAtlas.GetRegion("radio-4")
+            };
+            _textureAtlas.AddAnimation("radioAnimation", new Animation(frames, 250));
         }
 
         protected override void Update(GameTime gameTime)
