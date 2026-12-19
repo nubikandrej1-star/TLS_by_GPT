@@ -1,0 +1,102 @@
+[
+  {
+    "type": "Floor",
+    "x": 0,
+    "y": 0,
+    "width": 640,
+    "height": 360,
+    "colorR": 22,
+    "colorG": 25,
+    "colorB": 32
+  },
+  {
+    "type": "Wall",
+    "x": 0,
+    "y": 0,
+    "width": 640,
+    "height": 12,
+    "colorR": 55,
+    "colorG": 58,
+    "colorB": 66,
+    "blocksMovement": true,
+    "blocksLight": true
+  },
+  {
+    "type": "Wall",
+    "x": 0,
+    "y": 348,
+    "width": 640,
+    "height": 12,
+    "colorR": 55,
+    "colorG": 58,
+    "colorB": 66,
+    "blocksMovement": true,
+    "blocksLight": true
+  },
+  {
+    "type": "Wall",
+    "x": 0,
+    "y": 0,
+    "width": 12,
+    "height": 360,
+    "colorR": 55,
+    "colorG": 58,
+    "colorB": 66,
+    "blocksMovement": true,
+    "blocksLight": true
+  },
+  {
+    "type": "Wall",
+    "x": 628,
+    "y": 0,
+    "width": 12,
+    "height": 360,
+    "colorR": 55,
+    "colorG": 58,
+    "colorB": 66,
+    "blocksMovement": true,
+    "blocksLight": true
+  },
+  {
+    "type": "Radio",
+    "x": 285,
+    "y": 120,
+    "width": 70,
+    "height": 45,
+    "colorR": 75,
+    "colorG": 82,
+    "colorB": 86,
+    "blocksMovement": true,
+    "blocksLight": true,
+    "requiresPower": true,
+    "interactionText": "Press E to tune the radio"
+  },
+  {
+    "type": "Decoration",
+    "x": 170,
+    "y": 240,
+    "width": 300,
+    "height": 25,
+    "colorR": 55,
+    "colorG": 58,
+    "colorB": 63,
+    "blocksMovement": true
+  },
+  {
+    "type": "Door",
+    "x": 0,
+    "y": 145,
+    "width": 28,
+    "height": 70,
+    "colorR": 78,
+    "colorG": 78,
+    "colorB": 84,
+    "blocksMovement": true,
+    "blocksLight": true,
+    "requiresPower": true,
+    "targetRoom": 3,
+    "targetX": 450,
+    "targetY": 180,
+    "interactionText": "Press E to open the door"
+  }
+]

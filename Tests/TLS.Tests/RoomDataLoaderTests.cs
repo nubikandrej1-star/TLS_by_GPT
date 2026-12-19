@@ -8,119 +8,155 @@ namespace TheLastSignal.Tests;
 
 public sealed class RoomDataLoaderTests : IDisposable
 {
-    private readonly string _directory = Path.Combine(
-        Path.GetTempPath(), "TheLastSignal.RoomData.Tests", Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(
+        Path.GetTempPath(), "TheLastSignal.MapData.Tests", Guid.NewGuid().ToString("N"));
+    private string Maps => Path.Combine(_root, "Maps");
+    private string Rooms => Path.Combine(_root, "Rooms");
+    private string Objects => Path.Combine(_root, "Objects");
+    private string MapFile => Path.Combine(Maps, "TestMap.json");
 
-    public RoomDataLoaderTests() => Directory.CreateDirectory(_directory);
+    public RoomDataLoaderTests()
+    {
+        Directory.CreateDirectory(Maps);
+        Directory.CreateDirectory(Rooms);
+        Directory.CreateDirectory(Objects);
+    }
 
     [Fact]
-    public void LoadRooms_MissingDirectoryReturnsEmptyAndReportsWarning()
+    public void LoadMap_MissingMapReturnsEmptyAndReportsWarning()
     {
-        string missing = Path.Combine(_directory, "missing");
         string? warning = null;
-
-        var rooms = RoomDataLoader.LoadRooms(missing, null!, message => warning = message);
-
+        var rooms = RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, message => warning = message);
         Assert.Empty(rooms);
         Assert.Contains("not found", warning);
     }
 
     [Fact]
-    public void LoadRooms_EmptyDirectoryReturnsEmpty()
+    public void LoadMap_MalformedMapJsonReturnsEmpty()
     {
-        Assert.Empty(RoomDataLoader.LoadRooms(_directory, null!));
-    }
-
-    [Fact]
-    public void LoadRooms_MalformedJsonIsSkippedWithoutThrowing()
-    {
-        File.WriteAllText(Path.Combine(_directory, "broken.json"), "{ not json");
+        File.WriteAllText(MapFile, "{ not json");
         var warnings = new System.Collections.Generic.List<string>();
-
-        var rooms = RoomDataLoader.LoadRooms(_directory, null!, warnings.Add);
-
-        Assert.Empty(rooms);
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
         Assert.Single(warnings);
     }
 
     [Fact]
-    public void LoadRooms_UnknownObjectTypeIsSkipped()
+    public void LoadMap_MissingReferencedRoomFailsMapWithoutChangingRoomIndices()
     {
-        WriteRoom("unknown.json", "Unknown Room", 0, "Portal", 10, 10, 20, 20);
+        WriteMap("MissingRoom.json");
         var warnings = new System.Collections.Generic.List<string>();
-
-        var rooms = RoomDataLoader.LoadRooms(_directory, null!, warnings.Add);
-
-        Assert.Empty(rooms);
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
         Assert.Single(warnings);
     }
 
     [Fact]
-    public void LoadRooms_OutOfBoundsObjectIsSkipped()
+    public void LoadMap_MissingObjectFileFailsMapSafely()
     {
-        WriteRoom("bounds.json", "Invalid Room", 0, "Wall", 630, 10, 20, 20);
+        WriteRoom("RoomA.json", "Room A", "MissingObjects.json", "Wall", 10, 10, 20, 20);
+        WriteMap("RoomA.json");
         var warnings = new System.Collections.Generic.List<string>();
-
-        var rooms = RoomDataLoader.LoadRooms(_directory, null!, warnings.Add);
-
-        Assert.Empty(rooms);
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
         Assert.Single(warnings);
     }
 
     [Fact]
-    public void LoadRooms_SortsByExplicitOrderRatherThanFileName()
+    public void LoadMap_MalformedObjectJsonFailsMapSafely()
     {
-        WriteRoom("z-last.json", "Second", 2, "Wall", 10, 10, 20, 20);
-        WriteRoom("a-first.json", "First", 1, "Wall", 10, 10, 20, 20);
-
-        var rooms = RoomDataLoader.LoadRooms(_directory, null!);
-
-        Assert.Equal(new[] { "First", "Second" }, rooms.Select(room => room.Name));
+        File.WriteAllText(Path.Combine(Objects, "RoomA.json"), "{ bad json");
+        File.WriteAllText(Path.Combine(Rooms, "RoomA.json"),
+            """{"name":"Room A","objectsFile":"RoomA.json"}""");
+        WriteMap("RoomA.json");
+        var warnings = new System.Collections.Generic.List<string>();
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
+        Assert.Single(warnings);
     }
 
     [Fact]
-    public void LoadRooms_DuplicateNamesAndOrdersAreSkipped()
+    public void LoadMap_UnknownObjectTypeFailsMapSafely()
     {
-        WriteRoom("one.json", "Duplicate", 1, "Wall", 10, 10, 20, 20);
-        WriteRoom("two.json", "Duplicate", 2, "Wall", 10, 10, 20, 20);
-        WriteRoom("three.json", "Third", 1, "Wall", 10, 10, 20, 20);
+        WriteRoom("RoomA.json", "Room A", "RoomA.json", "Portal", 10, 10, 20, 20);
+        WriteMap("RoomA.json");
         var warnings = new System.Collections.Generic.List<string>();
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
+        Assert.Single(warnings);
+    }
 
-        var rooms = RoomDataLoader.LoadRooms(_directory, null!, warnings.Add);
+    [Fact]
+    public void LoadMap_OutOfBoundsObjectFailsMapSafely()
+    {
+        WriteRoom("RoomA.json", "Room A", "RoomA.json", "Wall", 630, 10, 20, 20);
+        WriteMap("RoomA.json");
+        var warnings = new System.Collections.Generic.List<string>();
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
+        Assert.Single(warnings);
+    }
 
-        Assert.Single(rooms);
-        Assert.Equal("Duplicate", rooms[0].Name);
-        Assert.Equal(2, warnings.Count);
+    [Fact]
+    public void LoadMap_PreservesExplicitMapOrderRatherThanFileName()
+    {
+        WriteRoom("z-last.json", "Second", "Second.json", "Wall", 10, 10, 20, 20);
+        WriteRoom("a-first.json", "First", "First.json", "Wall", 10, 10, 20, 20);
+        WriteMap("z-last.json", "a-first.json");
+        var rooms = RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!);
+        Assert.Equal(new[] { "Second", "First" }, rooms.Select(room => room.Name));
+    }
+
+    [Fact]
+    public void LoadMap_RejectsDuplicateRoomReferences()
+    {
+        WriteRoom("RoomA.json", "Room A", "RoomA.json", "Wall", 10, 10, 20, 20);
+        WriteMap("RoomA.json", "RoomA.json");
+        var warnings = new System.Collections.Generic.List<string>();
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
+        Assert.Single(warnings);
+    }
+
+    [Fact]
+    public void LoadMap_RejectsPathTraversalReferences()
+    {
+        WriteMap("../outside.json");
+        var warnings = new System.Collections.Generic.List<string>();
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
+        Assert.Single(warnings);
+    }
+
+    private void WriteMap(params string[] roomFiles)
+    {
+        string roomsJson = string.Join(", ", roomFiles.Select(file => $"\"{file}\""));
+        File.WriteAllText(MapFile, $$"""
+        {
+          "name": "Test Map",
+          "rooms": [{{roomsJson}}]
+        }
+        """);
     }
 
     private void WriteRoom(
-        string fileName, string name, int order, string type,
-        int x, int y, int width, int height)
+        string roomFile, string roomName, string objectFile,
+        string type, int x, int y, int width, int height)
     {
-        string json = $$"""
-        {
-          "name": "{{name}}",
-          "order": {{order}},
-          "objects": [
-            {
-              "type": "{{type}}",
-              "x": {{x}},
-              "y": {{y}},
-              "width": {{width}},
-              "height": {{height}},
-              "colorR": 40,
-              "colorG": 50,
-              "colorB": 60
-            }
-          ]
-        }
+        File.WriteAllText(Path.Combine(Rooms, roomFile),
+            $$"""{"name":"{{roomName}}","objectsFile":"{{objectFile}}"}""");
+        string objectJson = $$"""
+        [
+          {
+            "type": "{{type}}",
+            "x": {{x}},
+            "y": {{y}},
+            "width": {{width}},
+            "height": {{height}},
+            "colorR": 40,
+            "colorG": 50,
+            "colorB": 60
+          }
+        ]
         """;
-        File.WriteAllText(Path.Combine(_directory, fileName), json);
+        File.WriteAllText(Path.Combine(Objects, objectFile), objectJson);
     }
 
     public void Dispose()
     {
-        if (Directory.Exists(_directory))
-            Directory.Delete(_directory, recursive: true);
+        if (Directory.Exists(_root))
+            Directory.Delete(_root, recursive: true);
     }
 }

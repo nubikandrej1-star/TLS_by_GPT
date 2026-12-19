@@ -2,10 +2,16 @@ using System.Collections.Generic;
 
 namespace TLS.GameData
 {
+    public sealed class MapDefinition
+    {
+        public string Name { get; set; } = string.Empty;
+        public List<string> Rooms { get; set; } = new();
+    }
+
     public sealed class RoomDefinition
     {
         public string Name { get; set; } = string.Empty;
-        public int Order { get; set; }
+        public string ObjectsFile { get; set; } = string.Empty;
         public List<RoomObjectDefinition> Objects { get; set; } = new();
     }
 
