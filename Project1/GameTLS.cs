@@ -406,40 +406,16 @@ namespace The_Last_Signal
             DrawAtmosphere();
             _spriteBatch.End();
 
-            // HUD remains a separate pass after lighting and atmosphere.
+            // Keep the world unobstructed. Only the H / OPTIONS shortcut remains
+            // visible during normal play; the receiver keeps its dedicated puzzle UI.
             _spriteBatch.Begin(
                 samplerState: SamplerState.PointClamp,
                 transformMatrix: Matrix.CreateScale(1.5f));
 
-            DrawPanel(new Rectangle(0, 0, 640, 48), new Color(7, 10, 15, 235));
-            _spriteBatch.DrawString(_hudFont, "THE LAST SIGNAL", new Vector2(12, 5), new Color(180, 205, 213));
-            _spriteBatch.DrawString(_hudFont, room.Name, new Vector2(12, 25), Color.White);
-
-            string objective = GetObjectiveText();
-            _spriteBatch.DrawString(_hudFont, objective, new Vector2(255, 7), new Color(190, 202, 190));
-
-            string status = "POWER " + (_powerRestored ? "ONLINE" : "OFFLINE")
-                + "   LOG " + (_terminalRead ? "READ" : "UNREAD")
-                + "   SIGNAL " + (_signalHeard ? "FOUND" : "UNKNOWN");
-            _spriteBatch.DrawString(_hudFont, status, new Vector2(255, 27), new Color(135, 151, 161));
-
             if (_isRadioTuning)
                 DrawRadioOverlay();
 
-            if (_messageTime > 0)
-            {
-                DrawPanel(new Rectangle(16, 278, 608, 54), new Color(7, 10, 15, 235));
-                _spriteBatch.DrawString(_hudFont, _message, new Vector2(26, 289), Color.White);
-            }
-
-            DrawPanel(new Rectangle(0, 338, 640, 22), new Color(7, 10, 15, 230));
-            string controls = _isRadioTuning
-                ? "LEFT/RIGHT Tune   ENTER Lock   ESC Close"
-                : "WASD Move   SHIFT Run   E Interact   F5 Save   F9 Load   H Menu   ESC Quit";
-            _spriteBatch.DrawString(_hudFont, controls,
-                new Vector2(12, 341), new Color(145, 155, 165));
             DrawMenuShortcut();
-
             _spriteBatch.End();
 
             if (_menuOpen)
@@ -512,10 +488,12 @@ namespace The_Last_Signal
 
         private void DrawMenuShortcut()
         {
-            DrawPanel(new Rectangle(602, 7, 24, 22), new Color(7, 13, 19, 190));
-            DrawPanel(new Rectangle(602, 7, 24, 1), new Color(90, 133, 143, 180));
-            _spriteBatch.DrawString(_hudFont, "H", new Vector2(610, 10),
-                new Color(170, 190, 187, 220));
+            DrawPanel(new Rectangle(548, 7, 84, 22), new Color(7, 13, 19, 190));
+            DrawPanel(new Rectangle(548, 7, 84, 1), new Color(90, 133, 143, 180));
+            _spriteBatch.DrawString(_hudFont, "H", new Vector2(556, 10),
+                new Color(190, 211, 202, 230));
+            _spriteBatch.DrawString(_hudFont, "OPTIONS", new Vector2(580, 10),
+                new Color(135, 158, 157, 220));
         }
 
         private void RefreshRadioState()
