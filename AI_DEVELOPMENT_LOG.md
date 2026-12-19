@@ -532,9 +532,9 @@ Consolidate development around `master` without reintroducing superseded impleme
 - A native interactive MonoGame session has not been run in this environment. Visual room transitions, lighting, audio balance, and checkpoint behavior still require runtime inspection.
 
 ### Outstanding issues
-- The loader currently validates enum names and values; continue to keep unknown numeric enum values rejected.
+- The loader now rejects undefined numeric enum values as well as unknown names.
 - Runtime visual/audio verification remains outstanding.
-- The draft pull request must remain unmerged until the latest post-fix CI checks are green and a supported desktop runtime check is performed.
+- The draft pull request must remain unmerged until a supported desktop runtime check is performed.
 
 ### Next development instructions
 1. Verify the latest branch head and both CI workflows after the enum validation hardening.
@@ -543,3 +543,11 @@ Consolidate development around `master` without reintroducing superseded impleme
 4. If further reducing GameTLS.cs, extract only cohesive responsibilities with regression tests; do not introduce a generic framework.
 5. Launch the MonoGame game on a supported desktop environment and verify all five rooms, every door, generator/terminal/radio progression, light blockers, pause/resume, and save/load.
 6. Update this log with the actual new CI results and runtime findings before merging PR #7.
+
+
+### Final automated verification after loader hardening
+- Latest verified source commit: 7d1bd85b2779efec29c73c5f78c29dd4d6b7ef38.
+- .NET CI run 50494169408 passed: solution build had 0 warnings and 0 errors; gameplay/save suite passed 42/42; lighting and data suite passed 79/79.
+- Lighting workflow run 50494169410 passed, including game build and lighting/data tests.
+- Added a regression test ensuring numeric values that are not defined RoomObjectType enum members are rejected.
+- Runtime inspection is still not available through the current remote CI environment and remains the only significant verification gap.
