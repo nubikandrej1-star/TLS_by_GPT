@@ -26,6 +26,10 @@ namespace The_Last_Signal
         private Song _theme = default!;
         private Player _player = default!;
         private Texture2D _pixel = default!;
+        private Texture2D _lightMask = default!;
+        private Color[] _lightMaskData = default!;
+        private KeyboardState _previousKeyboardState;
+        private bool _flashlightEnabled = true;
         private float _visualTime;
 
         private static Logger _log = new LoggerConfiguration().MinimumLevel.Verbose()
@@ -72,6 +76,10 @@ namespace The_Last_Signal
                 _pixel = new Texture2D(GraphicsDevice, 1, 1);
                 _pixel.SetData(new[] { Color.White });
 
+                // Half-resolution mask keeps the light edge crisp and inexpensive.
+                _lightMask = new Texture2D(GraphicsDevice, 320, 180, false, SurfaceFormat.Color);
+                _lightMaskData = new Color[320 * 180];
+
                 _textureAtlas.LoadFromFile("TestAtlas");
                 rooms[0] = new Room(Content);
                 rooms[1] = new Room(Content);
@@ -111,8 +119,14 @@ namespace The_Last_Signal
             }
 
             _visualTime += (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+            KeyboardState keyboardState = Keyboard.GetState();
+            if (keyboardState.IsKeyDown(Keys.F) && _previousKeyboardState.IsKeyUp(Keys.F))
+                _flashlightEnabled = !_flashlightEnabled;
+            _previousKeyboardState = keyboardState;
+
             rooms[currentRoom].GetHitbox(0).Update(gameTime);
-            _player.Update(gameTime, Keyboard.GetState());
+            _player.Update(gameTime, keyboardState);
 
             base.Update(gameTime);
         }
@@ -132,6 +146,7 @@ namespace The_Last_Signal
                 _player.Draw(_spriteBatch);
 
                 DrawAtmosphere();
+                DrawFlashlightMask();
                 DrawRadioHud();
 
                 _spriteBatch.End();
@@ -188,6 +203,49 @@ namespace The_Last_Signal
             }
         }
 
+        // Builds a soft directional darkness mask. The mouse aims the beam; F toggles it.
+        private void DrawFlashlightMask()
+        {
+            int maskWidth = _lightMask.Width;
+            int maskHeight = _lightMask.Height;
+            int screenWidth = GraphicsDevice.Viewport.Width;
+            int screenHeight = GraphicsDevice.Viewport.Height;
+            Vector2 lightOrigin = _player.CenterPosition;
+            Vector2 aim = new Vector2(Mouse.GetState().X, Mouse.GetState().Y) - lightOrigin;
+            if (aim.LengthSquared() < 1f) aim = Vector2.UnitX;
+            else aim.Normalize();
+
+            const float range = 225f;
+            const float coneCosine = 0.78f;
+            for (int y = 0; y < maskHeight; y++)
+            {
+                for (int x = 0; x < maskWidth; x++)
+                {
+                    byte alpha = 224;
+                    if (_flashlightEnabled)
+                    {
+                        Vector2 point = new Vector2((x + 0.5f) * screenWidth / maskWidth,
+                            (y + 0.5f) * screenHeight / maskHeight);
+                        Vector2 offset = point - lightOrigin;
+                        float distance = offset.Length();
+                        if (distance < range && distance > 0.001f)
+                        {
+                            float dot = Vector2.Dot(offset / distance, aim);
+                            float cone = MathHelper.Clamp((dot - coneCosine) / (1f - coneCosine), 0f, 1f);
+                            cone = cone * cone * (3f - 2f * cone);
+                            float radial = 1f - distance / range;
+                            radial = radial * radial * (3f - 2f * radial);
+                            alpha = (byte)(224f - cone * radial * 167f);
+                        }
+                        else if (distance <= 0.001f) alpha = 34;
+                    }
+                    _lightMaskData[y * maskWidth + x] = new Color(3, 7, 13, alpha);
+                }
+            }
+            _lightMask.SetData(_lightMaskData);
+            _spriteBatch.Draw(_lightMask, new Rectangle(0, 0, screenWidth, screenHeight), Color.White);
+        }
+
         // Compact diegetic radio readout. It stays deliberately quiet so it
         // supports the atmosphere instead of turning the screen into a HUD wall.
         private void DrawRadioHud()
@@ -233,6 +291,12 @@ namespace The_Last_Signal
                     new Rectangle(left + 88 + i * 5, top + 23 - barHeight, 3, barHeight),
                     new Color(132, 174, 153, (byte)(115 + i * 25)));
             }
+
+            Color lightColor = _flashlightEnabled ? new Color(177, 205, 174, 220) : new Color(86, 98, 101, 130);
+            _spriteBatch.Draw(_pixel, new Rectangle(width - 54, 14, 8, 5), lightColor);
+            _spriteBatch.Draw(_pixel, new Rectangle(width - 51, 11, 2, 3), lightColor);
+            _spriteBatch.Draw(_pixel, new Rectangle(width - 57, 16, 2, 1), lightColor);
+            _spriteBatch.Draw(_pixel, new Rectangle(width - 45, 16, 2, 1), lightColor);
 
             // Small REC indicator with a subtle pulse.
             byte recAlpha = (byte)(145 + 90 * (0.5f + 0.5f * (float)Math.Sin(_visualTime * 3.2f)));
