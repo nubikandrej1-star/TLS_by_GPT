@@ -3,48 +3,49 @@
 ## Current status
 - Repository: `nubikandrej1-star/TLS_by_GPT`
 - Development branch: `feature/lighting-geometry-foundation`
-- Stage: first standalone lighting-geometry foundation.
-- The existing game project is a MonoGame application targeting .NET 9.0.
+- Stage: GPU lighting-composition integration; CI validation is in progress.
+- The game project is a MonoGame application targeting .NET 9.0.
 
-## Implemented in this stage
-- Added `Project1/Graphics/Lighting/LightingGeometry.cs`.
-- Added a polygon blocker representation using `System.Numerics.Vector2`.
-- Added point-in-polygon classification and segment occlusion checks.
-- Added visibility-profile polygon sampling with base angular samples and samples adjacent to blocker vertices.
-- Handled rays collinear with blocker edges so profile rays stop at the first boundary contact instead of leaking along walls.
-- Added `Tests/TLS.Tests/TLS.Tests.csproj` and `Tests/TLS.Tests/Lighting/LightingGeometryTests.cs`.
-- Added `.github/workflows/lighting-tests.yml` to run the test project on pushes to this feature branch and pull requests targeting master.
-- Added concave-polygon and zero-length-segment tests.
-- Added polygon-construction tests for repeated adjacent vertices, zero-area polygons, bow-tie self-intersections, non-adjacent touching edges, and valid concave polygons.
-- Added regression tests for light origins and targets on blocker boundaries, plus nearly parallel segments that cross or remain outside a blocker.
-- Added the missing polygon-local point-on-segment helper used by edge-touch validation; this resolves a compile-time member-scope defect in the prior validation change.
+## Completed
+- Added polygon blocker geometry and sampled visibility-profile generation in `Project1/Graphics/Lighting/LightingGeometry.cs`.
+- Added xUnit coverage for polygon validity, occlusion boundaries, concave polygons, collinear rays, and numerical edge cases.
+- GitHub Actions run 50483756196 (workflow run #14) passed on commit `47de32ca6e23d6cddd912719abecfe91ad58c354`.
+- Inspected `GameTLS.Initialize()`, `GameTLS.LoadContent()`, `GameTLS.Draw()`, `Room.Draw()`, collision sprite rendering, and player rendering before integrating GPU work.
+- Added `Project1/Graphics/LightingRenderer.cs` with world, light-mask, and darkness render targets.
+- Visibility polygons are triangulated and rendered with MonoGame `BasicEffect` into the light-mask target.
+- The light mask removes darkness alpha in illuminated regions. World composition completes before the caller's UI pass.
+- Added a player world-space position accessor for the light origin.
+- Added xUnit tests for darkness-mask alpha boundaries and invalid render-target dimensions.
+- Updated CI to build the game project before running the lighting tests.
 
-## Geometry decisions
-- Polygon boundaries are treated as blocked for source/target point checks.
-- A segment that crosses polygon interior is occluded.
-- A segment that only touches a single corner from outside remains visible.
-- A segment travelling along a polygon boundary is treated as occluded.
-- Overlapping blockers are evaluated independently; any blocker can occlude a segment.
-- The geometry layer is independent of MonoGame types and uses `System.Numerics.Vector2`.
+## Architecture decisions
+- Render targets currently match the active backbuffer dimensions (640x360). The concept's 320x180 internal resolution remains unresolved and is intentionally not silently changed.
+- Room sprites and the player are rendered together into the world target, preserving the existing SpriteBatch drawing order.
+- Collision rectangles are not automatically converted to light blockers. Room geometry must explicitly provide light-blocking polygons.
+- UI is kept outside lighting composition. The inspected project does not yet contain a dedicated UI draw implementation.
+- The current test scene uses a circular visibility profile with an empty blocker list. Directional flashlight geometry is deferred until actual GPU output can be inspected.
 
 ## Verification
-- Added xUnit cases for source inside blocker, target inside blocker, a parallel ray outside an edge, travel along a boundary, corner-only tangency, overlapping blockers, profile mask bounds, collinear profile rays, concave polygon behavior, zero-length segments, and invalid polygon input.
-- Local automated build/test execution is unavailable because the .NET SDK/CLI is not installed in this environment. No local test pass is claimed.
-- GitHub Actions run 50483491422 failed on older commit `560f22f91d626c4cf778af15eac7946c7eeed589` due to compiler errors. The subsequent run 50483635454 built successfully and executed 22 tests: 21 passed, 1 failed. The failing case used a segment only 1e-6 units beyond the polygon edge, inside the geometry's documented 1e-5 boundary tolerance, so the expected-visible assertion contradicted the current tolerance contract. The test was corrected to use a near-parallel segment 2e-4 units outside the edge, beyond that tolerance. The correction was committed as `e222ebfd50d9072c5559edb76a6ae133d00f7b04`; a new CI run has not yet been returned, so the corrected suite is still pending verification.
-- Rendering integration and visual validation in MonoGame remain outstanding.
+- Geometry CI run 50483756196 passed; its lighting-tests job completed successfully.
+- Rendering integration commit `ddcbb263d8fe271e5c191b1d1b5e9614e28a811b` triggered workflow run 50484026919 (run #19). At the time of this update, the job was in progress; final result must be checked before claiming success.
+- CI now builds `Project1/TLS.csproj` and runs `Tests/TLS.Tests/TLS.Tests.csproj`.
+- Local build/test execution and GPU visual validation are unavailable in this environment. Do not claim visual validation unless MonoGame has actually been launched and inspected.
+- New composition tests cover fully dark, fully lit, half-lit, and invalid-dimension cases.
 
 ## Known limitations
-- Polygon validation now rejects repeated adjacent vertices/zero-length edges, near-zero signed area, self-intersections, and non-adjacent edge touching. Validation uses double-precision signed-area/orientation calculations while retaining the existing float geometry predicates.
-- The visibility profile is a sampled polygon, not a rasterized GPU light mask.
-- No existing gameplay or render pipeline has been modified.
+- The visibility profile currently uses a circular radius and an empty blocker list in `GameTLS.Draw()`; room geometry is not yet casting shadows.
+- The light-mask polygon currently has a hard edge. Soft radial falloff is not implemented.
+- Render targets use current backbuffer dimensions rather than the concept's 320x180 internal resolution.
+- Actual MonoGame output has not been launched or inspected; the directional flashlight cone remains deferred.
+- The pre-existing `Initialize()` content-loading lifecycle was observed but not refactored in this stage.
 
 ## Next development stage
-1. Obtain a GitHub Actions run for the latest source commit `3d34ccbdfcdc98d9acb7d6a8485cb083ab147c43` (or the newer documentation commit). Run 50483491422 failed on older commit `560f22f91d626c4cf778af15eac7946c7eeed589` due to the now-corrected polygon validation compile errors. Resolve any remaining failures and do not claim success until current code passes.
-2. Add boundary-origin and near-collinear numerical regression tests, then rerun the complete .NET 9 test suite.
-3. Inspect `GameTLS.cs`, the room/hitbox drawing path, and asset/content setup before designing integration.
-4. Integrate visibility polygons into a `RenderTarget2D` lighting mask without changing gameplay behavior; retain the current rendering path as a fallback if required.
-5. Resolve the design/runtime resolution discrepancy: the concept specifies 320x180 internal resolution, while `GameTLS` currently configures a 640x360 back buffer.
-6. Validate performance at the intended internal resolution and add a directional flashlight cone after the circular light-mask path is verified.
+1. Check workflow run 50484026919 and fix any compile/test failures.
+2. Launch the MonoGame application on a supported desktop environment and inspect world target, mask, darkness composition, sprite ordering, and alpha behavior.
+3. Add explicit light-blocking polygon data to room/world objects and pass those blockers into `LightingRenderer.Render()`.
+4. Decide and implement the 320x180 internal render resolution and presentation scaling without breaking existing sprite coordinates.
+5. Add soft radial attenuation after the hard-edged geometry mask is visually confirmed.
+6. Only after visual validation, implement the directional flashlight cone and add angular-boundary tests.
 
 ## Next execution instructions
-Read this log and compare it with the current branch. Inspect `LightingGeometry.cs`, the test project, `TLS.csproj`, and the current rendering code. Run the tests in a .NET 9 environment first. Do not integrate the mask into rendering until the geometry tests pass. Preserve the existing collision system; it is currently sprite/rectangle hitbox logic and is not a polygon-lighting system.
+Read this file and compare it with the branch head. Inspect `LightingRenderer.cs`, `GameTLS.cs`, `Player.cs`, and the lighting composition tests. Run the full .NET 9 solution build and test suite. Do not claim visual validation unless the MonoGame application has actually been launched and inspected. Preserve existing collision behavior, do not infer light blockers from collision hitboxes, and keep UI rendering after world-light composition.
