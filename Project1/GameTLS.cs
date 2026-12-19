@@ -41,6 +41,7 @@ namespace The_Last_Signal
         private float _messageTime = 8f;
         private string _savePath = string.Empty;
         private PauseMenu _pauseMenu = default!;
+        private GameHud _hud = default!;
         private bool _menuOpen;
         private MouseState _previousMouse;
         private float _visualTime;
@@ -71,6 +72,7 @@ namespace The_Last_Signal
             _pixel.SetData(new[] { Color.White });
             _hudFont = Content.Load<SpriteFont>("Fonts/Hud");
             _pauseMenu = new PauseMenu(_pixel, _hudFont);
+            _hud = new GameHud(_pixel, _hudFont);
             _player = Player.CreatePlayer(Content.Load<Texture2D>("Textures/PlayerAtlas"));
             _theme = Content.Load<Song>("Songs/Alone");
             _radioAudio = new RadioAudioSystem();
@@ -415,16 +417,23 @@ namespace The_Last_Signal
                 coneHalfAngleRadians: MathF.PI / 3f,
                 worldOffset: new Vector2(gameViewport.X, gameViewport.Y));
 
-            // Atmosphere is clipped conceptually to the world frame. All interface
-            // elements live in dedicated top/bottom bands outside that frame.
-            _spriteBatch.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
-            DrawAtmosphere(gameViewport);
-            DrawTopHud(room);
-            if (_isRadioTuning)
-                DrawRadioOverlay();
-            else
-                DrawBottomHud(room);
-            _spriteBatch.End();
+            _hud.Draw(
+                _spriteBatch,
+                GraphicsDevice.Viewport.Width,
+                GraphicsDevice.Viewport.Height,
+                new GameHudState(
+                    room,
+                    _player,
+                    _radio,
+                    gameViewport,
+                    _isRadioTuning,
+                    _powerRestored,
+                    _terminalRead,
+                    _signalHeard,
+                    _gameCompleted,
+                    _message,
+                    _messageTime,
+                    _visualTime));
 
             if (_menuOpen)
             {
@@ -434,7 +443,7 @@ namespace The_Last_Signal
                     GraphicsDevice.Viewport.Width,
                     GraphicsDevice.Viewport.Height,
                     room.Name,
-                    GetObjectiveText(),
+                    _hud.GetObjectiveText(_powerRestored, _terminalRead, _signalHeard, _gameCompleted),
                     _powerRestored,
                     _terminalRead,
                     _signalHeard);
@@ -462,159 +471,6 @@ namespace The_Last_Signal
                 (height - worldHeight) / 2,
                 worldWidth,
                 worldHeight);
-        }
-
-        private string GetObjectiveText() =>
-            _gameCompleted
-                ? "CHAPTER COMPLETE"
-                : !_powerRestored
-                    ? "RESTORE POWER IN GENERATOR ROOM"
-                    : !_terminalRead
-                        ? "READ THE TERMINAL IN CONTROL ROOM"
-                        : !_signalHeard
-                            ? "TUNE THE RADIO IN RADIO ROOM"
-                            : "LISTEN TO THE SIGNAL AGAIN";
-
-        private void DrawTopHud(StationRoom room)
-        {
-            int width = GraphicsDevice.Viewport.Width;
-            DrawPanel(new Rectangle(0, 0, width, 44), new Color(5, 10, 15, 245));
-            DrawPanel(new Rectangle(0, 43, width, 1), new Color(74, 112, 115, 210));
-            DrawPanel(new Rectangle(12, 7, 2, 29), new Color(112, 173, 151));
-
-            _spriteBatch.DrawString(_hudFont, "OBJECTIVE",
-                new Vector2(22, 5), new Color(112, 158, 145));
-            _spriteBatch.DrawString(_hudFont, GetObjectiveText(),
-                new Vector2(22, 21), new Color(220, 226, 214));
-            _spriteBatch.DrawString(_hudFont, room.Name.ToUpperInvariant(),
-                new Vector2(width - 380, 15), new Color(150, 174, 169));
-            _spriteBatch.DrawString(_hudFont, _powerRestored ? "POWER  ONLINE" : "POWER  OFFLINE",
-                new Vector2(width - 235, 15),
-                _powerRestored ? new Color(126, 194, 145) : new Color(190, 126, 105));
-            DrawMenuShortcut();
-        }
-
-        private void DrawBottomHud(StationRoom room)
-        {
-            int width = GraphicsDevice.Viewport.Width;
-            int height = GraphicsDevice.Viewport.Height;
-            int top = height - 48;
-            DrawPanel(new Rectangle(0, top, width, 48), new Color(5, 10, 15, 245));
-            DrawPanel(new Rectangle(0, top, width, 1), new Color(74, 112, 115, 210));
-            DrawPanel(new Rectangle(width / 2 - 1, top + 9, 1, 30), new Color(54, 76, 79));
-
-            if (_messageTime > 0f && !string.IsNullOrWhiteSpace(_message))
-            {
-                string[] lines = WrapText(_message, width * 0.47f);
-                int lineCount = Math.Min(lines.Length, 2);
-                for (int i = 0; i < lineCount; i++)
-                    _spriteBatch.DrawString(_hudFont, lines[i],
-                        new Vector2(16, top + 7 + i * _hudFont.LineSpacing),
-                        new Color(207, 218, 211));
-            }
-            else
-            {
-                _spriteBatch.DrawString(_hudFont, "WASD  MOVE     SHIFT  RUN",
-                    new Vector2(16, top + 17), new Color(122, 145, 143));
-            }
-
-            RoomObject? target = room.GetInteractable(_player.Bounds);
-            string prompt = target == null
-                ? "H  OPTIONS"
-                : target.Type switch
-                {
-                    RoomObjectType.Generator => "E  RESTART GENERATOR",
-                    RoomObjectType.Terminal => "E  READ TERMINAL",
-                    RoomObjectType.Radio when !_powerRestored => "RESTORE POWER FIRST",
-                    RoomObjectType.Radio when !_terminalRead => "READ CONTROL-ROOM LOG FIRST",
-                    RoomObjectType.Radio => "E  TUNE RECEIVER",
-                    RoomObjectType.Door when target.RequiresPower && !_powerRestored => "DOOR LOCKED  ·  NO POWER",
-                    RoomObjectType.Door => "E  OPEN DOOR",
-                    _ => target.InteractionText
-                };
-            _spriteBatch.DrawString(_hudFont, "NEARBY",
-                new Vector2(width / 2 + 18, top + 7), new Color(112, 158, 145));
-            _spriteBatch.DrawString(_hudFont, prompt,
-                new Vector2(width / 2 + 18, top + 23), new Color(222, 218, 197));
-        }
-
-        private void DrawAtmosphere(Rectangle area)
-        {
-            _spriteBatch.Draw(_pixel, area, new Color(8, 15, 25, 26));
-
-            byte pulse = (byte)(4 + 3 * (0.5f + 0.5f * (float)Math.Sin(_visualTime * 1.7f)));
-            _spriteBatch.Draw(_pixel, new Rectangle(area.X, area.Y, area.Width, 2),
-                new Color(100, 145, 160, (int)pulse));
-
-            for (int y = area.Y + 3; y < area.Bottom; y += 4)
-                _spriteBatch.Draw(_pixel, new Rectangle(area.X, y, area.Width, 1),
-                    new Color(2, 7, 12, 18));
-
-            int edge = Math.Max(12, area.Width / 18);
-            for (int i = 0; i < 5; i++)
-            {
-                byte alpha = (byte)(10 + i * 4);
-                int inset = i * edge / 5;
-                int band = Math.Max(1, edge / 5);
-                Color shade = new Color(1, 4, 9, (int)alpha);
-                _spriteBatch.Draw(_pixel, new Rectangle(area.X + inset, area.Y, band, area.Height), shade);
-                _spriteBatch.Draw(_pixel, new Rectangle(area.Right - inset - band, area.Y, band, area.Height), shade);
-            }
-
-            for (int i = 0; i < 18; i++)
-            {
-                float seed = i * 37.17f;
-                float x = area.X + (float)(((seed * 19.0f + Math.Sin(_visualTime * 0.18f + seed) * 13.0f) % area.Width + area.Width) % area.Width);
-                float y = area.Y + (float)(((seed * 11.0f - _visualTime * (5.0f + i % 4)) % area.Height + area.Height) % area.Height);
-                _spriteBatch.Draw(_pixel, new Rectangle((int)x, (int)y, 1, 1),
-                    new Color(145, 170, 177, 48));
-            }
-        }
-
-        private void DrawMenuShortcut()
-        {
-            int width = GraphicsDevice.Viewport.Width;
-            DrawPanel(new Rectangle(width - 78, 5, 68, 32), new Color(8, 16, 22, 210));
-            DrawPanel(new Rectangle(width - 78, 5, 2, 32), new Color(90, 133, 143, 180));
-            _spriteBatch.DrawString(_hudFont, "H",
-                new Vector2(width - 68, 8), new Color(190, 211, 202, 230));
-            _spriteBatch.DrawString(_hudFont, "MENU",
-                new Vector2(width - 68, 23), new Color(135, 158, 157, 220));
-        }
-
-        private void DrawRadioOverlay()
-        {
-            int width = GraphicsDevice.Viewport.Width;
-            int top = GraphicsDevice.Viewport.Height - 48;
-            DrawPanel(new Rectangle(0, top, width, 48), new Color(3, 8, 13, 250));
-            DrawPanel(new Rectangle(0, top, width, 1), new Color(94, 145, 151));
-            int? target = _radio.TargetFrequencyTenths;
-            string targetText = target.HasValue
-                ? (target.Value / 10).ToString() + "." + (target.Value % 10).ToString() + " MHz"
-                : "UNKNOWN";
-
-            _spriteBatch.DrawString(_hudFont, "SHORTWAVE RECEIVER  /  TARGET " + targetText,
-                new Vector2(14, top + 5), new Color(151, 190, 177));
-            _spriteBatch.DrawString(_hudFont,
-                "DIAL  " + _radio.CurrentFrequencyText + " MHz",
-                new Vector2(14, top + 23), new Color(226, 232, 220));
-            _spriteBatch.DrawString(_hudFont,
-                "ACCURACY " + _radio.TargetAccuracyPercent + "%",
-                new Vector2(190, top + 23), new Color(177, 199, 185));
-
-            DrawPanel(new Rectangle(320, top + 27, 132, 8), new Color(34, 44, 48));
-            int accuracyWidth = 132 * _radio.TargetAccuracyPercent / 100;
-            if (accuracyWidth > 0)
-                DrawPanel(new Rectangle(320, top + 27, accuracyWidth, 8),
-                    new Color(105, 183, 145));
-
-            string lockHint = _radio.TargetAccuracyPercent >= 99
-                ? "SIGNAL ALIGNED  ·  PRESS ENTER"
-                : "A / D OR ARROWS  TUNE";
-            _spriteBatch.DrawString(_hudFont, lockHint,
-                new Vector2(470, top + 7), new Color(210, 213, 190));
-            _spriteBatch.DrawString(_hudFont, "ENTER  LOCK     ESC  EXIT",
-                new Vector2(470, top + 25), new Color(133, 158, 157));
         }
 
         private void RefreshRadioState()
