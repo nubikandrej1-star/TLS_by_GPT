@@ -413,3 +413,58 @@ Consolidate development around `master` without reintroducing superseded impleme
 3. Launch the MonoGame application and verify objective, contextual interaction, message timing during pause, radio overlay, and locked-door messaging.
 4. Fix any layout or behavior regressions before merging.
 5. Merge the verified feature branch into master without force-pushing.
+
+
+## Stage: dedicated gameplay viewport, radio guidance, lighting cone fix and presentation polish (2026-12-19)
+
+### Pre-development analysis
+- Read `TLS rules.txt`, `TLS concept.txt`, and the technical requirements document supplied with the project.
+- Inspected the current feature branch, game loop, `LightingRenderer`, `LightingGeometry`, `StationRoom`, `RadioSystem`, `RadioAudioSystem`, pause menu, content pipeline, and existing lighting/radio tests.
+- Identified a lighting composition defect: flashlight visibility is an open angular arc, but `DrawVisibilityPolygon` connected the last ray back to the first. This generated an unintended triangle behind the player and illuminated areas outside the flashlight cone.
+- Identified a radio audio selection defect: audio selection was keyed only by the nearest named broadcast. Frequencies with no named broadcast all mapped to null, so audio from a previous station could continue after the dial moved away.
+- The existing radio overlay covered the center of the room and did not show the target frequency, a clear lock threshold, or enough explicit controls.
+- The prior HUD used the same screen area as room geometry. The generator-room exit at the bottom edge was obscured by the bottom HUD panel.
+
+### Implemented
+- Added an explicit world offset to `LightingRenderer.Render`, applying the same scale/offset transform to the world, light origin, and blocker polygons.
+- Separated flashlight cones from full-circle visibility meshes. Cone meshes now use an open arc and do not connect the last ray to the first; full-circle lights retain a closed boundary.
+- Added `GetVisibilitySegmentCount` and unit coverage for open cone vs closed circular mesh topology.
+- Reworked `GameTLS.Draw` around a centered, aspect-preserving gameplay viewport. Objective/room/power information is in a dedicated top bar; messages and contextual interaction prompts are in a dedicated bottom bar. Neither HUD bar is drawn over the game world.
+- Moved the radio UI to the bottom interface band. It now explicitly shows the target carrier from the terminal log, current dial frequency, target accuracy, lock-ready state, tuning controls (A/D or arrow keys), Enter to lock, and Escape to exit.
+- Added `RadioSystem.TargetAccuracyPercent`, with 100% accuracy at any frequency accepted by the existing lock tolerance. Added a unit test for the boundary case at 97.2 MHz.
+- Changed radio audio selection to use the actual dial frequency, even when no named broadcast is nearby, preventing stale broadcast audio while scanning.
+- Added generated short sound cues for tuning, generator startup, door transitions, and successful signal lock. Existing radio profile loops and background theme remain in place.
+- Added procedural pixel-art detailing to doors, generator, terminal, radio receiver, walls, and room trim using the existing 1x1 texture; no new external assets or runtime dependencies are required.
+- Disabled window resizing because the current renderer allocates fixed-size render targets at initialization. This prevents a resized backbuffer from silently desynchronizing the lighting targets and world viewport.
+
+### Files changed in this stage
+- `Project1/GameTLS.cs`
+- `Project1/Graphics/LightingRenderer.cs`
+- `Project1/Systems/RadioSystem.cs`
+- `Project1/Systems/RadioAudioSystem.cs`
+- `Project1/GameObjects/StationRoom.cs`
+- `Project1.Tests/RadioSystemTests.cs`
+- `Tests/TLS.Tests/Lighting/LightingCompositionTests.cs`
+
+### Verification
+- Confirmed by source inspection that the world, light origin, and blockers all use the same viewport transform.
+- Confirmed that cone segment count is one less than its boundary-point count, while closed circular visibility retains one segment per point.
+- Added unit tests for the cone topology and radio lock-accuracy boundary.
+- Confirmed that radio controls and instructions are authored in the bottom interface band, outside the world viewport.
+- Automated CI has not yet run for this branch. The existing workflows only run push checks on `master` and selected legacy feature branches; a pull request targeting `master` is required to trigger CI.
+- Runtime MonoGame rendering/audio validation has not been performed in this environment. In particular, final visual alignment, perceived audio balance, and lighting behavior on a live GPU still require runtime verification.
+
+### Outstanding issues
+- Run both .NET CI and lighting tests against this branch via a pull request to master; fix all build/test failures before merge.
+- Launch the game and inspect the viewport at 960x540, including the generator-room bottom exit, top/bottom HUD separation, and all room transitions.
+- Verify the flashlight cone no longer reveals the region behind the player and that blockers cast stable silhouettes when the player moves near corners and walls.
+- Tune procedural cue volume and the radio/static mix by ear on the target platform.
+- Confirm the generated prop details read clearly at the game's native pixel scale and do not obscure interaction silhouettes.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Fetch the latest head of `feature/radio-hud-lighting-polish` and its pull-request CI results.
+2. Do not merge until .NET build, gameplay/save tests, and lighting tests pass.
+3. Perform runtime checks at 960x540: walk through every room, interact with generator/terminal/radio/doors, verify the generator exit is never covered, and verify radio A/D + arrow tuning, Enter lock, Escape exit, and pause/resume audio.
+4. Specifically test flashlight cone geometry with the player facing all four cardinal directions and near each room wall; check for any remaining back-facing wedge or light leaks.
+5. Preserve the dedicated top/bottom interface bands and the shared world/light/blocker transform. Do not reintroduce screen-space HUD overlays over the playable world.
+6. Continue with environment sound zones and improved room tile/texture assets only after current rendering and audio behavior has been verified.
