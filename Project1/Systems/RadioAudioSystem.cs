@@ -61,6 +61,18 @@ namespace TLS.Systems
             _activeInstance = instance;
         }
 
+        public void Pause()
+        {
+            if (_activeInstance?.State == SoundState.Playing)
+                _activeInstance.Pause();
+        }
+
+        public void Resume()
+        {
+            if (_activeInstance?.State == SoundState.Paused)
+                _activeInstance.Resume();
+        }
+
         public void Stop()
         {
             StopActiveInstance();
