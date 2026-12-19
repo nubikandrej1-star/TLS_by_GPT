@@ -7,6 +7,20 @@ namespace TLS.Tests.Lighting;
 public class LightingCompositionTests
 {
     [Theory]
+    [InlineData(5, false, 4)]
+    [InlineData(5, true, 5)]
+    public void VisibilityMesh_UsesOpenArcForFlashlightAndClosedLoopForOmnidirectionalLight(
+        int pointCount, bool closeLoop, int expectedSegments)
+    {
+        Assert.Equal(expectedSegments, LightingRenderer.GetVisibilitySegmentCount(pointCount, closeLoop));
+    }
+
+    [Fact]
+    public void VisibilityMesh_RejectsFewerThanTwoPoints() =>
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => LightingRenderer.GetVisibilitySegmentCount(1, closeLoop: false));
+
+    [Theory]
     [InlineData(0.86f, 0f, 0.86f)]
     [InlineData(0.86f, 1f, 0f)]
     [InlineData(0.86f, 0.5f, 0.43f)]
