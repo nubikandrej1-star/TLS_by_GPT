@@ -67,12 +67,6 @@ namespace TLS.GameData
                         continue;
                     }
 
-                    if (!names.Add(definition.Name) || !orders.Add(definition.Order))
-                    {
-                        warning?.Invoke($"Skipped room with duplicate name or order: {file}");
-                        continue;
-                    }
-
                     bool invalidObject = definition.Objects.Any(item =>
                         item == null || string.IsNullOrWhiteSpace(item.Type) ||
                         !Enum.TryParse(item.Type, true, out RoomObjectType _) ||
@@ -83,12 +77,18 @@ namespace TLS.GameData
 
                     if (invalidObject)
                     {
-                        names.Remove(definition.Name);
-                        orders.Remove(definition.Order);
                         warning?.Invoke($"Skipped room with invalid object data: {file}");
                         continue;
                     }
 
+                    if (names.Contains(definition.Name) || orders.Contains(definition.Order))
+                    {
+                        warning?.Invoke($"Skipped room with duplicate name or order: {file}");
+                        continue;
+                    }
+
+                    names.Add(definition.Name);
+                    orders.Add(definition.Order);
                     definitions.Add(definition);
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||

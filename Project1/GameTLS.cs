@@ -482,26 +482,6 @@ namespace The_Last_Signal
                 _radio.TrySetTargetFromClue(TerminalClue);
         }
 
-        private string[] WrapText(string text, float maxWidth)
-        {
-            var lines = new System.Collections.Generic.List<string>();
-            string current = string.Empty;
-            foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            {
-                string candidate = current.Length == 0 ? word : current + " " + word;
-                if (current.Length > 0 && _hudFont.MeasureString(candidate).X > maxWidth)
-                {
-                    lines.Add(current);
-                    current = word;
-                }
-                else current = candidate;
-            }
-            if (current.Length > 0) lines.Add(current);
-            if (lines.Count <= 2) return lines.ToArray();
-            lines[1] = lines[1].TrimEnd('.', ' ') + "...";
-            return lines.GetRange(0, 2).ToArray();
-        }
-
         protected override void Dispose(bool disposing)
         {
             if (disposing)
