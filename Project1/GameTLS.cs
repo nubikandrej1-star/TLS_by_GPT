@@ -616,6 +616,15 @@ namespace The_Last_Signal
                 new Vector2(470, top + 25), new Color(133, 158, 157));
         }
 
+        private void RefreshRadioState()
+        {
+            _isRadioTuning = false;
+            _radioAudio?.Stop();
+            _radio.SetProgression(_powerRestored, _terminalRead);
+            if (_terminalRead)
+                _radio.TrySetTargetFromClue(TerminalClue);
+        }
+
         private string[] WrapText(string text, float maxWidth)
         {
             var lines = new System.Collections.Generic.List<string>();
