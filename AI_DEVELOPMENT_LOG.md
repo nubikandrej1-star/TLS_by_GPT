@@ -22,11 +22,13 @@
 - `Project1/GameTLS.cs`: flashlight mask, F toggle, flashlight status indicator, and in-code radio atlas setup.
 - `Project1/GameObjects/Player.cs`: `CenterPosition` accessor.
 - `AI_DEVELOPMENT_LOG.md`: updated development record.
+- `.github/workflows/dotnet-build.yml`: added a Linux .NET 9 build workflow.
 
 ## Verification
 - Re-read the branch source for `GameTLS.cs`, `Player.cs`, `Room.cs`, `Collision.cs`, `TextureAtlas.cs`, and `Content.mgcb`.
 - Reviewed the GitHub commit history and compared the stage diff; the branch is ahead by the three new commits for this stage.
-- Confirmed there are no GitHub Actions workflow runs for this branch.
+- Added `.github/workflows/dotnet-build.yml` to restore and build the .NET 9 project on pushes and pull requests. The workflow installs only `dotnet-mgcb` rather than restoring every platform-specific editor tool from the existing manifest.
+- GitHub's Actions API has not reported a run yet; CI execution is therefore pending and is not counted as a passed build.
 - A local build could not be run because the execution environment does not have the .NET SDK installed. No runtime launch or screenshot verification was possible.
 - The radio atlas's pixel dimensions and the actual in-game flashlight appearance still require runtime verification.
 
@@ -40,7 +42,7 @@
 - The game currently has no real room background/tile map; visual polish is constrained by the available scene content.
 
 ## Next development stage
-1. Establish a local or CI build path and add a minimal GitHub Actions workflow for .NET 9 restore/build.
+1. Check whether `.github/workflows/dotnet-build.yml` has started; inspect its logs and fix any restore/content/build errors.
 2. Run the game and verify radio atlas frame alignment, flashlight aim, toggle behavior, and mask performance.
-3. Once baseline rendering is confirmed, add a small reusable `LightingEngine` class so the mask is no longer embedded in `GameTLS`.
+3. Once baseline rendering is confirmed, extract the mask into a reusable `LightingEngine` class.
 4. Extend the light mask with optional static light sources and simple light-blocking geometry only after the current player light is verified.
