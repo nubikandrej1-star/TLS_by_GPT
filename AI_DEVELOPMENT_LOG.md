@@ -39,7 +39,7 @@
 - The light mask is CPU-generated and uploaded each frame. It is bounded to 320x180, but profiling is still needed.
 - The radio HUD is decorative and is not connected to radio-frequency gameplay.
 - The radio frame coordinates are based on the original code comments and guarded at runtime; verify the committed PNG dimensions and frame alignment in-game.
-- No automated tests or CI build are configured.
+- No automated gameplay test suite is configured. The GitHub Actions .NET 9 restore/content/build workflow is configured and has passed on the latest code commit.
 - The game currently has no real room background/tile map; visual polish is constrained by the available scene content.
 
 ## Next development stage
