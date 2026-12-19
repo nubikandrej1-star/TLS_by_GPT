@@ -101,9 +101,6 @@ namespace The_Last_Signal
             MouseState mouse = Mouse.GetState();
             _visualTime += (float)gameTime.ElapsedGameTime.TotalSeconds;
 
-            if (_messageTime > 0)
-                _messageTime -= (float)gameTime.ElapsedGameTime.TotalSeconds;
-
             if (_menuOpen)
             {
                 if (Pressed(keyboard, Keys.Escape) || Pressed(keyboard, Keys.H))
@@ -129,6 +126,9 @@ namespace The_Last_Signal
                 base.Update(gameTime);
                 return;
             }
+
+            if (_messageTime > 0)
+                _messageTime = Math.Max(0f, _messageTime - (float)gameTime.ElapsedGameTime.TotalSeconds);
 
             if (Pressed(keyboard, Keys.H))
             {
@@ -406,14 +406,21 @@ namespace The_Last_Signal
             DrawAtmosphere();
             _spriteBatch.End();
 
-            // Keep the world unobstructed. Only the H / OPTIONS shortcut remains
-            // visible during normal play; the receiver keeps its dedicated puzzle UI.
+            // The world remains readable, but the player always has a clear next step.
+            // HUD is drawn after lighting so it is never dimmed by the darkness pass.
             _spriteBatch.Begin(
                 samplerState: SamplerState.PointClamp,
                 transformMatrix: Matrix.CreateScale(1.5f));
 
             if (_isRadioTuning)
                 DrawRadioOverlay();
+            else
+            {
+                DrawObjective(room);
+                DrawInteractionPrompt(room);
+                if (_messageTime > 0f)
+                    DrawMessage();
+            }
 
             DrawMenuShortcut();
             _spriteBatch.End();
@@ -439,14 +446,103 @@ namespace The_Last_Signal
 
         private string GetObjectiveText() =>
             _gameCompleted
-                ? "Objective: Chapter complete"
+                ? "Chapter complete"
                 : !_powerRestored
-                    ? "Objective: Restore power in Generator Room"
+                    ? "Restore power in Generator Room"
                     : !_terminalRead
-                        ? "Objective: Read the terminal in Control Room"
+                        ? "Read the terminal in Control Room"
                         : !_signalHeard
-                            ? "Objective: Tune the radio in Radio Room"
-                            : "Objective: Listen to the signal again";
+                            ? "Tune the radio in Radio Room"
+                            : "Listen to the signal again";
+
+        private void DrawObjective(StationRoom room)
+        {
+            DrawPanel(new Rectangle(8, 7, 390, 39), new Color(5, 11, 16, 205));
+            DrawPanel(new Rectangle(8, 7, 2, 39), new Color(104, 166, 149, 230));
+            _spriteBatch.DrawString(_hudFont, "CURRENT OBJECTIVE",
+                new Vector2(18, 10), new Color(112, 158, 145));
+            _spriteBatch.DrawString(_hudFont, GetObjectiveText(),
+                new Vector2(18, 25), new Color(218, 225, 211));
+            _spriteBatch.DrawString(_hudFont, room.Name.ToUpperInvariant(),
+                new Vector2(410, 14), new Color(145, 165, 160, 210));
+        }
+
+        private void DrawInteractionPrompt(StationRoom room)
+        {
+            RoomObject? target = room.GetInteractable(_player.Bounds);
+            if (target == null)
+                return;
+
+            string prompt = target.Type switch
+            {
+                RoomObjectType.Generator => "E  RESTART GENERATOR",
+                RoomObjectType.Terminal => "E  READ TERMINAL",
+                RoomObjectType.Radio when !_powerRestored => "RADIO OFFLINE  ·  RESTORE POWER",
+                RoomObjectType.Radio when !_terminalRead => "E  CHECK RECEIVER  ·  FREQUENCY IN TERMINAL",
+                RoomObjectType.Radio => "E  USE SHORTWAVE RECEIVER",
+                RoomObjectType.Door when target.RequiresPower && !_powerRestored => "E  TRY MAGNETIC LOCK  ·  NO POWER",
+                RoomObjectType.Door => "E  OPEN DOOR",
+                _ => target.InteractionText
+            };
+
+            if (string.IsNullOrWhiteSpace(prompt))
+                return;
+
+            DrawPanel(new Rectangle(8, 322, 360, 27), new Color(5, 11, 16, 220));
+            DrawPanel(new Rectangle(8, 322, 2, 27), new Color(170, 145, 95, 230));
+            _spriteBatch.DrawString(_hudFont, prompt, new Vector2(18, 329),
+                new Color(224, 218, 194));
+        }
+
+        private void DrawMessage()
+        {
+            const float maxTextWidth = 584f;
+            string[] lines = WrapText(_message, maxTextWidth);
+            int lineCount = Math.Min(lines.Length, 3);
+            int panelHeight = lineCount * _hudFont.LineSpacing + 12;
+            int panelY = 274;
+
+            DrawPanel(new Rectangle(8, panelY, 624, panelHeight),
+                new Color(4, 9, 14, 224));
+            DrawPanel(new Rectangle(8, panelY, 2, panelHeight),
+                new Color(105, 148, 151, 230));
+
+            for (int i = 0; i < lineCount; i++)
+            {
+                _spriteBatch.DrawString(_hudFont, lines[i],
+                    new Vector2(18, panelY + 6 + i * _hudFont.LineSpacing),
+                    new Color(207, 218, 211));
+            }
+        }
+
+        private string[] WrapText(string text, float maxWidth)
+        {
+            var lines = new System.Collections.Generic.List<string>();
+            string current = string.Empty;
+
+            foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string candidate = current.Length == 0 ? word : current + " " + word;
+                if (current.Length > 0 && _hudFont.MeasureString(candidate).X > maxWidth)
+                {
+                    lines.Add(current);
+                    current = word;
+                }
+                else
+                {
+                    current = candidate;
+                }
+            }
+
+            if (current.Length > 0)
+                lines.Add(current);
+
+            if (lines.Count <= 3)
+                return lines.ToArray();
+
+            lines[2] = lines[2].TrimEnd('.', ' ') + "...";
+            return lines.GetRange(0, 3).ToArray();
+        }
 
         private void DrawAtmosphere()
         {
