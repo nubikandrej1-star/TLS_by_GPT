@@ -94,3 +94,38 @@ Read this file and compare it with the branch head. Inspect `LightingRenderer.cs
 4. Preserve the existing 1.5x world presentation, collision bounds, radio progression, checkpoint format, and post-composition HUD.
 5. Once CI passes, merge PR #2 into `master`; close the superseded station-only PR #1 after confirming its branch is an ancestor of PR #2.
 6. Then resolve the atmospheric branch's overlapping `GameTLS.cs`, `Player.cs`, `Room.cs`, and content changes against the new master.
+
+## Stage: atmospheric presentation and pause-menu integration
+
+### Analysis
+- Reviewed the `visual/atmospheric-pass` branch after the lighting and playable gameplay branches were merged.
+- The branch's `LightingEngine` duplicates the existing `LightingRenderer` and uses the older `Room` architecture. It was not copied because it would create two competing lighting systems and bypass the explicit `RoomObject.BlocksLight` integration.
+- The branch's `PauseMenu` and atmospheric overlays were compatible in concept but referenced obsolete flashlight controls and static prototype status text.
+
+### Implemented
+- Ported a keyboard- and mouse-navigable pause menu into `Project1/UI/PauseMenu.cs`, adapted to current Chapter One progression and controls.
+- Added H to open/close the pause menu; Escape closes it while open and retains the existing quit behavior otherwise.
+- Pausing suppresses movement, interaction, save/load hotkeys, and radio tuning input.
+- Added live location, power, terminal, signal, and objective information to the menu.
+- Added a restrained blue-grey atmosphere pass with low-opacity scanlines, edge shading, a subtle top pulse, and sparse drifting dust.
+- Kept the atmosphere pass between world lighting and the HUD. The menu is drawn in its own full-screen UI pass.
+- Reused the existing HUD font and pixel texture, avoiding a second font asset and content-pipeline dependency.
+
+### Verification
+- The source changes are committed on `integration/atmospheric-pass`.
+- Fresh .NET and lighting CI runs are required before merge.
+- The atmospheric treatment has not been visually inspected in a running MonoGame window; its on-screen appearance remains unverified.
+
+### Architecture decisions
+- `LightingRenderer` remains the sole world-light composition system.
+- `StationRoom.GetLightBlockers()` remains the sole station-world blocker source.
+- The old branch's `LightingEngine`, legacy `Room.AddLightBlocker(Rectangle)`, and old `Player.CenterPosition` path are superseded and are not reintroduced.
+- HUD and pause UI stay outside the lighting render targets.
+
+### Next execution instructions
+1. Run the .NET 9 solution build and gameplay/save tests on `integration/atmospheric-pass`.
+2. Run the lighting/geometry test workflow and confirm all 40 tests pass.
+3. Fix any build/test failures before merging.
+4. Review `GameTLS.Update()`, `GameTLS.Draw()`, and `PauseMenu.cs` for pause-state input handling and UI ordering.
+5. Merge the atmospheric integration PR into `master` only after both CI workflows pass.
+6. Do not claim visual GPU verification until the desktop MonoGame application is launched and inspected.
