@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Media;
 using TLS.GameObjects;
+using TLS.GameData;
 using TLS.Systems;
 using TLS.Graphics;
 using TLS.Graphics.Lighting;
@@ -73,14 +74,13 @@ namespace The_Last_Signal
             _theme = Content.Load<Song>("Songs/Alone");
             _radioAudio = new RadioAudioSystem();
 
-            _rooms = new[]
-            {
-                new StationRoom("Station Entrance", _pixel),
-                new StationRoom("Main Corridor", _pixel),
-                new StationRoom("Generator Room", _pixel),
-                new StationRoom("Control Room", _pixel),
-                new StationRoom("Radio Room", _pixel)
-            };
+            _rooms = RoomDataLoader.LoadRooms(
+                Path.Combine(AppContext.BaseDirectory, "GameData", "Rooms"),
+                _pixel,
+                message => Serilog.Log.Warning(message)).ToArray();
+
+            if (_rooms.Length == 0)
+                throw new InvalidOperationException("No valid rooms were loaded from GameData/Rooms.");
 
             string saveDirectory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
