@@ -8,6 +8,7 @@ using TLS.GameObjects;
 using TLS.Systems;
 using TLS.Graphics;
 using TLS.Graphics.Lighting;
+using TLS.UI;
 using NumericsVector2 = System.Numerics.Vector2;
 
 namespace The_Last_Signal
@@ -37,6 +38,10 @@ namespace The_Last_Signal
         private string _message = "You are alone. Find out why the station went silent.";
         private float _messageTime = 8f;
         private string _savePath = string.Empty;
+        private PauseMenu _pauseMenu = default!;
+        private bool _menuOpen;
+        private MouseState _previousMouse;
+        private float _visualTime;
 
         public GameTLS()
         {
@@ -62,6 +67,7 @@ namespace The_Last_Signal
             _pixel = new Texture2D(GraphicsDevice, 1, 1);
             _pixel.SetData(new[] { Color.White });
             _hudFont = Content.Load<SpriteFont>("Fonts/Hud");
+            _pauseMenu = new PauseMenu(_pixel, _hudFont);
             _player = Player.CreatePlayer(Content.Load<Texture2D>("Textures/PlayerAtlas"));
             _theme = Content.Load<Song>("Songs/Alone");
             _radioAudio = new RadioAudioSystem();
@@ -92,6 +98,8 @@ namespace The_Last_Signal
         protected override void Update(GameTime gameTime)
         {
             KeyboardState keyboard = Keyboard.GetState();
+            MouseState mouse = Mouse.GetState();
+            _visualTime += (float)gameTime.ElapsedGameTime.TotalSeconds;
 
             if (_messageTime > 0)
                 _messageTime -= (float)gameTime.ElapsedGameTime.TotalSeconds;
@@ -142,12 +150,42 @@ namespace The_Last_Signal
                 }
 
                 _previousKeyboard = keyboard;
+                _previousMouse = mouse;
                 base.Update(gameTime);
                 return;
             }
 
             if (Pressed(keyboard, Keys.Escape))
+            {
+                if (_menuOpen)
+                {
+                    _menuOpen = false;
+                    _previousKeyboard = keyboard;
+                    _previousMouse = mouse;
+                    base.Update(gameTime);
+                    return;
+                }
+
                 Exit();
+            }
+
+            if (Pressed(keyboard, Keys.H))
+                _menuOpen = !_menuOpen;
+
+            if (_menuOpen)
+            {
+                _pauseMenu.Update(
+                    keyboard,
+                    _previousKeyboard,
+                    mouse,
+                    _previousMouse,
+                    GraphicsDevice.Viewport.Width,
+                    GraphicsDevice.Viewport.Height);
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
 
             if (Pressed(keyboard, Keys.F5)) SaveGame();
             if (Pressed(keyboard, Keys.F9)) LoadGame();
@@ -160,6 +198,7 @@ namespace The_Last_Signal
                 Interact(room);
 
             _previousKeyboard = keyboard;
+            _previousMouse = mouse;
             base.Update(gameTime);
         }
 
@@ -344,7 +383,12 @@ namespace The_Last_Signal
                 blockers: room.GetLightBlockers(),
                 worldScale: 1.5f);
 
-            // HUD and radio overlay remain outside the world-light composition.
+            // Atmospheric treatment is intentionally between world lighting and HUD.
+            _spriteBatch.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
+            DrawAtmosphere();
+            _spriteBatch.End();
+
+            // HUD remains a separate pass after lighting and atmosphere.
             _spriteBatch.Begin(
                 samplerState: SamplerState.PointClamp,
                 transformMatrix: Matrix.CreateScale(1.5f));
@@ -353,15 +397,7 @@ namespace The_Last_Signal
             _spriteBatch.DrawString(_hudFont, "THE LAST SIGNAL", new Vector2(12, 5), new Color(180, 205, 213));
             _spriteBatch.DrawString(_hudFont, room.Name, new Vector2(12, 25), Color.White);
 
-            string objective = _gameCompleted
-                ? "Objective: Chapter complete"
-                : !_powerRestored
-                    ? "Objective: Restore power in Generator Room"
-                    : !_terminalRead
-                        ? "Objective: Read the terminal in Control Room"
-                        : !_signalHeard
-                            ? "Objective: Tune the radio in Radio Room"
-                            : "Objective: Listen to the signal again";
+            string objective = GetObjectiveText();
             _spriteBatch.DrawString(_hudFont, objective, new Vector2(255, 7), new Color(190, 202, 190));
 
             string status = "POWER " + (_powerRestored ? "ONLINE" : "OFFLINE")
@@ -381,12 +417,87 @@ namespace The_Last_Signal
             DrawPanel(new Rectangle(0, 338, 640, 22), new Color(7, 10, 15, 230));
             string controls = _isRadioTuning
                 ? "LEFT/RIGHT Tune   ENTER Lock   ESC Close"
-                : "WASD Move   SHIFT Run   E Interact   F5 Save   F9 Load   ESC Quit";
+                : "WASD Move   SHIFT Run   E Interact   F5 Save   F9 Load   H Menu   ESC Quit";
             _spriteBatch.DrawString(_hudFont, controls,
                 new Vector2(12, 341), new Color(145, 155, 165));
+            DrawMenuShortcut();
 
             _spriteBatch.End();
+
+            if (_menuOpen)
+            {
+                _spriteBatch.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
+                _pauseMenu.Draw(
+                    _spriteBatch,
+                    GraphicsDevice.Viewport.Width,
+                    GraphicsDevice.Viewport.Height,
+                    room.Name,
+                    objective,
+                    _powerRestored,
+                    _terminalRead,
+                    _signalHeard);
+                _spriteBatch.End();
+            }
+
             base.Draw(gameTime);
+        }
+
+        private string GetObjectiveText() =>
+            _gameCompleted
+                ? "Objective: Chapter complete"
+                : !_powerRestored
+                    ? "Objective: Restore power in Generator Room"
+                    : !_terminalRead
+                        ? "Objective: Read the terminal in Control Room"
+                        : !_signalHeard
+                            ? "Objective: Tune the radio in Radio Room"
+                            : "Objective: Listen to the signal again";
+
+        private void DrawAtmosphere()
+        {
+            int width = GraphicsDevice.Viewport.Width;
+            int height = GraphicsDevice.Viewport.Height;
+
+            _spriteBatch.Draw(_pixel, new Rectangle(0, 0, width, height),
+                new Color(8, 15, 25, 26));
+
+            byte pulse = (byte)(4 + 3 * (0.5f + 0.5f * (float)Math.Sin(_visualTime * 1.7f)));
+            _spriteBatch.Draw(_pixel, new Rectangle(0, 0, width, 3),
+                new Color(100, 145, 160, (int)pulse));
+
+            for (int y = 3; y < height; y += 4)
+                _spriteBatch.Draw(_pixel, new Rectangle(0, y, width, 1),
+                    new Color(2, 7, 12, 18));
+
+            int edge = Math.Max(18, width / 16);
+            for (int i = 0; i < 5; i++)
+            {
+                byte alpha = (byte)(10 + i * 4);
+                int inset = i * edge / 5;
+                int band = Math.Max(1, edge / 5);
+                Color shade = new Color(1, 4, 9, (int)alpha);
+                _spriteBatch.Draw(_pixel, new Rectangle(inset, 0, band, height), shade);
+                _spriteBatch.Draw(_pixel, new Rectangle(width - inset - band, 0, band, height), shade);
+                _spriteBatch.Draw(_pixel, new Rectangle(0, inset, width, band), shade);
+                _spriteBatch.Draw(_pixel, new Rectangle(0, height - inset - band, width, band), shade);
+            }
+
+            for (int i = 0; i < 18; i++)
+            {
+                float seed = i * 37.17f;
+                float x = (float)(((seed * 19.0f + Math.Sin(_visualTime * 0.18f + seed) * 13.0f) % width + width) % width);
+                float y = (float)(((seed * 11.0f - _visualTime * (5.0f + i % 4)) % height + height) % height);
+                _spriteBatch.Draw(_pixel, new Rectangle((int)x, (int)y, 1, 1),
+                    new Color(145, 170, 177, 48));
+            }
+        }
+
+        private void DrawMenuShortcut()
+        {
+            DrawPanel(new Rectangle(602, 7, 24, 22), new Color(7, 13, 19, 190));
+            DrawPanel(new Rectangle(602, 7, 24, 1), new Color(90, 133, 143, 180));
+            _spriteBatch.DrawString(_hudFont, "H", new Vector2(610, 10),
+                new Color(170, 190, 187, 220));
         }
 
         private void RefreshRadioState()
