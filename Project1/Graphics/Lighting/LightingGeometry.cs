@@ -95,6 +95,17 @@ public sealed class PolygonBlocker
     private static double Orientation(Vector2 a, Vector2 b, Vector2 c) =>
         ((double)b.X - a.X) * ((double)c.Y - a.Y) -
         ((double)b.Y - a.Y) * ((double)c.X - a.X);
+
+    private static bool IsPointOnSegment(Vector2 point, Vector2 start, Vector2 end)
+    {
+        if (Math.Abs(Orientation(start, end, point)) > PolygonEpsilon)
+            return false;
+
+        return point.X >= Math.Min(start.X, end.X) - PolygonEpsilon &&
+               point.X <= Math.Max(start.X, end.X) + PolygonEpsilon &&
+               point.Y >= Math.Min(start.Y, end.Y) - PolygonEpsilon &&
+               point.Y <= Math.Max(start.Y, end.Y) + PolygonEpsilon;
+    }
 }
 
 /// <summary>
