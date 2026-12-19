@@ -100,4 +100,41 @@ public sealed class LightingGeometryTests
     [Fact]
     public void InvalidBlocker_IsRejected() =>
         Assert.Throws<ArgumentException>(() => new PolygonBlocker(new[] { Vector2.Zero, Vector2.One }));
+
+    [Fact]
+    public void RepeatedAdjacentVertex_IsRejected() =>
+        Assert.Throws<ArgumentException>(() => new PolygonBlocker(new[]
+        {
+            Vector2.Zero, new Vector2(2, 0), new Vector2(2, 0),
+            new Vector2(2, 2), new Vector2(0, 2)
+        }));
+
+    [Fact]
+    public void ZeroAreaPolygon_IsRejected() =>
+        Assert.Throws<ArgumentException>(() => new PolygonBlocker(new[]
+        {
+            new Vector2(0, 0), new Vector2(1, 0), new Vector2(2, 0),
+            new Vector2(3, 0)
+        }));
+
+    [Fact]
+    public void SelfIntersectingBowTiePolygon_IsRejected() =>
+        Assert.Throws<ArgumentException>(() => new PolygonBlocker(new[]
+        {
+            new Vector2(0, 0), new Vector2(2, 2),
+            new Vector2(0, 2), new Vector2(2, 0)
+        }));
+
+    [Fact]
+    public void NonAdjacentTouchingEdges_AreRejected() =>
+        Assert.Throws<ArgumentException>(() => new PolygonBlocker(new[]
+        {
+            new Vector2(0, 0), new Vector2(3, 0), new Vector2(3, 3),
+            new Vector2(1, 0), new Vector2(0, 3)
+        }));
+
+    [Fact]
+    public void ValidConcavePolygon_IsAccepted() =>
+        Assert.NotNull(ConcaveLShape());
 }
+
