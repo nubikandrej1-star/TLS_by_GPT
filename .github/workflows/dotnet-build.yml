@@ -1,0 +1,32 @@
+name: .NET build
+
+on:
+  push:
+    branches:
+      - master
+      - visual/atmospheric-pass
+  pull_request:
+    branches:
+      - master
+      - visual/atmospheric-pass
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Restore local tools
+        run: dotnet tool restore --tool-manifest Project1/.config/dotnet-tools.json
+
+      - name: Restore project
+        run: dotnet restore Project1/TLS.csproj
+
+      - name: Build
+        run: dotnet build Project1/TLS.csproj --configuration Release --no-restore
