@@ -1,3 +1,4 @@
+using System.Linq;
 using NumericsVector2 = System.Numerics.Vector2;
 using Microsoft.Xna.Framework;
 using TLS.GameObjects;
@@ -62,8 +63,6 @@ public sealed class LightBlockerIntegrationTests
 
         Assert.Empty(Room.BuildLightBlockers(new[] { worldObject }));
     }
-}
-
 
     [Fact]
     public void StationRoom_ExplicitWorldMetadataProducesLightBlockers()
@@ -89,3 +88,4 @@ public sealed class LightBlockerIntegrationTests
         Assert.False(floor.BlocksMovement);
         Assert.False(floor.BlocksLight);
     }
+}
