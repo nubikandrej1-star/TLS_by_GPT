@@ -88,25 +88,38 @@ public sealed class LightingRenderer : IDisposable
         Action<SpriteBatch> drawWorld,
         NumericsVector2 lightPosition,
         float lightRadius,
-        IReadOnlyList<PolygonBlocker> blockers)
+        IReadOnlyList<PolygonBlocker> blockers,
+        float worldScale = 1f)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(drawWorld);
         ArgumentNullException.ThrowIfNull(blockers);
+        if (!float.IsFinite(worldScale) || worldScale <= 0f)
+            throw new ArgumentOutOfRangeException(nameof(worldScale), "World scale must be finite and greater than zero.");
 
         _graphicsDevice.SetRenderTarget(_worldTarget);
         _graphicsDevice.Clear(Color.Black);
-        spriteBatch.Begin(sortMode: SpriteSortMode.FrontToBack);
+        spriteBatch.Begin(sortMode: SpriteSortMode.FrontToBack, transformMatrix: Matrix.CreateScale(worldScale));
         drawWorld(spriteBatch);
         spriteBatch.End();
 
+        NumericsVector2 scaledLightPosition = lightPosition * worldScale;
+        var scaledBlockers = new List<PolygonBlocker>(blockers.Count);
+        foreach (PolygonBlocker blocker in blockers)
+        {
+            var scaledVertices = new NumericsVector2[blocker.Vertices.Count];
+            for (int i = 0; i < blocker.Vertices.Count; i++)
+                scaledVertices[i] = blocker.Vertices[i] * worldScale;
+            scaledBlockers.Add(new PolygonBlocker(scaledVertices));
+        }
+
         IReadOnlyList<NumericsVector2> visibilityPolygon =
-            LightProfileMaskBuilder.Build(lightPosition, lightRadius, blockers);
+            LightProfileMaskBuilder.Build(scaledLightPosition, lightRadius * worldScale, scaledBlockers);
 
         _graphicsDevice.SetRenderTarget(_lightMaskTarget);
         _graphicsDevice.Clear(Color.Transparent);
-        DrawVisibilityPolygon(visibilityPolygon, lightPosition);
+        DrawVisibilityPolygon(visibilityPolygon, scaledLightPosition);
 
         _graphicsDevice.SetRenderTarget(_darknessTarget);
         _graphicsDevice.Clear(Color.Transparent);

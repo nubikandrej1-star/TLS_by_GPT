@@ -58,3 +58,39 @@ Read this file and compare it with the branch head. Inspect `LightingRenderer.cs
 - Run `50484583157` compiled the game successfully but failed while compiling `LightBlockerIntegrationTests` because `Vector2` was ambiguous between MonoGame and `System.Numerics`.
 - Replaced the broad `System.Numerics` import in the integration test with the explicit `NumericsVector2` alias. This keeps the geometry API's `System.Numerics.Vector2` type unambiguous alongside MonoGame's `Vector2`.
 - Commit `01bf5e2927e6e15f5a87ee8af921acc19e5829e2` contains the correction. CI run `50484707589` was queued at the time of this update; do not merge until it completes successfully.
+
+## Stage: playable station loop integrated with geometry-based lighting
+
+### Analysis
+- Read `TLS rules.txt` and `TLS concept.txt` before integration.
+- Compared the playable-gameplay branch against the lighting-enabled master branch. Both modify `GameTLS.cs`; the gameplay branch replaces the prototype `Room` model with `StationRoom` and `RoomObject`, so a direct merge would discard the lighting render path.
+- Confirmed the gameplay branch adds five connected station rooms, generator/terminal/radio progression, a frequency-tuning system, radio audio, checkpoint save/load, and HUD.
+- Confirmed the lighting branch provides separate world, mask, and darkness render targets and must keep UI rendering after composition.
+
+### Implemented integration
+- Added explicit `RoomObject.BlocksLight` metadata, defaulting to false independently of `BlocksMovement`.
+- Marked station boundary walls, doors, generator, terminal, and radio as light blockers. Floors and unmarked decorations do not block light.
+- Added `StationRoom.GetLightBlockers()` to convert only marked, positive-size world-object rectangles into validated polygon blockers.
+- Integrated `LightingRenderer` into the playable `GameTLS.Draw()` path while preserving the station-room and player draw order.
+- Added render-world scaling support to `LightingRenderer` so the 640x360 game coordinate system is composed at the existing 1.5x presentation scale into the 960x540 backbuffer. Light origin, radius, and blocker polygons use the same scale.
+- Kept HUD, radio overlay, messages, and controls in a separate post-lighting SpriteBatch pass.
+- Added station-room integration tests for explicit wall blockers and separation of light-blocking metadata from movement collision.
+
+### Verification
+- The playable-gameplay branch's previous .NET CI runs passed on its earlier head. This combined integration is a new merge candidate and requires fresh CI.
+- The lighting branch's CI passed on commit `8d535e5`; no claim of visual GPU validation is made.
+- Interactive runtime inspection is still unavailable through the connected GitHub interface.
+
+### Outstanding issues
+- Verify the merged gameplay + lighting build and all tests on the new branch head.
+- Review actual GPU alpha composition and blocker silhouettes on a supported desktop runtime.
+- Add custom polygon silhouettes only when visual inspection demonstrates that axis-aligned blocker rectangles are insufficient.
+- The atmospheric pass still needs conflict-aware integration after the gameplay + lighting merge.
+
+### Next execution instructions
+1. Check the newest CI runs for `feature/playable-gameplay-loop`; require the game build and both test suites to pass.
+2. Fix any compilation or test failures before merging.
+3. Inspect the gameplay/lighting integration in `GameTLS.cs`, `LightingRenderer.cs`, `RoomObject.cs`, and `StationRoom.cs`.
+4. Preserve the existing 1.5x world presentation, collision bounds, radio progression, checkpoint format, and post-composition HUD.
+5. Once CI passes, merge PR #2 into `master`; close the superseded station-only PR #1 after confirming its branch is an ancestor of PR #2.
+6. Then resolve the atmospheric branch's overlapping `GameTLS.cs`, `Player.cs`, `Room.cs`, and content changes against the new master.

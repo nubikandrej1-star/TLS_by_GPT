@@ -63,3 +63,29 @@ public sealed class LightBlockerIntegrationTests
         Assert.Empty(Room.BuildLightBlockers(new[] { worldObject }));
     }
 }
+
+
+    [Fact]
+    public void StationRoom_ExplicitWorldMetadataProducesLightBlockers()
+    {
+        var room = new StationRoom("Station Entrance", null!);
+
+        Assert.True(room.GetLightBlockers().Count >= 4);
+    }
+
+    [Fact]
+    public void StationRoom_LightBlockersAreIndependentFromMovementCollision()
+    {
+        var room = new StationRoom("Station Entrance", null!);
+        var walls = room.Objects.Where(obj => obj.Type == RoomObjectType.Wall).ToArray();
+
+        Assert.All(walls, wall =>
+        {
+            Assert.True(wall.BlocksMovement);
+            Assert.True(wall.BlocksLight);
+        });
+
+        var floor = Assert.Single(room.Objects.Where(obj => obj.Type == RoomObjectType.Floor));
+        Assert.False(floor.BlocksMovement);
+        Assert.False(floor.BlocksLight);
+    }
