@@ -103,38 +103,38 @@ namespace TLS.UI
         private void DrawStatus(SpriteBatch batch, int left, int top)
         {
             DrawHeading(batch, "CURRENT RECORD", left + 24, top + 20);
-            DrawLine(batch, "Location", "Communication Station", left + 24, top + 49);
-            DrawLine(batch, "Equipment", "Portable radio / flashlight", left + 24, top + 77);
-            DrawLine(batch, "Signal", "Searching for a stable frequency", left + 24, top + 105);
+            DrawLine(batch, "Location", "Communication Station", left + 24, top + 35);
+            DrawLine(batch, "Equipment", "Portable radio / flashlight", left + 24, top + 61);
+            DrawLine(batch, "Signal", "Searching for a stable frequency", left + 24, top + 87);
             batch.DrawString(_font, "The signal is weak. Keep moving.",
-                new Vector2(left + 24, top + 148), new Color(143, 166, 157));
+                new Vector2(left + 24, top + 117), new Color(143, 166, 157));
         }
 
         private void DrawControls(SpriteBatch batch, int left, int top)
         {
             DrawHeading(batch, "KEY BINDINGS", left + 24, top + 18);
-            DrawLine(batch, "W  A  S  D", "Move", left + 24, top + 48);
-            DrawLine(batch, "LEFT SHIFT", "Run", left + 24, top + 76);
-            DrawLine(batch, "F", "Toggle flashlight", left + 24, top + 104);
-            DrawLine(batch, "H", "Open / close this menu", left + 24, top + 132);
-            DrawLine(batch, "ESC", "Close menu", left + 24, top + 160);
+            DrawLine(batch, "W  A  S  D", "Move", left + 24, top + 27);
+            DrawLine(batch, "LEFT SHIFT", "Run", left + 24, top + 49);
+            DrawLine(batch, "F", "Toggle flashlight", left + 24, top + 71);
+            DrawLine(batch, "H", "Open / close this menu", left + 24, top + 93);
+            DrawLine(batch, "ESC", "Close menu", left + 24, top + 115);
         }
 
         private void DrawTraining(SpriteBatch batch, int left, int top)
         {
             DrawHeading(batch, "FIELD TRAINING", left + 24, top + 18);
-            batch.DrawString(_font, "Movement", new Vector2(left + 24, top + 49),
+            batch.DrawString(_font, "Movement", new Vector2(left + 24, top + 24),
                 new Color(191, 208, 196));
             batch.DrawString(_font, "Use W A S D to move through the station.",
-                new Vector2(left + 24, top + 70), new Color(135, 158, 154));
-            batch.DrawString(_font, "Light", new Vector2(left + 24, top + 101),
+                new Vector2(left + 24, top + 42), new Color(135, 158, 154));
+            batch.DrawString(_font, "Light", new Vector2(left + 24, top + 62),
                 new Color(191, 208, 196));
             batch.DrawString(_font, "Press F to switch the flashlight on or off.",
-                new Vector2(left + 24, top + 122), new Color(135, 158, 154));
-            batch.DrawString(_font, "Menu", new Vector2(left + 24, top + 153),
+                new Vector2(left + 24, top + 80), new Color(135, 158, 154));
+            batch.DrawString(_font, "Menu", new Vector2(left + 24, top + 100),
                 new Color(191, 208, 196));
             batch.DrawString(_font, "Press H at any time to review these notes.",
-                new Vector2(left + 24, top + 174), new Color(135, 158, 154));
+                new Vector2(left + 24, top + 118), new Color(135, 158, 154));
         }
 
         private void DrawHeading(SpriteBatch batch, string text, int x, int y)
