@@ -23,9 +23,13 @@
 - Room sprites and the player are rendered together into the world target, preserving the existing SpriteBatch drawing order.
 - Collision rectangles are not automatically converted to light blockers. Room geometry must explicitly provide light-blocking polygons.
 - UI is kept outside lighting composition. The inspected project does not yet contain a dedicated UI draw implementation.
-- The current test scene uses a circular visibility profile with an empty blocker list. Directional flashlight geometry is deferred until actual GPU output can be inspected.
+- `CollisionObject.BlocksLight` now explicitly opts world objects into light blocking; unmarked collision objects remain transparent to light.
+- `Room.BuildLightBlockers()` converts only marked objects with positive-size hitboxes into polygon blockers, and `Room.GetLightBlockers()` supplies those polygons to the renderer.
+- `GameTLS.Draw()` now passes the current room's explicit light blockers to `LightingRenderer.Render()`.
 
 ## Verification
+- Workflow run 50484137832 (run #21) passed on commit `5890d02032625efeb8ae2362d3b73abec0a8f030`; both game build and lighting test steps completed successfully.
+- Added light-blocker integration tests for explicit opt-in, non-blocking defaults, collision-type preservation, and empty hitboxes. The new tests require the next CI run for execution confirmation.
 - Geometry CI run 50483756196 passed; its lighting-tests job completed successfully.
 - Rendering integration commit `ddcbb263d8fe271e5c191b1d1b5e9614e28a811b` triggered workflow run 50484026919 (run #19). At the time of this update, the job was in progress; final result must be checked before claiming success.
 - CI now builds `Project1/TLS.csproj` and runs `Tests/TLS.Tests/TLS.Tests.csproj`.
@@ -33,16 +37,16 @@
 - New composition tests cover fully dark, fully lit, half-lit, and invalid-dimension cases.
 
 ## Known limitations
-- The visibility profile currently uses a circular radius and an empty blocker list in `GameTLS.Draw()`; room geometry is not yet casting shadows.
+- Light blockers currently use each explicitly marked object's axis-aligned collision rectangle as coarse geometry; custom polygon silhouettes are not yet supported by room metadata.
 - The light-mask polygon currently has a hard edge. Soft radial falloff is not implemented.
 - Render targets use current backbuffer dimensions rather than the concept's 320x180 internal resolution.
 - Actual MonoGame output has not been launched or inspected; the directional flashlight cone remains deferred.
 - The pre-existing `Initialize()` content-loading lifecycle was observed but not refactored in this stage.
 
 ## Next development stage
-1. Check workflow run 50484026919 and fix any compile/test failures.
+1. Check the CI run triggered by explicit `BlocksLight` integration and fix any compile/test failures.
 2. Launch the MonoGame application on a supported desktop environment and inspect world target, mask, darkness composition, sprite ordering, and alpha behavior.
-3. Add explicit light-blocking polygon data to room/world objects and pass those blockers into `LightingRenderer.Render()`.
+3. Extend `BlocksLight` metadata with custom polygon geometry only if visual tests show rectangle blockers are insufficient.
 4. Decide and implement the 320x180 internal render resolution and presentation scaling without breaking existing sprite coordinates.
 5. Add soft radial attenuation after the hard-edged geometry mask is visually confirmed.
 6. Only after visual validation, implement the directional flashlight cone and add angular-boundary tests.
