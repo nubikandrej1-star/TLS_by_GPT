@@ -1,3 +1,4 @@
+using System.Linq;
 using NumericsVector2 = System.Numerics.Vector2;
 using Microsoft.Xna.Framework;
 using TLS.GameObjects;
@@ -61,5 +62,40 @@ public sealed class LightBlockerIntegrationTests
         };
 
         Assert.Empty(Room.BuildLightBlockers(new[] { worldObject }));
+    }
+
+    [Fact]
+    public void StationRoom_ExplicitWorldMetadataProducesLightBlockers()
+    {
+        var room = new StationRoom("Station Entrance", null!);
+
+        Assert.True(room.GetLightBlockers().Count >= 4);
+    }
+
+    [Fact]
+    public void StationRoom_LightBlockersAreIndependentFromMovementCollision()
+    {
+        var room = new StationRoom("Station Entrance", null!);
+        var walls = room.Objects.Where(obj => obj.Type == RoomObjectType.Wall).ToArray();
+
+        Assert.All(walls, wall =>
+        {
+            Assert.True(wall.BlocksMovement);
+            Assert.True(wall.BlocksLight);
+        });
+
+        var floor = Assert.Single(room.Objects, obj => obj.Type == RoomObjectType.Floor);
+        Assert.False(floor.BlocksMovement);
+        Assert.False(floor.BlocksLight);
+    }
+
+    [Fact]
+    public void MovementObstacleCanRemainTransparentToLight()
+    {
+        var room = new StationRoom("Control Room", null!);
+        var decoration = Assert.Single(room.Objects, obj => obj.Type == RoomObjectType.Decoration);
+
+        Assert.True(decoration.BlocksMovement);
+        Assert.False(decoration.BlocksLight);
     }
 }
