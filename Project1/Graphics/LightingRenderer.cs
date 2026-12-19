@@ -14,6 +14,7 @@ namespace TLS.Graphics;
 public sealed class LightingRenderer : IDisposable
 {
     public const float DefaultDarknessOpacity = 0.86f;
+    private static readonly float[] FalloffRingFractions = { 0.62f, 0.70f, 0.78f, 0.86f, 0.93f, 1f };
 
     private readonly GraphicsDevice _graphicsDevice;
     private readonly RenderTarget2D _worldTarget;
@@ -180,9 +181,8 @@ public sealed class LightingRenderer : IDisposable
         // Concentric rings sample the smoothstep curve. A single center-to-edge
         // triangle would interpolate linearly and would not preserve the intended
         // radial attenuation profile.
-        ReadOnlySpan<float> ringFractions = new float[] { 0.62f, 0.70f, 0.78f, 0.86f, 0.93f, 1f };
         var vertices = new List<VertexPositionColor>(
-            polygon.Count * (1 + 2 * (ringFractions.Length - 1)) * 3);
+            polygon.Count * (1 + 2 * (FalloffRingFractions.Length - 1)) * 3);
         var center = new VertexPositionColor(
             new Vector3(origin.X, origin.Y, 0f), Color.White);
 
@@ -191,7 +191,7 @@ public sealed class LightingRenderer : IDisposable
             NumericsVector2 first = polygon[i];
             NumericsVector2 second = polygon[(i + 1) % polygon.Count];
 
-            VertexPositionColor firstInner = GetRingVertex(first, origin, radius, ringFractions[0]);
+            VertexPositionColor firstInner = GetRingVertex(first, origin, radius, FalloffRingFractions[0]);
             VertexPositionColor secondInner = GetRingVertex(second, origin, radius, ringFractions[0]);
             AddTriangle(vertices, center, firstInner, secondInner);
 
