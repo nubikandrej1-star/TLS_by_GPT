@@ -151,5 +151,60 @@ namespace TheLastSignal.Tests
             PlayerSurvivalState state = new PlayerSurvivalState();
             Assert.Throws<ArgumentOutOfRangeException>(() => state.Update(seconds));
         }
+
+        [Fact]
+        public void InventoryUse_FoodRestoresHungerAndConsumesOneItem()
+        {
+            PlayerInventory inventory = new PlayerInventory();
+            PlayerSurvivalState survival = new PlayerSurvivalState(100f, 60f);
+            Assert.True(inventory.TryAdd(InventoryItemKind.Food, 2));
+
+            Assert.True(InventoryItemUseSystem.TryUse(inventory, survival, 0));
+
+            Assert.Equal(85f, survival.Hunger);
+            Assert.Equal(1, inventory.CarriedItems[0].Quantity);
+        }
+
+        [Fact]
+        public void InventoryUse_MedicalKitHealsAndConsumesOneItem()
+        {
+            PlayerInventory inventory = new PlayerInventory();
+            PlayerSurvivalState survival = new PlayerSurvivalState(40f, 100f);
+            Assert.True(inventory.TryAdd(InventoryItemKind.MedicalKit, 1));
+
+            Assert.True(InventoryItemUseSystem.TryUse(inventory, survival, 0));
+
+            Assert.Equal(75f, survival.Health);
+            Assert.True(inventory.CarriedItems[0].IsEmpty);
+        }
+
+        [Fact]
+        public void InventoryUse_DoesNotConsumeItemWhenEffectCannotApply()
+        {
+            PlayerInventory inventory = new PlayerInventory();
+            PlayerSurvivalState survival = new PlayerSurvivalState(100f, 100f);
+            Assert.True(inventory.TryAdd(InventoryItemKind.Food));
+            Assert.True(inventory.TryAdd(InventoryItemKind.MedicalKit));
+
+            Assert.False(InventoryItemUseSystem.TryUse(inventory, survival, 0));
+            Assert.False(InventoryItemUseSystem.TryUse(inventory, survival, 1));
+
+            Assert.Equal(1, inventory.CarriedItems[0].Quantity);
+            Assert.Equal(1, inventory.CarriedItems[1].Quantity);
+        }
+
+        [Fact]
+        public void InventoryUse_RejectsEmptySlotsUnsupportedItemsAndDeadPlayer()
+        {
+            PlayerInventory inventory = new PlayerInventory();
+            PlayerSurvivalState survival = new PlayerSurvivalState(0f, 0f);
+            Assert.True(inventory.TryAdd(InventoryItemKind.Battery));
+
+            Assert.False(InventoryItemUseSystem.TryUse(inventory, survival, 0));
+            Assert.False(InventoryItemUseSystem.TryUse(inventory, survival, 1));
+            Assert.False(InventoryItemUseSystem.TryUse(inventory, survival, -1));
+            Assert.False(InventoryItemUseSystem.TryUse(inventory, survival, 5));
+            Assert.Equal(1, inventory.CarriedItems[0].Quantity);
+        }
     }
 }

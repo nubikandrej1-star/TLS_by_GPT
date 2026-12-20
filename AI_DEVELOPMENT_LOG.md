@@ -930,3 +930,34 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 5. Add full gameplay localization for HUD, pause menu, interaction messages, and inventory labels.
 6. Continue player animation work only after inspecting the complete atlas layout and animation update pipeline.
 7. Verify all gameplay systems in a desktop MonoGame runtime when available; do not claim visual behavior from compile/test results alone.
+
+
+## Stage: Survival HUD and inventory interaction (2026-12-20)
+
+### Implemented
+- Added compact health and hunger meters to the gameplay HUD, including low-value warning colors.
+- Added a keyboard-driven inventory overlay opened with I and closed with I/Escape.
+- Up/Down selects the dedicated flashlight slot or one of five carried slots. Enter on the flashlight slot explains its T-key toggle; carried food and medical kits can be used from the overlay.
+- The overlay displays all five equipment slots independently from carried capacity.
+- Added `InventoryItemUseSystem`: food restores 25 hunger and a medical kit restores 35 health. Items are consumed only after the effect can be applied; full meters, dead player, empty slots, unsupported items, and invalid slot indices do not consume anything.
+- Added tests for successful item use, exact item consumption, full-meter refusal, unsupported/empty slot refusal, and dead-player refusal.
+
+### Verification
+- Changes pushed to `feature/cinematic-intro-menu-audio` in commit `NEXT_COMMIT`.
+- CI status for the new commit is pending. Previous TLS_SAVE_3 revision had a successful lighting workflow; .NET CI was still running at last check.
+- Native desktop MonoGame visual verification remains unavailable.
+
+### Known limitations
+- Equipment slots are displayed but equip/unequip interactions and equipment stat effects are not yet implemented.
+- Inventory item pickup/spawn is not yet integrated with room interactions.
+- The survival HUD and inventory labels are currently English.
+- Zero HP still needs a dedicated game-over flow.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check the latest .NET and lighting workflow results and fix any regressions.
+2. Implement a deliberate game-over state at zero HP, with input disabled and a clear restart/menu path.
+3. Add item pickup interactions and equipment equip/unequip actions with tests for slot compatibility and item transfer.
+4. Add equipment effects only when their gameplay meaning is defined in the concept/rules.
+5. Localize HUD, inventory, pause menu, and interaction messages using the saved language setting.
+6. Inspect the full player atlas and animation pipeline before changing sprite animation.
+7. Keep runtime visual verification separate from CI compile/test claims.

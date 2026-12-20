@@ -40,6 +40,8 @@ namespace The_Last_Signal
         private PauseMenu _pauseMenu = default!;
         private GameHud _hud = default!;
         private bool _menuOpen;
+        private bool _inventoryOpen;
+        private int _selectedInventorySlot;
         private enum StartupState { Intro, MainMenu, Gameplay }
         private StartupState _startupState = StartupState.Intro;
         private IntroCutscene _intro = default!;
@@ -216,6 +218,48 @@ namespace The_Last_Signal
                     _previousMouse,
                     GraphicsDevice.Viewport.Width,
                     GraphicsDevice.Viewport.Height);
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
+            if (_inventoryOpen)
+            {
+                if (Pressed(keyboard, Keys.Escape) || Pressed(keyboard, Keys.I))
+                {
+                    _inventoryOpen = false;
+                }
+                else if (Pressed(keyboard, Keys.Up))
+                {
+                    _selectedInventorySlot = (_selectedInventorySlot + PlayerInventory.CarriedSlotCount) %
+                        (PlayerInventory.CarriedSlotCount + 1);
+                }
+                else if (Pressed(keyboard, Keys.Down))
+                {
+                    _selectedInventorySlot = (_selectedInventorySlot + 1) %
+                        (PlayerInventory.CarriedSlotCount + 1);
+                }
+                else if (Pressed(keyboard, Keys.Enter))
+                {
+                    if (_selectedInventorySlot == 0)
+                        SetMessage("The flashlight is managed with T.", 2f);
+                    else if (InventoryItemUseSystem.TryUse(_inventory, _survival, _selectedInventorySlot - 1))
+                        SetMessage("Item used.", 1.5f);
+                    else
+                        SetMessage("This item cannot be used right now.", 1.5f);
+                }
+
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
+            if (Pressed(keyboard, Keys.I))
+            {
+                _inventoryOpen = true;
+                _selectedInventorySlot = 1;
                 _previousKeyboard = keyboard;
                 _previousMouse = mouse;
                 base.Update(gameTime);
@@ -482,7 +526,12 @@ namespace The_Last_Signal
                     _flashlight.IsOn,
                     _flashlight.IsIlluminating,
                     _generator.IsPowered,
-                    _generator.FuelFraction));
+                    _generator.FuelFraction,
+                    _survival.Health,
+                    _survival.Hunger,
+                    _inventory,
+                    _inventoryOpen,
+                    _selectedInventorySlot));
 
             if (_menuOpen)
             {

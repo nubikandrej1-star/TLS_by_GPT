@@ -153,6 +153,40 @@ namespace TLS.Systems
             kind == InventoryItemKind.Accessory;
     }
 
+
+    /// <summary>Applies usable inventory items and consumes them only after a successful effect.</summary>
+    public static class InventoryItemUseSystem
+    {
+        public static bool TryUse(PlayerInventory inventory, PlayerSurvivalState survival, int slot)
+        {
+            if (inventory == null || survival == null || (uint)slot >= PlayerInventory.CarriedSlotCount)
+                return false;
+
+            ItemStack item = inventory.CarriedItems[slot];
+            if (item.IsEmpty || item.Quantity <= 0 || survival.IsDead)
+                return false;
+
+            if (item.Kind == InventoryItemKind.Food)
+            {
+                if (survival.Hunger >= PlayerSurvivalState.MaximumHunger)
+                    return false;
+                survival.RestoreHunger(25f);
+            }
+            else if (item.Kind == InventoryItemKind.MedicalKit)
+            {
+                if (survival.Health >= PlayerSurvivalState.MaximumHealth)
+                    return false;
+                survival.Heal(35f);
+            }
+            else
+            {
+                return false;
+            }
+
+            return inventory.TryRemove(slot);
+        }
+    }
+
     /// <summary>Bounded survival values and deterministic elapsed-time simulation.</summary>
     public sealed class PlayerSurvivalState
     {
