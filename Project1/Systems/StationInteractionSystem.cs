@@ -28,6 +28,7 @@ namespace TLS.Systems
         private readonly StationProgressionState _state;
         private readonly Action<string, float> _setMessage;
         private readonly Action<float> _setMusicVolume;
+        private readonly InventoryComponent _inventory;
 
         public StationInteractionSystem(
             IReadOnlyList<StationRoom> rooms,
@@ -35,7 +36,8 @@ namespace TLS.Systems
             RadioAudioSystem? radioAudio,
             StationProgressionState state,
             Action<string, float> setMessage,
-            Action<float> setMusicVolume)
+            Action<float> setMusicVolume,
+            InventoryComponent? inventory = null)
         {
             _rooms = rooms ?? throw new ArgumentNullException(nameof(rooms));
             _radio = radio ?? throw new ArgumentNullException(nameof(radio));
@@ -43,6 +45,7 @@ namespace TLS.Systems
             _state = state ?? throw new ArgumentNullException(nameof(state));
             _setMessage = setMessage ?? throw new ArgumentNullException(nameof(setMessage));
             _setMusicVolume = setMusicVolume ?? throw new ArgumentNullException(nameof(setMusicVolume));
+            _inventory = inventory ?? new InventoryComponent();
         }
 
         public void Interact(Rectangle playerBounds, Action<Vector2> teleport)
@@ -63,7 +66,7 @@ namespace TLS.Systems
 
             switch (target.Type)
             {
-                case RoomObjectType.Generator:
+                case RoomObjectType.Item:\n                    if (string.IsNullOrWhiteSpace(target.ItemId) || !_inventory.TryAdd(target.ItemId))\n                    {\n                        _setMessage("Inventory full or item data invalid. Nothing was taken.", 4f);\n                        break;\n                    }\n                    room.TryRemoveObject(target);\n                    ItemCatalog.TryGet(target.ItemId, out ItemDefinition item);\n                    _setMessage(item.DisplayName + " added to inventory.", 3f);\n                    break;\n\n                case RoomObjectType.Generator:
                     if (!_state.PowerRestored)
                     {
                         _state.PowerRestored = true;
