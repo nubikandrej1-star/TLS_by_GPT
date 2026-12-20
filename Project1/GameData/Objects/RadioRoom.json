@@ -98,5 +98,20 @@
     "targetX": 450,
     "targetY": 180,
     "interactionText": "Press E to open the door"
+  },
+  {
+    "type": "Item",
+    "x": 455,
+    "y": 205,
+    "width": 18,
+    "height": 18,
+    "colorR": 184,
+    "colorG": 157,
+    "colorB": 103,
+    "blocksMovement": false,
+    "blocksLight": false,
+    "itemId": "Tape",
+    "objectId": "tape_radio",
+    "interactionText": "Press E to collect"
   }
 ]
