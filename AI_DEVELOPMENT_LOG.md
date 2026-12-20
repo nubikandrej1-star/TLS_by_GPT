@@ -911,7 +911,8 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 
 ### Verification
 - Added save tests for TLS_SAVE_3 round-trip, TLS_SAVE_2 migration defaults, inventory/equipment/fuel preservation, and invalid field rejection.
-- The changes have been prepared for commit. CI for this new revision must complete before build/test success can be claimed.
+- Committed as `7a79d307b80a931916153ecfefca7dc9e7d66f9b` on `feature/cinematic-intro-menu-audio`.
+- .NET CI run 50633077042 and lighting tests run 50633077086 were queued/in progress at the time of this log update; no pass is claimed for this revision yet.
 - Native MonoGame runtime and visual UI checks remain unavailable in this environment.
 
 ### Known limitations

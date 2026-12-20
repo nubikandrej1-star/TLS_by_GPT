@@ -206,7 +206,7 @@ namespace The_Last_Signal
 
                 float health = PlayerSurvivalState.MaximumHealth;
                 float hunger = PlayerSurvivalState.MaximumHunger;
-                float fuel = power ? GeneratorPowerSystem.DefaultFuelSeconds : GeneratorPowerSystem.DefaultFuelSeconds;
+                float fuel = GeneratorPowerSystem.DefaultFuelSeconds;
                 PlayerInventory inventory = new PlayerInventory();
 
                 if (v3)
@@ -289,7 +289,8 @@ namespace The_Last_Signal
             if (!float.IsFinite(data.Health) || data.Health < 0f || data.Health > PlayerSurvivalState.MaximumHealth ||
                 !float.IsFinite(data.Hunger) || data.Hunger < 0f || data.Hunger > PlayerSurvivalState.MaximumHunger ||
                 !float.IsFinite(data.GeneratorFuelSeconds) || data.GeneratorFuelSeconds < 0f ||
-                data.GeneratorFuelSeconds > GeneratorPowerSystem.DefaultFuelSeconds)
+                data.GeneratorFuelSeconds > GeneratorPowerSystem.DefaultFuelSeconds ||
+                (data.PowerRestored && data.GeneratorFuelSeconds <= 0f))
                 return false;
             if ((data.TerminalRead && !data.PowerRestored) ||
                 (data.SignalHeard && !data.TerminalRead) ||
