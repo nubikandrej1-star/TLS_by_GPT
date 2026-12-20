@@ -2,8 +2,8 @@
 
 ## Current status
 - Repository: `nubikandrej1-star/TLS_by_GPT`
-- Development branch: `feature/lighting-geometry-foundation`
-- Stage: GPU lighting-composition integration; CI validation is in progress.
+- Development branch: `TLS/gpt`
+- Stage: display-resolution/render-target synchronization and branch CI coverage.
 - The game project is a MonoGame application targeting .NET 9.0.
 
 ## Completed
@@ -990,3 +990,38 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 3. Localize HUD, inventory, pause and interaction messages using saved language settings.
 4. Inspect player atlas layout and animation pipeline before changing sprite animation.
 5. Validate the complete experience in a desktop MonoGame runtime when available.
+
+
+## Stage: render-target resolution synchronization and CI coverage (2026-12-20)
+
+### Analysis
+- Confirmed the active development branch is `TLS/gpt`; no project files were changed on other branches.
+- Inspected `GameTLS.LoadContent()`, the runtime fullscreen-settings path, `GameTLS.Draw()`, `LightingRenderer`, `GameHud`, `PauseMenu`, the .NET workflow, and the lighting workflow.
+- Found that `LightingRenderer` allocated three full-backbuffer render targets before saved fullscreen settings were applied. Applying fullscreen settings can change the active viewport after those targets have been created, leaving world, light-mask, and darkness textures at stale dimensions. Since the renderer composites those textures at the backbuffer origin, the mismatch can clip or leave a large portion of the screen incorrectly composed.
+- Found that neither GitHub Actions workflow included `TLS/gpt` in its branch filters, so pushes to the active development branch did not trigger the relevant build/test pipelines.
+
+### Implemented
+- Moved initial `LightingRenderer` creation until after saved display settings are applied.
+- Added `RecreateLightingRenderer()`, which creates replacement targets from the current GraphicsDevice viewport before disposing the previous renderer.
+- Recreated lighting targets whenever the player changes fullscreen mode from the main-menu settings.
+- Added `TLS/gpt` to push and pull-request branch filters for both .NET/gameplay and lighting test workflows.
+- Preserved the existing world rendering, light geometry, HUD layering, save data, and gameplay systems.
+
+### Verification
+- Source-level review confirms both renderer creation paths now use the active viewport after `ApplyChanges()`.
+- Source-level review confirms both workflows include `TLS/gpt`.
+- Automated CI and runtime GPU inspection are pending after this commit. Do not claim the display fix visually verified until the game is launched and inspected on a supported desktop runtime.
+- This environment does not provide a local MonoGame desktop session; use GitHub Actions for build/test verification.
+
+### Outstanding issues
+- Inspect the actual game window after fullscreen and windowed mode changes; verify the world, light mask, darkness layer, HUD, and pause menu all cover the intended regions.
+- Review the HUD's survival indicators, which intentionally sit just below the top bar and overlap the top edge of the world viewport; adjust only if runtime inspection confirms they obscure important play space.
+- Profile the lighting visibility builder before changing its allocation strategy; avoid speculative caching that could return stale blocker geometry.
+
+### Next execution instructions
+1. Read this stage and verify the branch head is still `TLS/gpt`.
+2. Check the two GitHub Actions workflows triggered by this commit; require the Release solution build, gameplay/save tests, and lighting geometry/integration tests to pass.
+3. Launch the game in windowed mode and fullscreen mode. Toggle fullscreen from the main menu at least twice and verify that no stale-sized render target clips the scene.
+4. Verify that the player flashlight, occlusion blockers, atmosphere pass, inventory overlay, radio panel, game-over screen, and pause menu render in the correct order.
+5. If visual inspection finds another overlay defect, trace its exact draw call and viewport bounds before changing it.
+6. Profile CPU allocations and frame time in `LightingRenderer.Render()` and `LightProfileMaskBuilder.BuildCone()` before implementing further optimization.
