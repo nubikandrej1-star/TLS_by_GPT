@@ -114,7 +114,7 @@ namespace TheLastSignal.Tests
         public void TargetAccuracy_ReachesLockReadyAtEitherValidFrequencyStep()
         {
             RadioSystem radio = CreateUnlockedRadio();
-            for (int i = 0; i < 172; i++)
+            for (int i = 0; i < 72; i++)
                 Assert.True(radio.TryTune(1));
 
             Assert.Equal("97.2", radio.CurrentFrequencyText);
@@ -219,7 +219,7 @@ namespace TheLastSignal.Tests
             for (int i = 0; i < 33; i++)
                 Assert.True(radio.TryTune(1));
 
-            Assert.Equal(850, radio.CurrentFrequencyTenths);
+            Assert.Equal(950, radio.CurrentFrequencyTenths);
             Assert.Null(radio.CurrentBroadcast);
             Assert.Equal("STATIC", radio.CurrentBroadcastName);
             Assert.Equal(0, radio.SignalStrengthPercent);

@@ -1509,3 +1509,31 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 5. Toggle back to windowed mode and verify the original dimensions and lighting target alignment are restored.
 6. If the desktop backend reports a different viewport after `ApplyChanges()`, inspect the actual viewport dimensions and adjust only the display-settings method.
 7. Keep all work on `TLS/gpt`.
+
+
+## Stage: audio balance, radio starting point, and bunker room expansion (2026-12-20)
+
+### Implemented
+- Increased the title-theme output scaling in `MainMenuMusic.SetVolume` and raised the radio music profile level from 0.07 to 0.28.
+- Changed the radio receiver's initial frequency from 80.0 MHz to 90.0 MHz. Updated radio unit tests to reflect the new starting point and the shortened path to the 97.3 MHz signal.
+- Added three data-driven bunker rooms: Storage, Computer, and Growroom. Their room metadata explicitly marks them NOT IMPLEMENTED; they contain only basic room boundaries and door placeholders, with no storage, computing, or food-growing mechanics.
+- Added corridor doors and reciprocal return doors for the new rooms.
+- Removed the existing generic decorative blocks from the station object data to reduce scattered, arbitrary clutter while preserving functional interactables and doors.
+
+### Verification
+- GitHub Actions .NET CI run 50645297674 was queued after the implementation commit. Its result must be checked before claiming build/test success.
+- Corrected two radio test expectations after reviewing the changed 90.0 MHz starting point. The full CI result is still pending.
+- No local MonoGame launch or visual/audio listening test was available. Increased volume values are code-level changes, not a subjective loudness validation.
+
+### Outstanding issues
+- User-facing gameplay strings are still primarily English. The menu has language selection, but the in-game HUD, pause interface, interaction prompts, and many messages are not yet fully localized. This remains unfinished and must not be described as complete.
+- Visual polish is limited to removing the generic decorative blocks and adding room placeholders; no comprehensive visual redesign has been performed.
+- The three new rooms intentionally have no gameplay mechanics and remain placeholders.
+
+### Next execution instructions
+1. Check CI run 50645297674 and fix any failures before proceeding.
+2. Inspect `GameSettings.cs`, `GameHud.cs`, `PauseMenu.cs`, `StationInteractionSystem.cs`, `RoomObject.cs`, and `MainMenuScreen.cs` to design one consistent Ukrainian/English localization path.
+3. Localize all player-facing HUD labels, pause tabs and controls, interaction prompts, room names, radio descriptions, and gameplay messages using the selected language setting; preserve English as the alternate language.
+4. Improve station room art with deliberate, room-specific environment dressing rather than randomly placed generic rectangles. Preserve collision and light-blocker metadata.
+5. Add tests for room-map references, door targets, localization selection, and radio starting frequency.
+6. Run the full .NET build and test suite; launch the game for visual and audio checks when a supported runtime is available.
