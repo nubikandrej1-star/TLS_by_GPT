@@ -629,3 +629,41 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Decide and implement inventory persistence in SaveData with backward-compatible defaults before considering the inventory stage complete.
 5. Integrate item use only when the corresponding health/flashlight power mechanics exist; do not add arbitrary consumption effects.
 6. Perform native MonoGame runtime checks: collect every placed item, fill all eight slots, verify the ninth pickup remains in the world, equip/unequip compatible items, reject incompatible items, and confirm room transitions and existing generator/terminal/radio progression remain intact.
+
+
+## Stage: inventory and equipment checkpoint persistence (2026-12-20)
+
+### Analysis
+- Re-read the project rules and concept. The concept requires a small eight-slot inventory and a cassette-based checkpoint system; inventory state must survive checkpoints without adding crafting or unsupported item effects.
+- Inspected the current GameTLS SaveGame() and LoadGame() flow, SaveData and SaveManager in Project1/Save/SaveManager.cs, InventoryComponent, and Project1.Tests/SaveManagerTests.cs.
+- Confirmed the checkpoint format was TLS_SAVE_1, exactly eight lines, and stored only room/player/progression state. The inventory was initialized separately on startup and was therefore lost on reload.
+- Preserved the existing atomic temporary-file replacement and full validation-before-apply behavior.
+
+### Implemented
+- Added TLS_SAVE_2, retaining the original seven gameplay fields and appending eight inventory slots plus flashlight and radio equipment IDs.
+- SaveData now owns an immutable copy of the eight-slot inventory snapshot and the two equipment identifiers.
+- SaveManager.TryLoad() accepts both formats. Legacy TLS_SAVE_1 files load with an empty inventory and empty equipment slots; new saves use TLS_SAVE_2.
+- Save validation rejects unknown inventory IDs and items placed in incompatible equipment slots.
+- Added InventoryComponent.TryRestoreSnapshot(). It validates the complete candidate before changing the live inventory, so malformed data cannot partially replace the player's current items.
+- Integrated the snapshot into F5/F9 in GameTLS. Loading restores inventory/equipment before applying the remaining checkpoint state.
+- Added save tests for new-format round-trip, legacy compatibility, unknown item rejection, and invalid equipment type. Added inventory tests for successful restoration and atomic rejection.
+
+### Verification
+- Previous inventory/pickup implementation CI passed: game build had 0 warnings and 0 errors; gameplay/save tests passed 44/44 and lighting/data tests passed 86/86.
+- The persistence changes are committed to feature/world-item-interactions; fresh CI for this stage has not yet appeared in the workflow query.
+- No local .NET SDK or interactive MonoGame runtime is available in this connected environment. Do not claim this stage is tested until fresh CI finishes.
+
+### Outstanding issues
+- Equipment ownership is persisted, but flashlight/radio activation is still not gated by equipment state.
+- Food, medical kits, and batteries remain collectible only; no health or battery-consumption subsystem exists to support meaningful use without inventing mechanics.
+- Inventory state is restored on checkpoint load, but room pickups are still reconstructed from static room JSON. A pickup collected before saving can reappear after loading. This is the next persistence defect to address.
+- Native MonoGame visual/input validation remains outstanding.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check CI for the latest feature/world-item-interactions head and fix every build/test failure.
+2. Inspect SaveManager.cs, InventoryComponent.cs, GameTLS.cs, and SaveManagerTests.cs; confirm the versioned format line indexes and legacy behavior.
+3. Add persistent world-pickup state to SaveData so objects collected before F5 do not respawn after F9. Use stable room/object identity rather than object-list indexes if room object ordering can change; preserve backward compatibility with TLS_SAVE_1 and TLS_SAVE_2.
+4. Add tests proving collected pickups remain removed after save/load, uncollected pickups remain available, malformed pickup-state data is rejected, and old saves load with all pickups present.
+5. Keep checkpoint writes atomic and validate the complete snapshot before applying any player, progression, inventory, or world state.
+6. Run both test projects and the Release build in CI. Do not merge until all checks pass.
+7. Keep item-use effects deferred until corresponding health/flashlight-power systems exist; do not add crafting or loot rarity.
