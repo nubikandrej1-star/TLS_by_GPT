@@ -632,3 +632,38 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - Fix commits: `4a1dac516097b1d8df94bb4f893d83e3127314ed` and `7c65f6380f8ba4236348ec6b032a3b672b7d8577`.
 - The failed CI attempts are not treated as successful verification. GitHub Actions should rerun against the updated PR head; check both .NET CI and lighting workflow before considering this stage build-verified.
 - Native runtime inspection remains outstanding.
+
+
+## Stage: flashlight battery, critical-charge flicker, and checkpoint persistence (2026-12-20)
+
+### Pre-development analysis
+- Re-read the TLS concept flashlight section: flashlight is a cone light; battery controls brightness, distance, and flicker; random shutdowns begin at 5%.
+- Inspected current `GameTLS.cs`, `Player.cs`, `LightingRenderer.cs`, `GameHud.cs`, `SaveManager.cs`, `SaveManagerTests.cs`, and the .NET test project configuration.
+- Confirmed player facing already drives the flashlight cone direction, and the renderer already accepts configurable light radius and cone angle. No separate flashlight/battery gameplay system existed.
+- Kept the existing JSON station architecture, renderer, player movement, and progression systems intact.
+
+### Implemented
+- Added `Project1/Systems/FlashlightSystem.cs`: independent charge state, T-key toggle API, charge drain while enabled, automatic shutdown at empty charge, charge-scaled light radius, and deterministic irregular flicker below or at 5%.
+- Integrated the system into `GameTLS.cs`: T toggles the flashlight; battery drains only during active gameplay; rendering radius follows charge/flicker; existing facing direction continues to drive the cone.
+- Added flashlight status to `GameHud.cs`: percentage, charge bar, and ON/OFF state. Adjusted top-row positions to make room for the indicator.
+- Upgraded checkpoint format from `TLS_SAVE_1` to `TLS_SAVE_2`, storing flashlight battery and on/off state. The loader remains backward-compatible with eight-line TLS_SAVE_1 saves, which load with a full, switched-off flashlight.
+- Added `FlashlightSystemTests.cs` and extended save tests for charge round-trip, legacy compatibility, invalid charge rejection, drain, toggling, empty battery, critical flicker, and radius scaling.
+
+### Verification
+- The preceding cinematic/menu stage is now verified by both GitHub Actions workflows on commit `536df3726e46a9c03de5fc3512f28e5b44cbe16a`: .NET CI passed and Lighting geometry/rendering tests passed.
+- This flashlight stage has been pushed through sequential GitHub file commits. Its CI runs must be checked after the final source/log commit; no results are claimed yet.
+- Native MonoGame visual/runtime testing remains unavailable in the connected GitHub environment. The HUD layout, flicker appearance, and actual flashlight feel still need desktop runtime inspection.
+
+### Outstanding issues
+- Verify new CI build and all test suites after the final commit.
+- Inspect the HUD at 960x540 and confirm the battery indicator does not overlap room/power/menu labels.
+- Confirm the flashlight-off state produces no visible gameplay illumination and critical charge produces irregular but readable flicker.
+- Battery recharge items or stations are not implemented yet; do not invent a recharge interaction until the inventory/world design supports one.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check both GitHub Actions workflows for the latest feature branch head and inspect any failing job logs.
+2. If CI passes, inspect the complete diff against master and preserve the PR as unmerged until native runtime checks are possible.
+3. On desktop, verify T toggling, drain only while enabled, automatic shutoff at zero, critical flicker at 5%, radius reduction, HUD placement, and pause behavior.
+4. Verify F5/F9 round-trip for flashlight battery and on/off state; confirm TLS_SAVE_1 compatibility.
+5. Do not add recharge mechanics without first inspecting the inventory/item system and identifying a concept-consistent recharge source.
+6. Next gameplay task: inspect the existing station/world item data model and implement the smallest concept-consistent battery pickup/recharge interaction only if a suitable item architecture exists; add tests and preserve old saves.
