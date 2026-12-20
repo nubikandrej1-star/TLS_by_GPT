@@ -29,6 +29,7 @@ namespace The_Last_Signal
         private StationInteractionSystem _interactionSystem = default!;
         private readonly RadioSystem _radio = new RadioSystem();
         private readonly FlashlightSystem _flashlight = new FlashlightSystem();
+        private readonly GeneratorPowerSystem _generator = new GeneratorPowerSystem();
         private RadioAudioSystem? _radioAudio;
         private KeyboardState _previousKeyboard;
         private string _message = "You are alone. Find out why the station went silent.";
@@ -102,7 +103,8 @@ namespace The_Last_Signal
 
             _interactionSystem = new StationInteractionSystem(
                 _rooms, _radio, _radioAudio, _progression, SetMessage,
-                volume => MediaPlayer.Volume = volume * _settings.MasterVolume);
+                volume => MediaPlayer.Volume = volume * _settings.MasterVolume,
+                _generator);
 
             string saveDirectory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -288,12 +290,22 @@ namespace The_Last_Signal
             }
 
             _flashlight.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+            _generator.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+            if (_progression.PowerRestored && !_generator.IsPowered)
+            {
+                _progression.PowerRestored = false;
+                foreach (StationRoom stationRoom in _rooms)
+                    stationRoom.SetPower(false);
+                _radio.SetProgression(false, _progression.TerminalRead);
+                MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
+                SetMessage("The generator dies. Every powered light in the bunker goes dark.", 6f);
+            }
 
             if (Pressed(keyboard, Keys.F5)) SaveGame();
             if (Pressed(keyboard, Keys.F9)) LoadGame();
 
             StationRoom room = _rooms[_progression.CurrentRoomIndex];
-            room.SetPower(_progression.PowerRestored);
+            room.SetPower(_generator.IsPowered);
             _player.Update(gameTime, keyboard, room);
 
             if (Pressed(keyboard, Keys.E))
@@ -385,10 +397,11 @@ namespace The_Last_Signal
             _progression.SignalHeard = data.SignalHeard;
             _progression.GameCompleted = data.GameCompleted;
             _flashlight.Restore(data.FlashlightBattery, data.FlashlightOn);
+            _generator.Restore(GeneratorPowerSystem.DefaultFuelSeconds, data.PowerRestored);
             _interactionSystem.RefreshRadioState();
 
             foreach (StationRoom stationRoom in _rooms)
-                stationRoom.SetPower(_progression.PowerRestored);
+                stationRoom.SetPower(_generator.IsPowered);
 
             MediaPlayer.Volume = (_progression.SignalHeard ? 0.5f : _progression.PowerRestored ? 0.38f : 0.25f) * _settings.MasterVolume;
             SetMessage("Checkpoint loaded.");
@@ -427,6 +440,7 @@ namespace The_Last_Signal
                 },
                 new NumericsVector2(playerCenter.X, playerCenter.Y),
                 lightRadius: Math.Max(1f, _flashlight.LightRadius),
+                darknessOpacity: _generator.IsPowered ? 0.48f : LightingRenderer.DefaultDarknessOpacity,
                 blockers: room.GetLightBlockers(),
                 worldScale: worldScale,
                 coneDirectionRadians: MathF.Atan2(_player.FacingDirection.Y, _player.FacingDirection.X),
@@ -452,7 +466,9 @@ namespace The_Last_Signal
                     _visualTime,
                     _flashlight.Battery,
                     _flashlight.IsOn,
-                    _flashlight.IsIlluminating));
+                    _flashlight.IsIlluminating,
+                    _generator.IsPowered,
+                    _generator.FuelFraction));
 
             if (_menuOpen)
             {
