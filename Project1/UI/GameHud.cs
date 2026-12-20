@@ -97,7 +97,7 @@ namespace TLS.UI
                         batch.DrawString(_font, item.Quantity.ToString(), new Vector2(x + 25, top + 24), Color.White);
                 }
             }
-            batch.DrawString(_font, "1-6 SELECT   T LIGHT   H GEAR",
+            batch.DrawString(_font, "1-6 SELECT   T USE ITEM   H GEAR",
                 new Vector2((width - _font.MeasureString("1-6 SELECT   T LIGHT   H GEAR").X) / 2f, top - 16),
                 new Color(146, 164, 153));
             if (state.MessageTime > 0f && !string.IsNullOrWhiteSpace(state.Message))
