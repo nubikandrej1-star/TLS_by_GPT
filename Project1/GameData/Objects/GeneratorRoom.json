@@ -107,6 +107,7 @@
     "colorR": 106,
     "colorG": 157,
     "colorB": 151,
-    "itemId": "battery"
+    "itemId": "battery",
+    "objectId": "battery-pickup-01"
   }
 ]
