@@ -98,5 +98,16 @@
     "targetX": 450,
     "targetY": 180,
     "interactionText": "Press E to open the door"
+  },
+  {
+    "type": "Item",
+    "x": 430,
+    "y": 180,
+    "width": 20,
+    "height": 20,
+    "colorR": 174,
+    "colorG": 151,
+    "colorB": 103,
+    "itemId": "tape"
   }
 ]
