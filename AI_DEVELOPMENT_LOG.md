@@ -1658,3 +1658,5 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - Updated room object-count integration expectations.
 - Run the Release build and both test projects. Inspect room metadata, collision obstruction, and overlaps with doors/player spawn points.
 - Runtime visual inspection remains necessary; no screenshot or desktop launch is available through the repository interface.
+
+- CI found that the first dedicated-bedroom prop pass had left four earlier generic Decoration objects in the same room. Removed those duplicates so the bedroom now contains exactly one dedicated set of four furniture objects.

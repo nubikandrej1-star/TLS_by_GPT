@@ -75,54 +75,6 @@
     "interactionText": "Press E to open the door"
   },
   {
-    "type": "Decoration",
-    "x": 70,
-    "y": 65,
-    "width": 118,
-    "height": 68,
-    "colorR": 62,
-    "colorG": 71,
-    "colorB": 76,
-    "blocksMovement": true,
-    "blocksLight": false
-  },
-  {
-    "type": "Decoration",
-    "x": 198,
-    "y": 78,
-    "width": 34,
-    "height": 40,
-    "colorR": 83,
-    "colorG": 65,
-    "colorB": 48,
-    "blocksMovement": true,
-    "blocksLight": false
-  },
-  {
-    "type": "Decoration",
-    "x": 515,
-    "y": 65,
-    "width": 46,
-    "height": 92,
-    "colorR": 58,
-    "colorG": 68,
-    "colorB": 72,
-    "blocksMovement": true,
-    "blocksLight": false
-  },
-  {
-    "type": "Decoration",
-    "x": 395,
-    "y": 258,
-    "width": 112,
-    "height": 38,
-    "colorR": 73,
-    "colorG": 66,
-    "colorB": 54,
-    "blocksMovement": true,
-    "blocksLight": false
-  },
-  {
     "type": "Bed",
     "x": 70,
     "y": 65,
