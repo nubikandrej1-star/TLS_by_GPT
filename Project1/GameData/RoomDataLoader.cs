@@ -105,8 +105,10 @@ namespace TLS.GameData
 
         private static bool AreValidObjects(
             IReadOnlyList<RoomObjectDefinition> objects,
-            int roomCount) =>
-            objects.All(item =>
+            int roomCount)
+        {
+            var itemObjectIds = new HashSet<string>(StringComparer.Ordinal);
+            return objects.All(item =>
             {
                 if (item == null || string.IsNullOrWhiteSpace(item.Type) ||
                     !Enum.TryParse(item.Type, true, out RoomObjectType type) ||
@@ -118,12 +120,17 @@ namespace TLS.GameData
                     return false;
 
                 if (type == RoomObjectType.Item)
-                    return !string.IsNullOrWhiteSpace(item.ItemId) && ItemCatalog.TryGet(item.ItemId, out _);
+                    return !string.IsNullOrWhiteSpace(item.ItemId) &&
+                           ItemCatalog.TryGet(item.ItemId, out _) &&
+                           WorldPickupState.IsValidId("room/" + item.ObjectId) &&
+                           itemObjectIds.Add(item.ObjectId!);
 
-                return type != RoomObjectType.Door ||
-                       (item.TargetRoom >= 0 && item.TargetRoom < roomCount &&
-                        item.TargetX >= 0 && item.TargetX < StationRoom.RoomWidth &&
-                        item.TargetY >= 0 && item.TargetY < StationRoom.RoomHeight);
+                return string.IsNullOrWhiteSpace(item.ObjectId) &&
+                       (type != RoomObjectType.Door ||
+                        (item.TargetRoom >= 0 && item.TargetRoom < roomCount &&
+                         item.TargetX >= 0 && item.TargetX < StationRoom.RoomWidth &&
+                         item.TargetY >= 0 && item.TargetY < StationRoom.RoomHeight));
             });
+        }
     }
 }
