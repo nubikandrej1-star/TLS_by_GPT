@@ -68,6 +68,40 @@ public sealed class InventoryComponentTests
         Assert.Equal("flashlight", inventory.GetEquipped(EquipmentSlot.Flashlight));
     }
 
+
+    [Fact]
+    public void RestoreSnapshot_RestoresInventoryAndEquipmentAtomically()
+    {
+        var inventory = new InventoryComponent();
+        Assert.True(inventory.TryAdd("food"));
+
+        Assert.True(inventory.TryRestoreSnapshot(
+            new string?[] { "battery", null, "medkit", null, null, null, null, null },
+            "flashlight",
+            "radio"));
+
+        Assert.Equal("battery", inventory.GetItem(0));
+        Assert.Equal("medkit", inventory.GetItem(2));
+        Assert.Equal("flashlight", inventory.GetEquipped(EquipmentSlot.Flashlight));
+        Assert.Equal("radio", inventory.GetEquipped(EquipmentSlot.Radio));
+    }
+
+    [Fact]
+    public void RestoreSnapshot_RejectsInvalidDataWithoutChangingCurrentInventory()
+    {
+        var inventory = new InventoryComponent();
+        Assert.True(inventory.TryAdd("food"));
+
+        Assert.False(inventory.TryRestoreSnapshot(
+            new string?[] { "unknown_item", null, null, null, null, null, null, null },
+            "medkit",
+            "radio"));
+
+        Assert.Equal("food", inventory.GetItem(0));
+        Assert.Null(inventory.GetEquipped(EquipmentSlot.Flashlight));
+        Assert.Null(inventory.GetEquipped(EquipmentSlot.Radio));
+    }
+
     [Fact]
     public void RemoveAt_RejectsInvalidAndEmptySlots()
     {
