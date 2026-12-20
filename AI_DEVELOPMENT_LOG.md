@@ -704,8 +704,8 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 
 ### CI and corrections
 - Initial CI caught a compile error in the room pickup membership check; added the missing LINQ import. A later CI run caught a stale GameTLS method call after renaming the restore API; updated the call and added baseline restoration tests.
-- Earlier failing CI runs are expected to remain visible in Actions because they tested the pre-fix commits. Do not report this stage as verified until CI for the latest branch head completes.
-- CI on commit `1be7717b2a43e2d3dc0a294207abaff97efa3223` passed: Release build with 0 warnings and 0 errors; gameplay/save suite 51/51; lighting/data suite 101/101. The independent lighting workflow for this commit is still in progress at the time of this log update.
+- Earlier failing CI runs remain visible in Actions because they tested pre-fix commits. The later source/test commit listed below passed both CI workflows.
+- CI on commit `1be7717b2a43e2d3dc0a294207abaff97efa3223` passed: Release build with 0 warnings and 0 errors; gameplay/save suite 51/51; lighting/data suite 101/101. The independent lighting workflow for the same commit also passed its build and 101/101 tests.
 - No local .NET SDK or interactive MonoGame runtime is available in the connected environment. Desktop visual validation remains outstanding.
 
 ### Known limitations
