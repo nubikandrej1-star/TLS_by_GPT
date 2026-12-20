@@ -1,0 +1,10 @@
+{
+  "name": "Communication Station",
+  "rooms": [
+    "StationEntrance.json",
+    "MainCorridor.json",
+    "GeneratorRoom.json",
+    "ControlRoom.json",
+    "RadioRoom.json"
+  ]
+}
