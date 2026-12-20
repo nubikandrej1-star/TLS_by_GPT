@@ -131,7 +131,7 @@ public sealed class StationInteractionSystemTests
     {
         StationRoom room = CreateRoom("Entrance", new RoomObjectDefinition
         {
-            Type = "Item", ItemId = "battery", X = 20, Y = 20, Width = 20, Height = 20
+            Type = "Item", ItemId = "battery", ObjectId = "battery-pickup-01", X = 20, Y = 20, Width = 20, Height = 20
         });
         var inventory = new InventoryComponent();
         var messages = new List<string>();
