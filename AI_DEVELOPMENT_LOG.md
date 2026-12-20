@@ -679,3 +679,47 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - Decision: defer battery pickup implementation until that lifecycle is designed. Prefer a minimal item/pickup model over introducing a generic, oversized inventory framework. Do not add an infinitely reusable charger as a shortcut; it would undermine battery scarcity.
 - Next implementation proposal: add stable pickup IDs and a small persistent collected-ID set to SaveData (new save format with TLS_SAVE_1/TLS_SAVE_2 backward compatibility), then add a battery pickup type with a fixed recharge amount and tests. Preserve the current room JSON loader validation and ensure malformed/duplicate IDs fail safely.
 - Desktop runtime testing is still required for flashlight feel, HUD overlap, and pause behavior.
+
+
+## Stage: prologue pacing and player movement tuning (2026-12-20)
+
+### Pre-development analysis
+- Confirmed the active branch is `feature/cinematic-intro-menu-audio` in `nubikandrej1-star/TLS_by_GPT`.
+- Read the existing development log and inspected `GameTLS.cs`, `IntroCutscene.cs`, `MainMenuScreen.cs`, `MainMenuMusic.cs`, `Player.cs`, `FlashlightSystem.cs`, `LightingRenderer.cs`, `StationRoom.cs`, `StationInteractionSystem.cs`, `SaveManager.cs`, and the project file.
+- Confirmed the opening prologue lasted 42 seconds and the player movement constants were 120 units/s walking and 250 units/s running.
+- Confirmed the main menu currently supports Enter to start and Escape to exit, but has no keyboard selection/settings screen. Inventory, health, hunger, generator fuel, and persistent language settings are not implemented in this branch's current code.
+- Confirmed the generator currently stores only a boolean power-restored progression flag; no fuel resource or bunker-wide powered light lifecycle exists.
+- Confirmed the existing player uses an animated sprite wrapper, but movement animation and sprite atlas layout require a separate inspection before safe texture/animation changes.
+
+### Implemented
+- Reduced the intro duration from 42 to 26 seconds.
+- Retimed the five cinematic audio cues and scene boundaries to preserve the complete sequence within the shorter runtime.
+- Rewrote the narrative captions to add uncertainty around the evacuation record, stopped clocks, a carrier signal, and a future recording that appears to use the protagonist's handwriting.
+- Increased movement speed from 120 to 165 units/s while walking and from 250 to 330 units/s while running. Diagonal movement remains normalized and collision handling is unchanged.
+
+### Verification
+- Changes were committed directly to the requested feature branch:
+  - `1fea9f7cd3ebb0f021f0acdd200c10fe6201e9da` — shorten prologue and revise narrative.
+  - `1558f546c5efd75f1787e9d9a6c39c72ec6aad31` — increase walk/run speeds.
+- Previous CI runs on the pre-change branch head `5061f6587ff8768929b8595d821ed51b8e2b8eb3` passed both .NET CI and lighting tests. These results do not verify the new commits.
+- Native MonoGame runtime, visual, and audio checks have not been performed in this environment.
+
+### Outstanding issues
+- Re-run .NET CI and lighting tests against the new branch head.
+- Verify intro timing, caption readability, cue timing, and skip behavior in the desktop game.
+- Verify the new movement speeds in all rooms and ensure collision remains stable at the higher speeds.
+- Main menu keyboard navigation, settings, persistent localization, and extra settings remain outstanding.
+- Player texture/animation polish remains outstanding.
+- Generator fuel and bunker-wide powered lighting remain outstanding.
+- Five-slot inventory with a dedicated flashlight slot, equipment slots, health, and hunger remain outstanding.
+- The existing `Songs/Alone.mp3` gameplay music has not been modified; the main-menu score is a separate runtime-generated composition.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check GitHub Actions for the latest head of `feature/cinematic-intro-menu-audio`; do not treat older successful runs as validation for these commits.
+2. Inspect the full player sprite atlas and `AnimatedCollisionObject` implementation before changing texture regions or adding animation states.
+3. Implement a small keyboard-driven title menu state machine: Start, Settings, Exit; Up/Down selection; Enter confirm; Escape back. Preserve the existing cinematic-to-menu transition.
+4. Add a persistent settings file under LocalApplicationData/TheLastSignal for Ukrainian/English language and audio volume. Validate malformed/missing settings and default safely. Add tests for persistence and fallback behavior.
+5. Design inventory, equipment, health, hunger, and generator fuel as cohesive data/state systems before modifying HUD or save format. Preserve TLS_SAVE_1 and TLS_SAVE_2 backward compatibility.
+6. Implement generator fuel and powered-room illumination together: generator state, fuel drain, room lighting independent of flashlight, and deterministic shutdown at empty fuel. Keep flashlight as a separate emergency light source.
+7. Add focused automated tests for each state system and save migration, then run the complete CI suite.
+8. Perform desktop runtime verification for menu input, localization persistence, movement/collision, lighting, audio, and cutscene pacing before claiming visual/audio completion.
