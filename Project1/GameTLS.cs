@@ -44,6 +44,8 @@ namespace The_Last_Signal
         private bool _journalOpen;
         private InvestigationJournal _journal = new();
         private string _journalPath = string.Empty;
+        private InGameCalendar _calendar = new();
+        private string _calendarPath = string.Empty;
         private bool _gameOver;
         private int _selectedInventorySlot;
         private enum StartupState { Intro, MainMenu, Gameplay }
@@ -89,6 +91,9 @@ namespace The_Last_Signal
             _journalPath = Path.Combine(settingsDirectory, "journal.json");
             _journal = InvestigationJournal.Load(
                 _journalPath, warning => Serilog.Log.Warning("{JournalWarning}", warning));
+            _calendarPath = Path.Combine(settingsDirectory, "calendar.dat");
+            _calendar = InGameCalendar.Load(
+                _calendarPath, warning => Serilog.Log.Warning("{CalendarWarning}", warning));
             RecordJournalEntry(
                 "opening.station-silent",
                 "The station went silent",
@@ -371,6 +376,9 @@ namespace The_Last_Signal
 
             _flashlight.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
             _survival.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+            if (_calendar.Advance((float)gameTime.ElapsedGameTime.TotalSeconds) &&
+                !_calendar.TrySave(_calendarPath))
+                Serilog.Log.Warning("Could not save in-game calendar to {CalendarPath}.", _calendarPath);
             if (_survival.IsDead)
             {
                 _gameOver = true;
@@ -730,7 +738,8 @@ namespace The_Last_Signal
                     _equipmentOpen,
                     _selectedInventorySlot,
                     _journalOpen,
-                    _journal.Entries));
+                    _journal.Entries,
+                    _calendar.FormatHudLabel()));
 
             if (_gameOver)
             {

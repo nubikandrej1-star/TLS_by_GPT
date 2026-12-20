@@ -1618,3 +1618,26 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - The player still needs full four-direction sprite animation.
 - Day/date progression is not implemented yet. Next inspect save schema and gameplay timing, then add a persisted in-game calendar driven by game time rather than real-world clock.
 - Continue dressing radio, generator, and control rooms; review remaining pickups for intentional placement; redesign remaining room compositions.
+
+
+## Stage: persistent in-game calendar (2026-12-20)
+
+### Implemented
+- Added InGameCalendar with a fictional opening date of 04 October 1998 at 02:17.
+- One real second advances twelve in-game seconds, making a complete in-game day two hours of active gameplay.
+- The calendar advances only in the active gameplay update path, not while the intro, title menu, or pause menu is open.
+- Added versioned, atomic persistence in calendar.dat, independent from checkpoint files.
+- Added a compact date/day/time label to the gameplay HUD.
+- Added tests for the opening timestamp, minute progression, midnight rollover, persistence, corrupt-save recovery, and invalid elapsed time.
+
+### Verification
+- The previous visual/room stage CI results must be checked before treating that stage as green.
+- The calendar implementation requires fresh .NET CI. No desktop runtime verification is claimed.
+
+### Next development instructions
+- Inspect the latest CI for the visual/room stage and the calendar stage.
+- Confirm the new calendar tests and both test projects pass.
+- Give room props dedicated visual treatments rather than generic decoration rectangles.
+- Replace the single player sprite with directional artwork or directional frame variants, keeping flashlight direction synchronized.
+- Dress each station room with a small number of location-specific props and place any remaining pickups in believable containers or remove them if not required.
+- Continue with the metro/hospital/forest chapter-specific environment art only after the station vertical slice has a coherent visual identity.
