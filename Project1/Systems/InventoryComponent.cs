@@ -110,9 +110,16 @@ namespace TLS.Systems
             for (int i = 0; i < Capacity; i++)
             {
                 string? itemId = items[i];
-                if (itemId != null && !ItemCatalog.TryGet(itemId, out ItemDefinition definition))
+                if (itemId == null)
+                {
+                    candidate[i] = null;
+                    continue;
+                }
+
+                if (!ItemCatalog.TryGet(itemId, out ItemDefinition definition))
                     return false;
-                candidate[i] = itemId == null ? null : definition.Id;
+
+                candidate[i] = definition.Id;
             }
 
             Array.Copy(candidate, _items, Capacity);
