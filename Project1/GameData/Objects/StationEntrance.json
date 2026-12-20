@@ -95,5 +95,16 @@
     "targetX": 35,
     "targetY": 180,
     "interactionText": "Press E to open the door"
+  },
+  {
+    "type": "Item",
+    "x": 300,
+    "y": 170,
+    "width": 20,
+    "height": 20,
+    "colorR": 176,
+    "colorG": 151,
+    "colorB": 103,
+    "itemId": "flashlight"
   }
 ]
