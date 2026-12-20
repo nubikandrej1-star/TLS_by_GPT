@@ -12,6 +12,8 @@ namespace TLS.GameObjects
     public sealed class StationRoom
     {
         private readonly List<RoomObject> _objects = new();
+        private readonly List<RoomObject> _allObjects = new();
+        private readonly List<string> _worldItemIds = new();
         private readonly Texture2D _pixel;
         private readonly IReadOnlyList<PolygonBlocker> _lightBlockers;
 
@@ -34,7 +36,10 @@ namespace TLS.GameObjects
                     !Enum.IsDefined(typeof(RoomObjectType), type))
                     throw new InvalidDataException($"Room '{Name}' contains unknown object type '{item.Type}'.");
 
-                _objects.Add(new RoomObject(
+                string? worldItemId = type == RoomObjectType.Item
+                    ? Name.Replace(' ', '-') + "/" + item.ObjectId
+                    : null;
+                var roomObject = new RoomObject(
                     type,
                     new Rectangle(item.X, item.Y, item.Width, item.Height),
                     new Color(item.ColorR, item.ColorG, item.ColorB, item.ColorA),
@@ -43,7 +48,13 @@ namespace TLS.GameObjects
                     item.TargetRoom,
                     new Vector2(item.TargetX, item.TargetY),
                     item.InteractionText ?? string.Empty,
-                    item.BlocksLight));
+                    item.BlocksLight,
+                    item.ItemId,
+                    worldItemId);
+                _objects.Add(roomObject);
+                _allObjects.Add(roomObject);
+                if (worldItemId != null)
+                    _worldItemIds.Add(worldItemId);
             }
 
             // Room geometry is immutable after construction; build blocker polygons once
@@ -52,6 +63,23 @@ namespace TLS.GameObjects
         }
 
         public void SetPower(bool restored) => PowerRestored = restored;
+
+        public bool TryRemoveObject(RoomObject target) => _objects.Remove(target);
+
+        public IReadOnlyList<string> GetWorldItemIds() => _worldItemIds;
+
+        public void RestoreWorldItems(IReadOnlyCollection<string> collectedIds)
+        {
+            var collected = new HashSet<string>(collectedIds ?? Array.Empty<string>(), StringComparer.Ordinal);
+            _objects.Clear();
+            foreach (RoomObject obj in _allObjects)
+            {
+                if (obj.Type != RoomObjectType.Item ||
+                    obj.WorldItemId == null ||
+                    !collected.Contains(obj.WorldItemId))
+                    _objects.Add(obj);
+            }
+        }
 
         /// <summary>Returns polygons for world objects explicitly marked as light blockers.</summary>
         public IReadOnlyList<PolygonBlocker> GetLightBlockers() => _lightBlockers;
@@ -95,6 +123,7 @@ namespace TLS.GameObjects
                 if (obj.Type == RoomObjectType.Generator && !PowerRestored) return obj;
                 if (obj.Type == RoomObjectType.Terminal && PowerRestored) return obj;
                 if (obj.Type == RoomObjectType.Radio) return obj;
+                if (obj.Type == RoomObjectType.Item) return obj;
                 // Keep locked doors discoverable so the HUD can explain why they
                 // cannot be opened instead of silently reporting no interaction. 
                 if (obj.Type == RoomObjectType.Door) return obj;
@@ -115,6 +144,8 @@ namespace TLS.GameObjects
                     color = PowerRestored ? new Color(60, 130, 145) : new Color(40, 48, 52);
                 else if (obj.Type == RoomObjectType.Radio)
                     color = PowerRestored ? new Color(100, 115, 122) : new Color(55, 58, 62);
+                else if (obj.Type == RoomObjectType.Item)
+                    color = new Color(184, 157, 103);
 
                 DrawTexturedObject(spriteBatch, obj, color);
             }
@@ -179,6 +210,16 @@ namespace TLS.GameObjects
                     batch.Draw(_pixel, new Rectangle(b.Right - 17, b.Y + 9, 7, 7), new Color(174, 151, 104));
                     batch.Draw(_pixel, new Rectangle(b.Right - 17, b.Y + 23, 7, 7), new Color(92, 105, 112));
                     batch.Draw(_pixel, new Rectangle(b.X + 11, b.Bottom - 9, b.Width - 22, 2), new Color(90, 101, 105));
+                    break;
+
+                case RoomObjectType.Item:
+                    batch.Draw(_pixel,
+                        new Rectangle(b.X + b.Width / 4, b.Y + b.Height / 4,
+                            Math.Max(2, b.Width / 2), Math.Max(2, b.Height / 2)),
+                        new Color(35, 43, 44));
+                    batch.Draw(_pixel,
+                        new Rectangle(b.X + b.Width / 2 - 2, b.Y + 3, 4, Math.Max(2, b.Height - 6)),
+                        new Color(220, 194, 133));
                     break;
 
                 case RoomObjectType.Decoration:
