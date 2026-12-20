@@ -1850,3 +1850,37 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Consider a reusable editor/debug overlay for visualizing light radii and blocker polygons; keep it disabled in normal gameplay.
 5. Continue the remaining environment pass: floor/wall variation, prop silhouettes, menu/cutscene screenshots at 16:9 and 4:3, and journal pagination.
 6. Keep all work on TLS/gpt; never modify another branch.
+
+
+## Stage: lighting debug overlay (2026-12-20)
+
+### Pre-development analysis
+- Re-read TLS rules.txt and TLS concept.txt before starting this stage.
+- Confirmed the authorized branch is TLS/gpt at 69ee06fae7be7b2ccc3204e18cf983b62681c0eb; both .NET CI and lighting CI completed successfully on that exact commit.
+- Inspected GameTLS input and draw flow, StationRoom light-source and blocker accessors, LightingRenderer composition order, PolygonBlocker vertex representation, and the existing test project.
+- The powered grow-lamp implementation exposed active room lights and blocker polygons, but there was no in-game way to inspect their world-space radii or rendered placement. Desktop GPU inspection remains unavailable in this environment.
+- The debug visualization must be drawn after lighting composition so its guides remain visible, and before the HUD so the normal UI remains on top. It must not alter the lighting mask or normal gameplay when disabled.
+
+### Implemented
+- Added F10 toggle for a developer-only lighting debug overlay during active gameplay.
+- The overlay draws the flashlight radius when illuminating, each currently powered room-light radius and center, and outlines every room light-blocker polygon.
+- The overlay labels the active powered-source and blocker counts. It is rendered after LightingRenderer and before the HUD, and is hidden automatically outside active gameplay.
+- Added pure LightingDebugGeometry helpers for world-to-viewport transforms and closed circle polylines. The renderer/GPU code remains unchanged and no new GPU resources are allocated.
+- Added unit tests for transform ordering, circle closure/radius, and invalid inputs.
+
+### Verification
+- Source-level checks confirm the debug overlay is gated by a false-by-default toggle and is drawn outside the darkness composition.
+- New pure geometry tests are included in the .NET test project and require GitHub Actions execution after this commit.
+- Local .NET SDK and desktop MonoGame runtime are unavailable; no local build, GPU capture, or live visual validation is claimed.
+
+### Known limitations
+- F10 visualization currently displays only active powered room lights; configured but unpowered sources remain hidden, matching the runtime active-source API.
+- The overlay uses simple line outlines and does not show the actual visibility polygon or intensity gradient. It is a diagnostic aid, not a lighting editor.
+- Desktop verification is still required to confirm line thickness and label placement at windowed and fullscreen resolutions.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Confirm both .NET CI and lighting CI pass on this commit.
+2. Run the desktop game, enter the Growroom, compare F10 off/on with generator power disabled/enabled, and verify the circle, center marker, blocker outlines, and HUD layering.
+3. Inspect the menu/cutscene at 16:9 and 4:3 and the player/journal visuals in live gameplay when a desktop runtime is available.
+4. If debug overlay behavior is correct, continue environmental art and room-composition improvements without adding decorative lights that contradict room storytelling.
+5. Keep all changes on TLS/gpt; never modify another branch.

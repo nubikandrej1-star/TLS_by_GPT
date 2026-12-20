@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.Xna.Framework;
@@ -57,6 +58,7 @@ namespace The_Last_Signal
         private string _settingsPath = string.Empty;
         private MouseState _previousMouse;
         private float _visualTime;
+        private bool _lightingDebugVisible;
 
         public GameTLS()
         {
@@ -281,6 +283,9 @@ namespace The_Last_Signal
                 base.Update(gameTime);
                 return;
             }
+
+            if (Pressed(keyboard, Keys.F10))
+                _lightingDebugVisible = !_lightingDebugVisible;
 
             if (Pressed(keyboard, Keys.D1) || Pressed(keyboard, Keys.NumPad1)) _selectedInventorySlot = 0;
             else if (Pressed(keyboard, Keys.D2) || Pressed(keyboard, Keys.NumPad2)) _selectedInventorySlot = 1;
@@ -724,6 +729,9 @@ namespace The_Last_Signal
                 worldOffset: new Vector2(gameViewport.X, gameViewport.Y),
                 additionalLights: room.GetActiveLightSources());
 
+            if (_lightingDebugVisible && !_menuOpen && !_gameOver)
+                DrawLightingDebugOverlay(room, gameViewport, worldScale, playerCenter);
+
             _hud.Draw(
                 _spriteBatch,
                 GraphicsDevice.Viewport.Width,
@@ -803,6 +811,85 @@ namespace The_Last_Signal
             }
 
             base.Draw(gameTime);
+        }
+
+        private void DrawLightingDebugOverlay(
+            StationRoom room,
+            Rectangle gameViewport,
+            float worldScale,
+            Vector2 playerCenter)
+        {
+            Vector2 worldOffset = new(gameViewport.X, gameViewport.Y);
+            _spriteBatch.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
+
+            if (_flashlight.IsIlluminating)
+            {
+                IReadOnlyList<NumericsVector2> flashlightCircle = LightingDebugGeometry.CreateCircle(
+                    new NumericsVector2(playerCenter.X, playerCenter.Y),
+                    _flashlight.LightRadius);
+                DrawDebugPolyline(flashlightCircle, worldScale, worldOffset, new Color(255, 220, 120, 210));
+            }
+
+            IReadOnlyList<RoomLightSource> activeLights = room.GetActiveLightSources();
+            foreach (RoomLightSource light in activeLights)
+            {
+                IReadOnlyList<NumericsVector2> circle = LightingDebugGeometry.CreateCircle(light.Position, light.Radius);
+                DrawDebugPolyline(circle, worldScale, worldOffset, new Color(255, 190, 75, 230));
+                NumericsVector2 transformedCenter = LightingDebugGeometry.TransformToViewport(
+                    light.Position, worldScale, new NumericsVector2(worldOffset.X, worldOffset.Y));
+                Vector2 center = new(transformedCenter.X, transformedCenter.Y);
+                _spriteBatch.Draw(_pixel, new Rectangle((int)center.X - 3, (int)center.Y - 3, 7, 7), Color.OrangeRed);
+            }
+
+            foreach (PolygonBlocker blocker in room.GetLightBlockers())
+            {
+                IReadOnlyList<NumericsVector2> vertices = blocker.Vertices;
+                for (int i = 0; i < vertices.Count; i++)
+                {
+                    NumericsVector2 start = vertices[i];
+                    NumericsVector2 end = vertices[(i + 1) % vertices.Count];
+                    NumericsVector2 transformedStart = LightingDebugGeometry.TransformToViewport(
+                        start, worldScale, new NumericsVector2(worldOffset.X, worldOffset.Y));
+                    NumericsVector2 transformedEnd = LightingDebugGeometry.TransformToViewport(
+                        end, worldScale, new NumericsVector2(worldOffset.X, worldOffset.Y));
+                    DrawDebugLine(new Vector2(transformedStart.X, transformedStart.Y),
+                        new Vector2(transformedEnd.X, transformedEnd.Y), new Color(70, 220, 235, 220));
+                }
+            }
+
+            string status = $"LIGHT DEBUG  F10: hide  |  powered sources: {activeLights.Count}  |  blockers: {room.GetLightBlockers().Count}";
+            _spriteBatch.DrawString(_hudFont, status,
+                new Vector2(gameViewport.X + 8, gameViewport.Y + 8), Color.White);
+            _spriteBatch.End();
+        }
+
+        private void DrawDebugPolyline(
+            IReadOnlyList<NumericsVector2> points,
+            float worldScale,
+            Vector2 worldOffset,
+            Color color)
+        {
+            if (points.Count < 2)
+                return;
+
+            NumericsVector2 offset = new(worldOffset.X, worldOffset.Y);
+            for (int i = 0; i < points.Count - 1; i++)
+            {
+                NumericsVector2 start = LightingDebugGeometry.TransformToViewport(points[i], worldScale, offset);
+                NumericsVector2 end = LightingDebugGeometry.TransformToViewport(points[i + 1], worldScale, offset);
+                DrawDebugLine(new Vector2(start.X, start.Y), new Vector2(end.X, end.Y), color);
+            }
+        }
+
+        private void DrawDebugLine(Vector2 start, Vector2 end, Color color)
+        {
+            Vector2 difference = end - start;
+            float length = difference.Length();
+            if (length <= 0.001f)
+                return;
+
+            _spriteBatch.Draw(_pixel, start, null, color, MathF.Atan2(difference.Y, difference.X),
+                Vector2.Zero, new Vector2(length, 1.5f), SpriteEffects.None, 0f);
         }
 
         /// <summary>
