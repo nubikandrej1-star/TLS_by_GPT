@@ -604,11 +604,14 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - Initialized the flashlight and radio as starting equipment.
 - Placed flashlight, food, battery, medical kit, and cassette tape pickups in the station entrance, main corridor, generator room, control room, and radio room.
 - Added InventoryComponentTests for eight-slot overflow, invalid IDs, incompatible equipment, equipment swaps, full-inventory unequip behavior, and invalid removal indices.
-- Added a room-loader regression test for unknown world-item identifiers.
+- Added room-loader rejection coverage for unknown world-item identifiers.
+- Added station-interaction tests for successful pickup and full-inventory rejection, verifying that a failed pickup leaves the world object in the room.
+- Updated room integration expectations to account for the five new non-blocking pickups while preserving all original light-blocker counts.
 
 ### Verification status
-- Source-level integration has been inspected after the changes, including the corrected item pickup and JSON validation code.
-- Automated build/test results are pending a pull-request CI run. No local .NET runtime is available through the connected GitHub source environment.
+- The first pull-request CI run built the game with 0 warnings and 0 errors and passed all 44 gameplay/save tests.
+- The lighting/data suite initially exposed five expected object-count assertions that still reflected the pre-pickup room contents. Updated those assertions to include the new item objects; blocker counts remain unchanged.
+- A follow-up CI run is pending for the corrected test expectations. No local .NET runtime is available through the connected GitHub source environment.
 - Native MonoGame visual/input validation has not been performed.
 - Do not merge until CI confirms the game build and both test projects pass.
 
@@ -621,7 +624,7 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 ### NEXT DEVELOPMENT INSTRUCTIONS
 1. Obtain CI results for the current branch and fix every build/test failure before merge.
 2. Inspect the full PR diff for accidental changes, especially RoomDataLoader, StationRoom, StationInteractionSystem, GameTLS, and GameHud.
-3. Add interaction-system tests for successful pickup, full-inventory pickup rejection without removing the world object, and repeated interaction after pickup.
+3. Confirm the new pickup tests and corrected room-count expectations pass in CI.
 4. Decide and implement inventory persistence in SaveData with backward-compatible defaults before considering the inventory stage complete.
 5. Integrate item use only when the corresponding health/flashlight power mechanics exist; do not add arbitrary consumption effects.
 6. Perform native MonoGame runtime checks: collect every placed item, fill all eight slots, verify the ninth pickup remains in the world, equip/unequip compatible items, reject incompatible items, and confirm room transitions and existing generator/terminal/radio progression remain intact.
