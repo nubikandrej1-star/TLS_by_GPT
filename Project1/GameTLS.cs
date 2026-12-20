@@ -71,10 +71,6 @@ namespace The_Last_Signal
         protected override void LoadContent()
         {
             _spriteBatch = new SpriteBatch(GraphicsDevice);
-            _lightingRenderer = new LightingRenderer(
-                GraphicsDevice,
-                GraphicsDevice.PresentationParameters.BackBufferWidth,
-                GraphicsDevice.PresentationParameters.BackBufferHeight);
             _pixel = new Texture2D(GraphicsDevice, 1, 1);
             _pixel.SetData(new[] { Color.White });
             _hudFont = Content.Load<SpriteFont>("Fonts/Hud");
@@ -91,6 +87,8 @@ namespace The_Last_Signal
             _menuMusic.SetVolume(_settings.MasterVolume);
             _graphics.IsFullScreen = _settings.Fullscreen;
             _graphics.ApplyChanges();
+            // Render targets must be created after display settings are applied.
+            RecreateLightingRenderer();
             _hud = new GameHud(_pixel, _hudFont);
             _player = Player.CreatePlayer(Content.Load<Texture2D>("Textures/PlayerAtlas"));
             _theme = Content.Load<Song>("Songs/Alone");
@@ -168,6 +166,7 @@ namespace The_Last_Signal
                     {
                         _graphics.IsFullScreen = _settings.Fullscreen;
                         _graphics.ApplyChanges();
+                        RecreateLightingRenderer();
                     }
                 }
 
@@ -627,6 +626,14 @@ namespace The_Last_Signal
             }
 
             base.Draw(gameTime);
+        }
+
+        private void RecreateLightingRenderer()
+        {
+            Viewport viewport = GraphicsDevice.Viewport;
+            var replacement = new LightingRenderer(GraphicsDevice, viewport.Width, viewport.Height);
+            _lightingRenderer?.Dispose();
+            _lightingRenderer = replacement;
         }
 
         private Rectangle GetGameViewport()
