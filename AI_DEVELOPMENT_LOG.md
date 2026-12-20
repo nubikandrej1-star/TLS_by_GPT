@@ -1384,3 +1384,9 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. If desktop audio output is available, listen to multiple loop cycles and check the 48-second boundary for clicks, abrupt level changes, or obvious harmonic discontinuity.
 5. Verify pause/resume, settings volume changes, new-game flow, continue flow, and disposal still behave correctly.
 6. Do not restore the removed `Alone.mmpz` or its backup. Keep all work on `TLS/gpt`.
+
+
+### Composition refinement
+- Extended the new five-note signal motif across all three 16-second phrases of the 48-second arrangement, rather than leaving the latter half as pads only.
+- Latest soundtrack refinement commit: `4f33a3d3871fd9acfdc92916e7a4a177a4d2f3f1`.
+- Verify the newest CI runs for this head before marking the stage build-verified.
