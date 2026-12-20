@@ -85,10 +85,7 @@ namespace The_Last_Signal
             _settings = GameSettingsStore.Load(_settingsPath);
             _menuMusic = new MainMenuMusic();
             _menuMusic.SetVolume(0.34f * _settings.MasterVolume);
-            _graphics.IsFullScreen = _settings.Fullscreen;
-            _graphics.ApplyChanges();
-            // Render targets must be created after display settings are applied.
-            RecreateLightingRenderer();
+            ApplyDisplaySettings(_settings.Fullscreen);
             _hud = new GameHud(_pixel, _hudFont);
             _playerTexture = PlayerTextureFactory.Create(GraphicsDevice);
             _player = Player.CreatePlayer(_playerTexture);
@@ -159,11 +156,7 @@ namespace The_Last_Signal
                         Serilog.Log.Warning("Could not persist title-screen settings to {SettingsPath}.", _settingsPath);
                     _menuMusic.SetVolume(0.34f * _settings.MasterVolume);
                     if (_graphics.IsFullScreen != _settings.Fullscreen)
-                    {
-                        _graphics.IsFullScreen = _settings.Fullscreen;
-                        _graphics.ApplyChanges();
-                        RecreateLightingRenderer();
-                    }
+                        ApplyDisplaySettings(_settings.Fullscreen);
                 }
 
                 _previousKeyboard = keyboard;
@@ -707,6 +700,31 @@ namespace The_Last_Signal
             }
 
             base.Draw(gameTime);
+        }
+
+        /// <summary>
+        /// Applies a display mode using the monitor's native resolution in fullscreen.
+        /// Keeping the old 960x540 back buffer while switching to fullscreen can leave
+        /// a large unused/incorrectly scaled area on some desktop backends.
+        /// </summary>
+        private void ApplyDisplaySettings(bool fullscreen)
+        {
+            _graphics.IsFullScreen = fullscreen;
+            if (fullscreen)
+            {
+                DisplayMode displayMode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+                _graphics.PreferredBackBufferWidth = displayMode.Width;
+                _graphics.PreferredBackBufferHeight = displayMode.Height;
+            }
+            else
+            {
+                _graphics.PreferredBackBufferWidth = 960;
+                _graphics.PreferredBackBufferHeight = 540;
+            }
+
+            _graphics.ApplyChanges();
+            // Render targets must match the back buffer after every display transition.
+            RecreateLightingRenderer();
         }
 
         private void RecreateLightingRenderer()
