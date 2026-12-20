@@ -45,12 +45,14 @@ public sealed class InventoryComponentTests
         var inventory = new InventoryComponent();
         Assert.True(inventory.TryAdd("flashlight"));
         Assert.True(inventory.TryAdd("radio"));
+        Assert.True(inventory.TryAdd("flashlight"));
         Assert.True(inventory.TryEquip(0, EquipmentSlot.Flashlight));
-        Assert.True(inventory.TryEquip(0, EquipmentSlot.Radio));
+        Assert.True(inventory.TryEquip(1, EquipmentSlot.Radio));
+        Assert.True(inventory.TryEquip(2, EquipmentSlot.Flashlight));
 
         Assert.Equal("radio", inventory.GetEquipped(EquipmentSlot.Radio));
         Assert.Equal("flashlight", inventory.GetEquipped(EquipmentSlot.Flashlight));
-        Assert.Null(inventory.GetItem(0));
+        Assert.Equal("flashlight", inventory.GetItem(0));
     }
 
     [Fact]
