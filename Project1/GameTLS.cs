@@ -435,6 +435,9 @@ namespace The_Last_Signal
             _progression.IsRadioTuning = false;
             _survival = new PlayerSurvivalState();
             _inventory = new PlayerInventory();
+            _worldPickups.Clear();
+            foreach (StationRoom stationRoom in _rooms)
+                stationRoom.RestoreWorldItems(_worldPickups.CollectedIds);
             _flashlight.Restore(100f, false);
             _generator.Restore(GeneratorPowerSystem.DefaultFuelSeconds, false);
             _radio.SetProgression(false, false);
