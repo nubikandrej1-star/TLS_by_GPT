@@ -66,7 +66,7 @@ namespace TLS.Systems
         public bool TrySetCarried(int slot, ItemStack item)
         {
             if ((uint)slot >= CarriedSlotCount || !item.IsValid ||
-                item.Kind == InventoryItemKind.Flashlight || IsEquipmentItem(item.Kind))
+                item.Kind == InventoryItemKind.Flashlight)
                 return false;
 
             _carried[slot] = item;
@@ -152,7 +152,7 @@ namespace TLS.Systems
         public bool TryAdd(InventoryItemKind kind, int quantity = 1)
         {
             if (kind == InventoryItemKind.None || kind == InventoryItemKind.Flashlight ||
-                IsEquipmentItem(kind) || !Enum.IsDefined(kind) || quantity <= 0)
+                !Enum.IsDefined(kind) || quantity <= 0)
                 return false;
 
             for (int i = 0; i < _carried.Length; i++)
