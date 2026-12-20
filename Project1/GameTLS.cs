@@ -169,19 +169,23 @@ namespace The_Last_Signal
                         if (Pressed(keyboard, (Keys)((int)Keys.D1 + i))) _selectedInventorySlot = i;
                     if (Pressed(keyboard, Keys.F))
                     {
-                        if (_inventory.GetEquipped(EquipmentSlot.Flashlight) != null && _inventory.TryUnequip(EquipmentSlot.Flashlight))
-                            SetMessage("Flashlight moved to inventory.");
-                        else if (_inventory.TryEquip(_selectedInventorySlot, EquipmentSlot.Flashlight))
+                        if (_inventory.TryEquip(_selectedInventorySlot, EquipmentSlot.Flashlight))
                             SetMessage("Flashlight equipped.");
-                        else SetMessage("Selected item is not compatible with the flashlight slot.");
+                        else if (_inventory.GetEquipped(EquipmentSlot.Flashlight) != null &&
+                                 _inventory.TryUnequip(EquipmentSlot.Flashlight))
+                            SetMessage("Flashlight moved to inventory.");
+                        else
+                            SetMessage("Selected item is not compatible with the flashlight slot.");
                     }
                     if (Pressed(keyboard, Keys.R))
                     {
-                        if (_inventory.GetEquipped(EquipmentSlot.Radio) != null && _inventory.TryUnequip(EquipmentSlot.Radio))
-                            SetMessage("Radio moved to inventory.");
-                        else if (_inventory.TryEquip(_selectedInventorySlot, EquipmentSlot.Radio))
+                        if (_inventory.TryEquip(_selectedInventorySlot, EquipmentSlot.Radio))
                             SetMessage("Radio equipped.");
-                        else SetMessage("Selected item is not compatible with the radio slot.");
+                        else if (_inventory.GetEquipped(EquipmentSlot.Radio) != null &&
+                                 _inventory.TryUnequip(EquipmentSlot.Radio))
+                            SetMessage("Radio moved to inventory.");
+                        else
+                            SetMessage("Selected item is not compatible with the radio slot.");
                     }
                 }
                 _previousKeyboard = keyboard;
