@@ -1257,3 +1257,30 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Verify all inventory cases: dedicated flashlight restriction, carried equipment, compatible/incompatible equip, occupied-slot swap, unequip with full inventory, save/load restoration, stack overflow, and invalid enum values.
 5. Run `dotnet test Project1.Tests/TLS.Tests.csproj --configuration Release --no-restore` in CI and require a successful exit code.
 6. Preserve the rule that equipment may be carried before equipping, while the flashlight remains dedicated.
+
+
+## Stage: starvation timing correction (2026-12-20)
+
+### Analysis
+- Re-read the project rules and inspected the survival/inventory system and its tests on `TLS/gpt`.
+- Found a frame-duration edge case in `PlayerSurvivalState.Update()`: if hunger reached zero partway through a long update, the previous implementation applied starvation damage for the entire frame instead of only the time spent at zero hunger.
+- This made starvation damage depend on update-frame size and could cause excessive damage during a frame that merely crossed the depletion boundary.
+
+### Implemented
+- Calculate the exact time remaining until hunger depletion using the configured hunger drain rate.
+- Apply starvation damage only to the portion of elapsed time after depletion.
+- Preserve existing behavior when hunger is already zero, and preserve input validation and health clamping.
+- Added regression tests for a frame that crosses the depletion boundary and for the exact depletion boundary, where no starvation damage should yet occur.
+
+### Verification
+- Source and regression tests committed on `TLS/gpt`:
+  - `9a21ca0f128a83c24123ce0b82cde510e3bb2950` — survival timing correction.
+  - `81dd7184196ed0b20d81142ad0485591873f1348` — starvation boundary regression tests.
+- GitHub Actions must complete on the latest branch head before this change is considered build/test verified.
+- Native MonoGame runtime is not available through the connected GitHub environment; this state-system fix is covered by deterministic unit tests rather than visual runtime checks.
+
+### Next instructions
+1. Confirm both .NET CI and lighting workflows complete successfully for the latest `TLS/gpt` head.
+2. If either workflow fails, inspect the exact job output and fix the root cause.
+3. Continue reviewing save/load and inventory edge cases, preserving TLS_SAVE_1 through TLS_SAVE_4 compatibility.
+4. Keep all changes on `TLS/gpt`; do not modify other branches.
