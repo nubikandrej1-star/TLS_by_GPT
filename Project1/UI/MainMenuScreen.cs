@@ -69,7 +69,7 @@ namespace TLS.UI
             batch.DrawString(_font, "97.3 MHz  //  CARRIER DETECTED", new Vector2(72, 218), new Color(133, 168, 153));
             batch.Draw(_pixel, new Rectangle(72, 254, 340, 1), new Color(75, 111, 102, 130));
 
-            byte promptAlpha = (byte)(135 + 100 * pulse);
+            int promptAlpha = (int)(135 + 100 * pulse);
             batch.DrawString(_font, "ENTER  /  BEGIN", new Vector2(72, 286), new Color(225, 225, 209, promptAlpha));
             batch.DrawString(_font, "ESC  /  EXIT", new Vector2(72, 310), new Color(129, 148, 143, 200));
             batch.DrawString(_font, "ORIGINAL MENU SCORE  //  32 SEC LOOP", new Vector2(72, height - 38),
