@@ -775,3 +775,9 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 6. Implement generator fuel and room lighting as one stateful system; all rooms must receive powered illumination while fuel remains, independent of flashlight state, and illumination must shut down deterministically at zero fuel.
 7. Add focused tests for all state transitions and save migrations, then run the complete CI suite.
 8. Do not claim visual/audio polish or full localization complete until desktop runtime verification is possible.
+
+
+### Final review addendum
+- Applied a final audio-mix correction so starting gameplay restores the original 0.25 base music level multiplied by the saved master volume; progression-driven music changes are also multiplied by master volume.
+- Final implementation commit before this log update: `80b3782b5841ad53a36d68bfd211a3daa6fb28b5`.
+- GitHub Actions for the final source commit were queued at the time of review. No build or test pass is claimed for this exact commit yet.
