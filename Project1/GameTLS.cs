@@ -368,7 +368,7 @@ namespace The_Last_Signal
                 data.EquippedFlashlight,
                 data.EquippedRadio);
             foreach (StationRoom stationRoom in _rooms)
-                stationRoom.RemoveCollectedWorldItems(_worldPickups.CollectedIds);
+                stationRoom.RestoreWorldItems(_worldPickups.CollectedIds);
 
             _progression.CurrentRoomIndex = data.RoomIndex;
             _player.TeleportTo(data.PlayerPosition);
