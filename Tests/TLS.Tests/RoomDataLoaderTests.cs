@@ -201,10 +201,8 @@ public sealed class RoomDataLoaderTests : IDisposable
         File.WriteAllText(Path.Combine(Rooms, "RoomA.json"),
             """{"name":"Room A","objectsFile":"RoomA.json"}""");
         File.WriteAllText(Path.Combine(Objects, "RoomA.json"),
-            """[
-                {"type":"Item","x":10,"y":10,"width":20,"height":20,"itemId":"food","objectId":"ration-01"},
-                {"type":"Item","x":40,"y":10,"width":20,"height":20,"itemId":"food","objectId":"ration-01"}
-            ]""");
+            "[{\"type\":\"Item\",\"x\":10,\"y\":10,\"width\":20,\"height\":20,\"itemId\":\"food\",\"objectId\":\"ration-01\"}," +
+            "{\"type\":\"Item\",\"x\":40,\"y\":10,\"width\":20,\"height\":20,\"itemId\":\"food\",\"objectId\":\"ration-01\"}]");
         WriteMap("RoomA.json");
 
         var warnings = new System.Collections.Generic.List<string>();
