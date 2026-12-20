@@ -66,7 +66,18 @@ namespace TLS.Systems
 
             switch (target.Type)
             {
-                case RoomObjectType.Item:\n                    if (string.IsNullOrWhiteSpace(target.ItemId) || !_inventory.TryAdd(target.ItemId))\n                    {\n                        _setMessage("Inventory full or item data invalid. Nothing was taken.", 4f);\n                        break;\n                    }\n                    room.TryRemoveObject(target);\n                    ItemCatalog.TryGet(target.ItemId, out ItemDefinition item);\n                    _setMessage(item.DisplayName + " added to inventory.", 3f);\n                    break;\n\n                case RoomObjectType.Generator:
+                case RoomObjectType.Item:
+                    if (string.IsNullOrWhiteSpace(target.ItemId) || !_inventory.TryAdd(target.ItemId))
+                    {
+                        _setMessage("Inventory full or item data invalid. Nothing was taken.", 4f);
+                        break;
+                    }
+                    room.TryRemoveObject(target);
+                    ItemCatalog.TryGet(target.ItemId, out ItemDefinition item);
+                    _setMessage(item.DisplayName + " added to inventory.", 3f);
+                    break;
+
+                case RoomObjectType.Generator:
                     if (!_state.PowerRestored)
                     {
                         _state.PowerRestored = true;
