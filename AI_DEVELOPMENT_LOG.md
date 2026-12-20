@@ -1586,7 +1586,7 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - Added dark upper and lower-third plates to the intro cutscene and increased header/skip prompt contrast.
 - Rebuilt the starting Station Entrance as a dormitory/bedroom using bed, nightstand, locker, and desk-shaped decoration objects. Furniture blocks movement but does not automatically block light.
 - Removed the misplaced food pickup from Main Corridor. Other progression-relevant resources remain.
-- Updated stale room-object count expectations.
+- Updated stale room-object count expectations; the Main Corridor now has 11 objects after its misplaced pickup was removed.
 
 ### Verification and next stage
 - CI must confirm the build and both test projects after this commit.

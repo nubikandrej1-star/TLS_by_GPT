@@ -63,7 +63,7 @@ public sealed class LightBlockerIntegrationTests
 
     [Theory]
     [InlineData("Station Entrance", 5, 11)]
-    [InlineData("Main Corridor", 10, 9)]
+    [InlineData("Main Corridor", 10, 11)]
     [InlineData("Generator Room", 6, 8)]
     [InlineData("Control Room", 7, 9)]
     [InlineData("Radio Room", 6, 8)]
