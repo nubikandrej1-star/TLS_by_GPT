@@ -162,6 +162,22 @@ public sealed class RoomDataLoaderTests : IDisposable
     }
 
     [Fact]
+    public void LoadMap_ProvidesStablePickupIdentityIncludingNormalizedRoomName()
+    {
+        File.WriteAllText(Path.Combine(Rooms, "RoomA.json"),
+            """{"name":"Station Entrance","objectsFile":"RoomA.json"}""");
+        File.WriteAllText(Path.Combine(Objects, "RoomA.json"),
+            """[{"type":"Item","x":10,"y":10,"width":20,"height":20,"itemId":"food","objectId":"ration-01"}]""");
+        WriteMap("RoomA.json");
+
+        var rooms = RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!);
+
+        var room = Assert.Single(rooms);
+        Assert.Equal("Station-Entrance/ration-01", Assert.Single(room.GetWorldItemIds()));
+        Assert.Equal("Station-Entrance/ration-01", Assert.Single(room.Objects).WorldItemId);
+    }
+
+    [Fact]
     public void LoadMap_ItemRequiresStableUniqueObjectId()
     {
         File.WriteAllText(Path.Combine(Rooms, "RoomA.json"),
