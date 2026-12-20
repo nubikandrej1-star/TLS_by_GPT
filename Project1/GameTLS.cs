@@ -29,6 +29,7 @@ namespace The_Last_Signal
         private StationInteractionSystem _interactionSystem = default!;
         private readonly RadioSystem _radio = new RadioSystem();
         private readonly InventoryComponent _inventory = new();
+        private readonly WorldPickupState _worldPickups = new();
         private bool _inventoryOpen;
         private int _selectedInventorySlot;
         private RadioAudioSystem? _radioAudio;
@@ -89,7 +90,7 @@ namespace The_Last_Signal
 
             _interactionSystem = new StationInteractionSystem(
                 _rooms, _radio, _radioAudio, _progression, SetMessage,
-                volume => MediaPlayer.Volume = volume, _inventory);
+                volume => MediaPlayer.Volume = volume, _inventory, _worldPickups);
 
             string saveDirectory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -309,7 +310,8 @@ namespace The_Last_Signal
                 _progression.GameCompleted,
                 _inventory.Items,
                 _inventory.GetEquipped(EquipmentSlot.Flashlight),
-                _inventory.GetEquipped(EquipmentSlot.Radio));
+                _inventory.GetEquipped(EquipmentSlot.Radio),
+                _worldPickups.CollectedIds.ToArray());
 
             if (SaveManager.TrySave(
                 _savePath,
@@ -340,6 +342,18 @@ namespace The_Last_Signal
                 SetMessage(errorMessage);
                 return;
             }
+
+            string[] knownWorldItemIds = _rooms
+                .SelectMany(stationRoom => stationRoom.GetWorldItemIds())
+                .ToArray();
+            if (!_worldPickups.TryRestoreSnapshot(data!.CollectedWorldItemIds, knownWorldItemIds))
+            {
+                SetMessage("Save file contains invalid world pickup data.");
+                return;
+            }
+
+            foreach (StationRoom stationRoom in _rooms)
+                stationRoom.RemoveCollectedWorldItems(_worldPickups.CollectedIds);
 
             // Restore inventory atomically before applying the remaining validated snapshot.
             if (!_inventory.TryRestoreSnapshot(
