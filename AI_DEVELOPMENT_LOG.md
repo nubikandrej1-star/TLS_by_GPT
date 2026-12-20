@@ -623,3 +623,12 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 5. Listen to the 32-second score across at least two loop boundaries; check for clicks, clipping, or abrupt transitions. Confirm no music plays during the intro.
 6. Start gameplay and verify the existing theme/audio behavior, radio tuning, generator, terminal, doors, pause/resume, F5 save, and F9 load.
 7. Do not merge until CI passes and desktop visual/audio behavior has been inspected. Record any environment limitations honestly.
+
+
+### Follow-up: CI compile failure and correction (2026-12-20)
+- Inspected both failed GitHub Actions runs for PR #9 (head before fix: `7fd3afcab0cc063413e0582c3645847afb53ec77`).
+- Both workflows failed at the game build with the same two compiler errors: ambiguous MonoGame `Color(int,int,int,int)` vs `Color(byte,byte,byte,byte)` overload resolution in `MainMenuScreen.cs:73` and `IntroCutscene.cs:231`.
+- Corrected the alpha variables to explicit `int` values so the four-argument Color constructor resolves unambiguously. No visual behavior or alpha range was changed.
+- Fix commits: `4a1dac516097b1d8df94bb4f893d83e3127314ed` and `7c65f6380f8ba4236348ec6b032a3b672b7d8577`.
+- The failed CI attempts are not treated as successful verification. GitHub Actions should rerun against the updated PR head; check both .NET CI and lighting workflow before considering this stage build-verified.
+- Native runtime inspection remains outstanding.
