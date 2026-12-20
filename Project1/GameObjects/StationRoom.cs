@@ -12,6 +12,7 @@ namespace TLS.GameObjects
     public sealed class StationRoom
     {
         private readonly List<RoomObject> _objects = new();
+        private readonly List<string> _worldItemIds = new();
         private readonly Texture2D _pixel;
 
         public const int RoomWidth = 640;
@@ -47,6 +48,9 @@ namespace TLS.GameObjects
                     item.Type.Equals(nameof(RoomObjectType.Item), StringComparison.OrdinalIgnoreCase)
                         ? Name + "/" + item.ObjectId
                         : null));
+
+                if (item.Type.Equals(nameof(RoomObjectType.Item), StringComparison.OrdinalIgnoreCase))
+                    _worldItemIds.Add(Name + "/" + item.ObjectId);
             }
         }
 
@@ -75,14 +79,7 @@ namespace TLS.GameObjects
 
         public bool TryRemoveObject(RoomObject target) => _objects.Remove(target);
 
-        public IReadOnlyList<string> GetWorldItemIds()
-        {
-            var ids = new List<string>();
-            foreach (RoomObject obj in _objects)
-                if (obj.Type == RoomObjectType.Item && !string.IsNullOrWhiteSpace(obj.WorldItemId))
-                    ids.Add(obj.WorldItemId);
-            return ids;
-        }
+        public IReadOnlyList<string> GetWorldItemIds() => _worldItemIds;
 
         public void RemoveCollectedWorldItems(IReadOnlyCollection<string> collectedIds)
         {
