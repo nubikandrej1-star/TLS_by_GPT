@@ -551,3 +551,37 @@ Consolidate development around `master` without reintroducing superseded impleme
 - Lighting workflow run 50494169410 passed, including game build and lighting/data tests.
 - Added a regression test ensuring numeric values that are not defined RoomObjectType enum members are rejected.
 - Runtime inspection is still not available through the current remote CI environment and remains the only significant verification gap.
+
+
+
+## Stage: post-refactor branch consolidation audit (2026-12-20)
+
+### Objective
+Finish consolidating the radio/HUD/lighting work without reverting the JSON-driven station architecture.
+
+### Analysis
+- Confirmed master is at merge commit bdb5d45515a84a38bba4e21f9865f919bcda3fde, with the JSON-driven station refactor as its second parent.
+- Compared the radio/lighting branch head 1b1eab39f588ebdd41aa42b8e98225d5bafd814b against current master.
+- Confirmed the following files are byte-identical on master and the feature branch: Project1/Graphics/LightingRenderer.cs, Project1/Systems/RadioAudioSystem.cs, Project1/Systems/RadioSystem.cs, Project1.Tests/RadioSystemTests.cs, and Tests/TLS.Tests/Lighting/LightingCompositionTests.cs.
+- Inspected current master GameTLS.cs, StationRoom.cs, GameHud.cs, and StationInteractionSystem.cs. Master already contains the branch's useful radio controls and target accuracy display, actual-dial audio selection and sound cues, dedicated viewport/HUD bands, flashlight cone open-arc handling, procedural room detailing, contextual prompts, locked-door discoverability, and pause-safe message lifetime.
+- The feature branch is based on the older pre-JSON architecture and has a divergent history. A wholesale merge would replace the current data-driven room loading and extracted progression/interaction/HUD responsibilities with older implementations.
+
+### Consolidation decision
+- Closed PR #8 as superseded, not merged. Its useful functionality is already present on master; no unique source changes remain to cherry-pick.
+- Kept master as the canonical branch. No source files were changed in this audit.
+- PR #7 remains merged into master as commit bdb5d45515a84a38bba4e21f9865f919bcda3fde.
+- Remote branch refs still visible after the audit: master, refactor/json-room-data, and gpt/feature/radio-hud-lighting-polish. The available GitHub actions do not expose a safe branch-delete operation. Do not force-reset or rewrite either feature ref merely to make the branch list look tidy. Delete the two non-canonical refs only after confirming they are no longer needed, using an authorized branch-delete operation.
+
+### Verification
+- Source comparison and inspection completed for the files listed above.
+- No code changes were made, so no new build or test run was triggered by this audit.
+- The master commit remains bdb5d45515a84a38bba4e21f9865f919bcda3fde.
+- Native MonoGame visual/audio runtime verification remains outstanding as recorded in the previous stages.
+
+### Next development instructions
+1. Keep master as the only canonical development branch.
+2. Confirm current CI status for master commit bdb5d45515a84a38bba4e21f9865f919bcda3fde; do not claim a new test pass unless Actions reports it.
+3. Retain the JSON map/room/object data model and extracted GameHud, StationProgressionState, and StationInteractionSystem architecture.
+4. Do not merge the old radio/lighting branch wholesale; its useful work is already represented in master.
+5. Remove stale remote refs only through an authorized delete-ref operation after confirming they are safe to remove; never force-update them to master as a substitute for deletion.
+6. On a supported desktop runtime, verify all five room transitions, locked-door prompts, generator/terminal/radio progression, radio tuning and lock behavior, pause/resume audio, flashlight cone boundaries, and F5/F9 save/load.
