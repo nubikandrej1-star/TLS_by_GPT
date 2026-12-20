@@ -108,6 +108,7 @@
     "colorR": 174,
     "colorG": 151,
     "colorB": 103,
-    "itemId": "tape"
+    "itemId": "tape",
+    "objectId": "tape-pickup-01"
   }
 ]
