@@ -1422,3 +1422,43 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Inspect the title screen at 960x540 and a wide viewport; check panel bounds, localization, option visibility, and beacon layering.
 5. Fix any automated or runtime failure before considering this stage verified.
 6. Preserve all changes on TLS/gpt only.
+
+
+## Stage: inventory interaction key and expanded pause interface (2026-12-20)
+
+### Pre-development analysis
+- Confirmed work is restricted to branch `TLS/gpt`; inspected the current branch head and recent commits.
+- Reviewed `GameTLS.cs`, `PauseMenu.cs`, `GameHud.cs`, `PlayerSurvivalAndInventory.cs`, `FlashlightSystem.cs`, the main menu, and existing flashlight/inventory tests.
+- The old pause menu used a 500x310 panel with overlapping status/control rows and no content scrolling. It had no route back to the title screen.
+- The hotbar maps slot 1 to the dedicated flashlight and slots 2-6 to the five carried inventory slots. The previous T handler always toggled the flashlight, regardless of selection.
+- Existing consumable logic supports food and medical kits; batteries were inventory items but had no recharge operation.
+
+### Implemented
+- Replaced the compact pause panel with a larger responsive 800x470 panel (bounded by the viewport), five sections (Status, Controls, Inventory, Field Notes, Settings), a consistent row layout, and mouse-wheel scrolling.
+- Added pause-menu Save, Load, Main Menu, and Resume buttons. Save and Load route through the existing checkpoint system; Main Menu returns to the title screen and resumes title music.
+- Rebound T to the selected hotbar item:
+  - Slot 1 toggles the flashlight.
+  - Food and medical kits use the existing validated consumable system.
+  - Batteries recharge the flashlight by 35 percentage points, clamp at 100%, and consume one battery only when recharge is possible.
+  - Unsupported items report that they need a nearby world interaction with E.
+- Updated the hotbar hint and added automated tests for flashlight recharge and invalid recharge amounts.
+- Updated files: `Project1/UI/PauseMenu.cs`, `Project1/GameTLS.cs`, `Project1/UI/GameHud.cs`, `Project1/Systems/FlashlightSystem.cs`, and `Tests/TLS.Tests/Gameplay/FlashlightSystemTests.cs`.
+
+### Verification
+- Source-level integration and call-site inspection completed.
+- GitHub Actions was triggered by the commits. The latest .NET and lighting workflows were still running at the time of this log update; no passing build/test claim is made.
+- Interactive desktop rendering and mouse-wheel behavior have not been visually verified in a running game.
+
+### Known limitations
+- Key, fuse, tape, and equipment items do not yet have item-specific contextual T actions; they display a message directing the player to use E on nearby world objects.
+- Pause Settings currently reports display/audio values; changing those settings remains in the main-menu settings screen.
+- Runtime visual verification is still required for layout at non-default viewport sizes and wheel scrolling.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Confirm the active branch is still `TLS/gpt` and inspect the latest .NET and lighting Actions runs for the current branch head.
+2. Fix any build/test failures using the actual CI logs, then rerun affected workflows.
+3. Inspect `PauseMenu.cs` at 960x540 and a smaller supported viewport. Verify all five tabs, footer buttons, text bounds, and mouse-wheel scrolling.
+4. Verify Save and Load buttons use the existing checkpoint flow and that returning to Main Menu restores title music and hides the gameplay cursor state correctly.
+5. Verify T behavior for flashlight, food, medical kit, battery, empty slots, and unsupported items. Confirm a failed use never consumes an item.
+6. Consider adding contextual interactions for fuse/key/tape only after inspecting the existing station interaction API and preserving E's world-interaction behavior.
+7. Keep all changes on `TLS/gpt`; do not modify other branches.
