@@ -43,7 +43,10 @@ namespace TLS.GameObjects
                     new Vector2(item.TargetX, item.TargetY),
                     item.InteractionText ?? string.Empty,
                     item.BlocksLight,
-                    item.ItemId));
+                    item.ItemId,
+                    item.Type.Equals(nameof(RoomObjectType.Item), StringComparison.OrdinalIgnoreCase)
+                        ? Name + "/" + item.ObjectId
+                        : null));
             }
         }
 
@@ -71,6 +74,26 @@ namespace TLS.GameObjects
         }
 
         public bool TryRemoveObject(RoomObject target) => _objects.Remove(target);
+
+        public IReadOnlyList<string> GetWorldItemIds()
+        {
+            var ids = new List<string>();
+            foreach (RoomObject obj in _objects)
+                if (obj.Type == RoomObjectType.Item && !string.IsNullOrWhiteSpace(obj.WorldItemId))
+                    ids.Add(obj.WorldItemId);
+            return ids;
+        }
+
+        public void RemoveCollectedWorldItems(IReadOnlyCollection<string> collectedIds)
+        {
+            if (collectedIds == null || collectedIds.Count == 0)
+                return;
+
+            _objects.RemoveAll(obj =>
+                obj.Type == RoomObjectType.Item &&
+                obj.WorldItemId != null &&
+                collectedIds.Contains(obj.WorldItemId));
+        }
 
         public bool Intersects(Rectangle rectangle)
         {
