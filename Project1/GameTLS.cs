@@ -379,7 +379,10 @@ namespace The_Last_Signal
                     _progression.GameCompleted,
                     _message,
                     _messageTime,
-                    _visualTime));
+                    _visualTime,
+                    _inventory,
+                    _inventoryOpen,
+                    _selectedInventorySlot));
 
             if (_menuOpen)
             {
