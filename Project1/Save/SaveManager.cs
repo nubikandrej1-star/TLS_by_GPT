@@ -69,7 +69,7 @@ namespace The_Last_Signal
     }
 
     /// <summary>
-    /// Writes TLS_SAVE_3 checkpoints and loads TLS_SAVE_1/2 with safe defaults.
+    /// Writes TLS_SAVE_4 checkpoints and loads TLS_SAVE_1/2/3 with safe defaults.
     /// Validation completes before a snapshot is returned; writes replace atomically.
     /// </summary>
     public static class SaveManager
