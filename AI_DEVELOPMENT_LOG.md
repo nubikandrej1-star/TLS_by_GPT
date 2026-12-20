@@ -1660,3 +1660,40 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - Runtime visual inspection remains necessary; no screenshot or desktop launch is available through the repository interface.
 
 - CI found that the first dedicated-bedroom prop pass had left four earlier generic Decoration objects in the same room. Removed those duplicates so the bedroom now contains exactly one dedicated set of four furniture objects.
+
+## Stage: station utility-room composition and environmental inspection (2026-12-20)
+
+### Analysis
+- Confirmed the branch head was `74410357e0d9b893d2d8f4d194a7efd325e1932b` on `TLS/gpt`; the latest .NET and lighting workflows both passed on that head.
+- Inspected `RoomObject`, `StationRoom`, `StationInteractionSystem`, room definitions, map ordering, the three utility-room JSON files, and the existing interaction tests.
+- Storage Room and Computer Room shared the exact same placeholder object file; Growroom contained only boundary geometry and a door.
+- Found that floor seam details were drawn after room props, allowing floor decoration to overlay furniture.
+
+### Implemented
+- Replaced the placeholder Storage Room with storage shelving, a locked spares cabinet, coolant pipework, a workbench, and inspection notes.
+- Replaced the placeholder Computer Room with two server racks, an operator desk, network cabling, manuals, and an equipment cabinet.
+- Rebuilt Growroom with four planters, two grow lamps, irrigation pipework, and manual control cabinet.
+- Added dedicated pixel-art rendering for `Planter` and `GrowLamp` objects. Grow lamps respond visually to the station power state.
+- Renamed the three room display names to remove the temporary `NOT IMPLEMENTED` labels.
+- Made data-authored inspection text available on ordinary room props. Existing progression-critical interactions retain their dedicated behavior.
+- Added tests for successful inspection of a story prop and for props without inspection text remaining non-interactable.
+- Moved floor seam rendering behind the room objects so furniture and pickups are not overdrawn by floor details.
+
+### Verification
+- JSON object coordinates and dimensions are within the 640x360 room bounds; door target indices and spawn coordinates remain consistent with the existing map.
+- Automated build and test verification must be confirmed by CI after this commit.
+- Runtime visual inspection remains unavailable through the GitHub repository interface. No running-game visual validation is claimed.
+
+### Known limitations
+- Grow lamps communicate power state visually but do not yet add light sources to the lighting renderer.
+- Environmental inspection text is repeatable and displayed through the existing message channel; it is not yet recorded in the investigation journal.
+- The player still uses a single static sprite with a directional marker. Four-direction walk cycles remain outstanding.
+- Title menu and intro cutscene still require visual inspection at multiple resolutions.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Confirm both GitHub Actions workflows pass on the new `TLS/gpt` head.
+2. Inspect `Player.cs` and `PlayerTextureFactory.cs`; replace the static player frame with four cardinal directional frame variants and a short idle/walk cycle while preserving the existing 22x64 collision bounds and flashlight-facing vector.
+3. Add deterministic animation tests for frame selection, direction changes, idle-frame reset, and diagonal input resolving to the dominant cardinal direction.
+4. Inspect title menu and intro cutscene layout code. Add viewport-aware scaling/anchoring tests for 16:9 and 4:3 presentation without changing the 640x360 world coordinate system.
+5. Integrate selected environmental discoveries with `InvestigationJournal` using stable IDs so repeated inspections do not duplicate entries.
+6. Launch the game on a supported desktop environment and visually inspect the three utility rooms, player animation, title menu, and cutscene. Record screenshots/resolutions only when actually captured.

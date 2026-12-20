@@ -5,9 +5,9 @@
     "y": 0,
     "width": 640,
     "height": 360,
-    "colorR": 24,
-    "colorG": 29,
-    "colorB": 34
+    "colorR": 21,
+    "colorG": 27,
+    "colorB": 33
   },
   {
     "type": "Wall",
@@ -15,8 +15,8 @@
     "y": 0,
     "width": 640,
     "height": 12,
-    "colorR": 58,
-    "colorG": 65,
+    "colorR": 52,
+    "colorG": 63,
     "colorB": 70,
     "blocksMovement": true,
     "blocksLight": true
@@ -27,8 +27,8 @@
     "y": 348,
     "width": 640,
     "height": 12,
-    "colorR": 58,
-    "colorG": 65,
+    "colorR": 52,
+    "colorG": 63,
     "colorB": 70,
     "blocksMovement": true,
     "blocksLight": true
@@ -39,8 +39,8 @@
     "y": 0,
     "width": 12,
     "height": 360,
-    "colorR": 58,
-    "colorG": 65,
+    "colorR": 52,
+    "colorG": 63,
     "colorB": 70,
     "blocksMovement": true,
     "blocksLight": true
@@ -51,8 +51,8 @@
     "y": 0,
     "width": 12,
     "height": 360,
-    "colorR": 58,
-    "colorG": 65,
+    "colorR": 52,
+    "colorG": 63,
     "colorB": 70,
     "blocksMovement": true,
     "blocksLight": true
@@ -72,6 +72,87 @@
     "targetRoom": 1,
     "targetX": 590,
     "targetY": 180,
-    "interactionText": "Press E to open the door"
+    "interactionText": "The door opens onto the station corridor."
+  },
+  {
+    "type": "Pipe",
+    "x": 58,
+    "y": 38,
+    "width": 520,
+    "height": 16,
+    "colorR": 63,
+    "colorG": 79,
+    "colorB": 87,
+    "interactionText": "A cable bundle runs toward the ceiling. One cable has been cut cleanly, not torn."
+  },
+  {
+    "type": "ServerRack",
+    "x": 62,
+    "y": 68,
+    "width": 58,
+    "height": 190,
+    "colorR": 38,
+    "colorG": 48,
+    "colorB": 55,
+    "blocksMovement": true,
+    "interactionText": "Rack A: most drives are missing. The remaining status display repeats the same timestamp: 02:17."
+  },
+  {
+    "type": "ServerRack",
+    "x": 140,
+    "y": 68,
+    "width": 58,
+    "height": 190,
+    "colorR": 38,
+    "colorG": 48,
+    "colorB": 55,
+    "blocksMovement": true,
+    "interactionText": "Rack B is still warm. Its fan keeps spinning despite the missing network connection."
+  },
+  {
+    "type": "Desk",
+    "x": 320,
+    "y": 226,
+    "width": 178,
+    "height": 48,
+    "colorR": 69,
+    "colorG": 65,
+    "colorB": 57,
+    "blocksMovement": true,
+    "interactionText": "An operator left a handwritten password beside the keyboard. The final three characters have been scratched out."
+  },
+  {
+    "type": "Shelf",
+    "x": 420,
+    "y": 62,
+    "width": 150,
+    "height": 34,
+    "colorR": 81,
+    "colorG": 68,
+    "colorB": 51,
+    "blocksMovement": true,
+    "interactionText": "Manuals for the station network are arranged by date. The newest manual is dated three years in the future."
+  },
+  {
+    "type": "Cabinet",
+    "x": 520,
+    "y": 244,
+    "width": 62,
+    "height": 76,
+    "colorR": 52,
+    "colorG": 62,
+    "colorB": 66,
+    "blocksMovement": true,
+    "interactionText": "The cabinet contains spare monitor stands and a sealed envelope addressed to the night operator."
+  },
+  {
+    "type": "Decoration",
+    "x": 248,
+    "y": 286,
+    "width": 42,
+    "height": 16,
+    "colorR": 48,
+    "colorG": 63,
+    "colorB": 67
   }
 ]

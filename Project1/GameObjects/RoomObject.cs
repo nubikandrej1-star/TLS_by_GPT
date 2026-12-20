@@ -21,7 +21,9 @@ namespace TLS.GameObjects
         ServerRack,
         Shelf,
         Cabinet,
-        Pipe
+        Pipe,
+        Planter,
+        GrowLamp
     }
 
     public sealed class RoomObject

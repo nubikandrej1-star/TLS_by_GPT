@@ -184,6 +184,13 @@ namespace TLS.Systems
                     teleport(target.TargetPosition);
                     _setMessage(_rooms[_state.CurrentRoomIndex].Name, 2.5f);
                     break;
+
+                default:
+                    if (!string.IsNullOrWhiteSpace(target.InteractionText))
+                        _setMessage(target.InteractionText, 6f);
+                    else
+                        _setMessage("There is nothing useful to inspect here.", 3f);
+                    break;
             }
         }
 

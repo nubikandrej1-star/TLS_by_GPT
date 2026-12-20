@@ -125,6 +125,39 @@ public sealed class StationInteractionSystemTests
         Assert.Contains("receiver wakes", messages[^1].ToLowerInvariant());
     }
 
+    [Fact]
+    public void InspectableRoomProp_ShowsItsAuthoredEnvironmentalStoryText()
+    {
+        StationRoom room = CreateRoom("Storage", new RoomObjectDefinition
+        {
+            Type = "Shelf", X = 20, Y = 20, Width = 80, Height = 30,
+            BlocksMovement = true,
+            InteractionText = "Inventory card: the north shelf was cleared before the evacuation."
+        });
+        var messages = new List<string>();
+        var system = CreateSystem(new[] { room }, new RadioSystem(),
+            new StationProgressionState(), messages);
+
+        system.Interact(new Rectangle(25, 25, 10, 10), _ => { });
+
+        Assert.Single(messages);
+        Assert.Equal(
+            "Inventory card: the north shelf was cleared before the evacuation.",
+            messages[0]);
+    }
+
+    [Fact]
+    public void OrdinaryRoomPropWithoutInspectionText_IsNotInteractable()
+    {
+        StationRoom room = CreateRoom("Storage", new RoomObjectDefinition
+        {
+            Type = "Cabinet", X = 20, Y = 20, Width = 50, Height = 60,
+            BlocksMovement = true
+        });
+
+        Assert.Null(room.GetInteractable(new Rectangle(25, 25, 10, 10)));
+    }
+
     private static StationRoom CreateRoom(string name, params RoomObjectDefinition[] objects) =>
         new(new RoomDefinition { Name = name, Objects = new List<RoomObjectDefinition>(objects) }, null!);
 

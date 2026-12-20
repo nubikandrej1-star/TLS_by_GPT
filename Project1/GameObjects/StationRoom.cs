@@ -127,12 +127,22 @@ namespace TLS.GameObjects
                 // Keep locked doors discoverable so the HUD can explain why they
                 // cannot be opened instead of silently reporting no interaction. 
                 if (obj.Type == RoomObjectType.Door) return obj;
+                if (!string.IsNullOrWhiteSpace(obj.InteractionText)) return obj;
             }
             return null;
         }
 
         public void Draw(SpriteBatch spriteBatch)
         {
+            // Floor seams belong behind room props, never on top of furniture.
+            for (int x = 24; x < RoomWidth - 20; x += 32)
+            {
+                spriteBatch.Draw(_pixel, new Rectangle(x, 22, 18, 2), new Color(91, 104, 111, 125));
+                spriteBatch.Draw(_pixel, new Rectangle(x, RoomHeight - 25, 18, 2), new Color(9, 12, 17, 145));
+            }
+            for (int y = 58; y < RoomHeight - 20; y += 32)
+                spriteBatch.Draw(_pixel, new Rectangle(18, y, RoomWidth - 36, 1), new Color(70, 75, 82, 45));
+
             foreach (RoomObject obj in _objects)
             {
                 Color color = obj.Color;
@@ -149,16 +159,6 @@ namespace TLS.GameObjects
 
                 DrawTexturedObject(spriteBatch, obj, color);
             }
-
-            // Repeating floor seams and ceiling conduit break up the flat prototype
-            // surfaces while keeping the original restrained industrial palette.
-            for (int x = 24; x < RoomWidth - 20; x += 32)
-            {
-                spriteBatch.Draw(_pixel, new Rectangle(x, 22, 18, 2), new Color(91, 104, 111, 125));
-                spriteBatch.Draw(_pixel, new Rectangle(x, RoomHeight - 25, 18, 2), new Color(9, 12, 17, 145));
-            }
-            for (int y = 58; y < RoomHeight - 20; y += 32)
-                spriteBatch.Draw(_pixel, new Rectangle(18, y, RoomWidth - 36, 1), new Color(70, 75, 82, 45));
         }
 
         private void DrawTexturedObject(SpriteBatch batch, RoomObject obj, Color baseColor)
@@ -284,6 +284,26 @@ namespace TLS.GameObjects
                     for (int joint = b.X + 18; joint < b.Right; joint += 42)
                         batch.Draw(_pixel, new Rectangle(joint, b.Y + 1, 5, b.Height - 2), new Color(35, 46, 51));
                     batch.Draw(_pixel, new Rectangle(b.X, b.Y + b.Height / 3, b.Width, 2), new Color(139, 149, 145));
+                    break;
+                case RoomObjectType.Planter:
+                    batch.Draw(_pixel, new Rectangle(b.X + 2, b.Y + 5, b.Width - 4, b.Height - 7), new Color(37, 48, 39));
+                    batch.Draw(_pixel, new Rectangle(b.X + 5, b.Y + 7, b.Width - 10, Math.Max(4, b.Height / 3)), new Color(91, 66, 48));
+                    for (int plant = 0; plant < 5; plant++)
+                    {
+                        int px = b.X + 12 + plant * Math.Max(12, (b.Width - 24) / 5);
+                        batch.Draw(_pixel, new Rectangle(px, b.Y + 1 + plant % 2 * 3, 3, Math.Max(5, b.Height / 2)), new Color(69, 112, 76));
+                        batch.Draw(_pixel, new Rectangle(px - 3, b.Y + 7 + plant % 2 * 2, 4, 2), new Color(105, 139, 83));
+                    }
+                    batch.Draw(_pixel, new Rectangle(b.X + 4, b.Bottom - 3, b.Width - 8, 2), new Color(20, 29, 25));
+                    break;
+                case RoomObjectType.GrowLamp:
+                    batch.Draw(_pixel, new Rectangle(b.X, b.Y + b.Height / 2, b.Width, Math.Max(3, b.Height / 3)), new Color(22, 29, 30));
+                    batch.Draw(_pixel, new Rectangle(b.X + 5, b.Y + 2, b.Width - 10, 3), new Color(108, 119, 104));
+                    batch.Draw(_pixel, new Rectangle(b.X + 8, b.Bottom - 4, b.Width - 16, 2),
+                        PowerRestored ? new Color(170, 190, 126, 210) : new Color(91, 74, 59, 180));
+                    for (int lamp = b.X + 18; lamp < b.Right - 12; lamp += 32)
+                        batch.Draw(_pixel, new Rectangle(lamp, b.Bottom - 5, 5, 3),
+                            PowerRestored ? new Color(198, 214, 151) : new Color(105, 78, 59));
                     break;
                 case RoomObjectType.Decoration:
                     batch.Draw(_pixel, new Rectangle(b.X, b.Y, b.Width, 2), new Color(122, 127, 130, 70));

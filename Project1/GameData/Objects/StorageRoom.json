@@ -5,9 +5,9 @@
     "y": 0,
     "width": 640,
     "height": 360,
-    "colorR": 24,
+    "colorR": 25,
     "colorG": 29,
-    "colorB": 34
+    "colorB": 31
   },
   {
     "type": "Wall",
@@ -15,9 +15,9 @@
     "y": 0,
     "width": 640,
     "height": 12,
-    "colorR": 58,
+    "colorR": 57,
     "colorG": 65,
-    "colorB": 70,
+    "colorB": 67,
     "blocksMovement": true,
     "blocksLight": true
   },
@@ -27,9 +27,9 @@
     "y": 348,
     "width": 640,
     "height": 12,
-    "colorR": 58,
+    "colorR": 57,
     "colorG": 65,
-    "colorB": 70,
+    "colorB": 67,
     "blocksMovement": true,
     "blocksLight": true
   },
@@ -39,9 +39,9 @@
     "y": 0,
     "width": 12,
     "height": 360,
-    "colorR": 58,
+    "colorR": 57,
     "colorG": 65,
-    "colorB": 70,
+    "colorB": 67,
     "blocksMovement": true,
     "blocksLight": true
   },
@@ -51,9 +51,9 @@
     "y": 0,
     "width": 12,
     "height": 360,
-    "colorR": 58,
+    "colorR": 57,
     "colorG": 65,
-    "colorB": 70,
+    "colorB": 67,
     "blocksMovement": true,
     "blocksLight": true
   },
@@ -72,6 +72,87 @@
     "targetRoom": 1,
     "targetX": 590,
     "targetY": 180,
-    "interactionText": "Press E to open the door"
+    "interactionText": "The door opens onto the station corridor."
+  },
+  {
+    "type": "Pipe",
+    "x": 54,
+    "y": 38,
+    "width": 510,
+    "height": 18,
+    "colorR": 66,
+    "colorG": 80,
+    "colorB": 83,
+    "interactionText": "The overhead coolant line is cold. A valve has been shut by hand."
+  },
+  {
+    "type": "Shelf",
+    "x": 58,
+    "y": 66,
+    "width": 150,
+    "height": 38,
+    "colorR": 81,
+    "colorG": 68,
+    "colorB": 51,
+    "blocksMovement": true,
+    "interactionText": "A paper inventory card lists six crates. Only four remain. The last two were signed out at 02:11."
+  },
+  {
+    "type": "Cabinet",
+    "x": 485,
+    "y": 62,
+    "width": 92,
+    "height": 104,
+    "colorR": 53,
+    "colorG": 62,
+    "colorB": 65,
+    "blocksMovement": true,
+    "interactionText": "The cabinet is locked. A faded label reads: RADIO SPARES. The key hook beside it is empty."
+  },
+  {
+    "type": "Shelf",
+    "x": 430,
+    "y": 208,
+    "width": 150,
+    "height": 34,
+    "colorR": 81,
+    "colorG": 68,
+    "colorB": 51,
+    "blocksMovement": true,
+    "interactionText": "Dust outlines several missing battery packs. One has been dragged across the floor recently."
+  },
+  {
+    "type": "Workbench",
+    "x": 82,
+    "y": 268,
+    "width": 170,
+    "height": 48,
+    "colorR": 75,
+    "colorG": 81,
+    "colorB": 79,
+    "blocksMovement": true,
+    "interactionText": "A maintenance note is pinned under a wrench: 'Do not send anyone to the lower relay alone.'"
+  },
+  {
+    "type": "Cabinet",
+    "x": 300,
+    "y": 274,
+    "width": 70,
+    "height": 58,
+    "colorR": 48,
+    "colorG": 57,
+    "colorB": 61,
+    "blocksMovement": true,
+    "interactionText": "The drawer contains torn packing slips and a damp photograph with the faces rubbed away."
+  },
+  {
+    "type": "Decoration",
+    "x": 395,
+    "y": 285,
+    "width": 54,
+    "height": 24,
+    "colorR": 74,
+    "colorG": 61,
+    "colorB": 47
   }
 ]
