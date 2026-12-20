@@ -58,28 +58,6 @@
     "blocksLight": true
   },
   {
-    "type": "Decoration",
-    "x": 80,
-    "y": 75,
-    "width": 130,
-    "height": 22,
-    "colorR": 70,
-    "colorG": 72,
-    "colorB": 78,
-    "blocksMovement": false
-  },
-  {
-    "type": "Decoration",
-    "x": 80,
-    "y": 250,
-    "width": 150,
-    "height": 20,
-    "colorR": 65,
-    "colorG": 67,
-    "colorB": 72,
-    "blocksMovement": false
-  },
-  {
     "type": "Door",
     "x": 600,
     "y": 145,

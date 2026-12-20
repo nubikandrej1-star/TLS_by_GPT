@@ -5,6 +5,9 @@
     "MainCorridor.json",
     "GeneratorRoom.json",
     "ControlRoom.json",
-    "RadioRoom.json"
+    "RadioRoom.json",
+    "StorageRoom.json",
+    "ComputerRoom.json",
+    "Growroom.json"
   ]
 }

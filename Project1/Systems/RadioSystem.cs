@@ -77,7 +77,7 @@ namespace TLS.Systems
         private bool _terminalRead;
         private int? _targetFrequencyTenths;
 
-        public int CurrentFrequencyTenths { get; private set; } = MinFrequencyTenths;
+        public int CurrentFrequencyTenths { get; private set; } = 900;
         public int? TargetFrequencyTenths => _targetFrequencyTenths;
         public bool SignalConfirmed { get; private set; }
         public bool CanTune =>

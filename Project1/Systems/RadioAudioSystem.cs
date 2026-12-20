@@ -153,7 +153,7 @@ namespace TLS.Systems
             profile switch
             {
                 RadioAudioProfile.Static => 0.075f,
-                RadioAudioProfile.Music => 0.07f,
+                RadioAudioProfile.Music => 0.28f,
                 RadioAudioProfile.Voice => 0.085f,
                 RadioAudioProfile.UnknownSignal => 0.09f,
                 _ => 0f

@@ -1,0 +1,77 @@
+[
+  {
+    "type": "Floor",
+    "x": 0,
+    "y": 0,
+    "width": 640,
+    "height": 360,
+    "colorR": 24,
+    "colorG": 29,
+    "colorB": 34
+  },
+  {
+    "type": "Wall",
+    "x": 0,
+    "y": 0,
+    "width": 640,
+    "height": 12,
+    "colorR": 58,
+    "colorG": 65,
+    "colorB": 70,
+    "blocksMovement": true,
+    "blocksLight": true
+  },
+  {
+    "type": "Wall",
+    "x": 0,
+    "y": 348,
+    "width": 640,
+    "height": 12,
+    "colorR": 58,
+    "colorG": 65,
+    "colorB": 70,
+    "blocksMovement": true,
+    "blocksLight": true
+  },
+  {
+    "type": "Wall",
+    "x": 0,
+    "y": 0,
+    "width": 12,
+    "height": 360,
+    "colorR": 58,
+    "colorG": 65,
+    "colorB": 70,
+    "blocksMovement": true,
+    "blocksLight": true
+  },
+  {
+    "type": "Wall",
+    "x": 628,
+    "y": 0,
+    "width": 12,
+    "height": 360,
+    "colorR": 58,
+    "colorG": 65,
+    "colorB": 70,
+    "blocksMovement": true,
+    "blocksLight": true
+  },
+  {
+    "type": "Door",
+    "x": 285,
+    "y": 0,
+    "width": 70,
+    "height": 28,
+    "colorR": 78,
+    "colorG": 78,
+    "colorB": 84,
+    "blocksMovement": true,
+    "blocksLight": true,
+    "requiresPower": false,
+    "targetRoom": 1,
+    "targetX": 320,
+    "targetY": 310,
+    "interactionText": "Press E to open the door"
+  }
+]

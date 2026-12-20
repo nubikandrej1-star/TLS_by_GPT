@@ -72,17 +72,6 @@
     "interactionText": "Press E to read the terminal"
   },
   {
-    "type": "Decoration",
-    "x": 100,
-    "y": 210,
-    "width": 160,
-    "height": 30,
-    "colorR": 55,
-    "colorG": 58,
-    "colorB": 63,
-    "blocksMovement": true
-  },
-  {
     "type": "Door",
     "x": 470,
     "y": 145,

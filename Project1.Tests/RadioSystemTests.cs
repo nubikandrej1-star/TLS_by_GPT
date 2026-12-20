@@ -23,7 +23,7 @@ namespace TheLastSignal.Tests
             RadioSystem radio = CreateUnlockedRadio();
 
             Assert.Equal(973, radio.TargetFrequencyTenths);
-            Assert.Equal("80.0", radio.CurrentFrequencyText);
+            Assert.Equal("90.0", radio.CurrentFrequencyText);
         }
 
         [Theory]
@@ -57,7 +57,7 @@ namespace TheLastSignal.Tests
 
             Assert.True(radio.TrySetTargetFromClue(TerminalClue));
             Assert.True(radio.TryTune(1));
-            Assert.Equal(801, radio.CurrentFrequencyTenths);
+            Assert.Equal(901, radio.CurrentFrequencyTenths);
         }
 
         [Fact]
@@ -65,6 +65,7 @@ namespace TheLastSignal.Tests
         {
             RadioSystem radio = CreateUnlockedRadio();
 
+            for (int i = 0; i < 100; i++) Assert.True(radio.TryTune(-1));
             Assert.False(radio.TryTune(-1));
             Assert.Equal(RadioSystem.MinFrequencyTenths, radio.CurrentFrequencyTenths);
         }
@@ -74,7 +75,7 @@ namespace TheLastSignal.Tests
         {
             RadioSystem radio = CreateUnlockedRadio();
 
-            for (int i = 0; i < 200; i++)
+            for (int i = 0; i < 100; i++)
                 Assert.True(radio.TryTune(1));
 
             Assert.Equal(RadioSystem.MaxFrequencyTenths, radio.CurrentFrequencyTenths);
@@ -90,8 +91,8 @@ namespace TheLastSignal.Tests
             Assert.True(radio.TryTune(1));
             Assert.True(radio.TryTune(1));
 
-            Assert.Equal(802, radio.CurrentFrequencyTenths);
-            Assert.Equal("80.2", radio.CurrentFrequencyText);
+            Assert.Equal(902, radio.CurrentFrequencyTenths);
+            Assert.Equal("90.2", radio.CurrentFrequencyText);
         }
 
         [Fact]
@@ -99,9 +100,9 @@ namespace TheLastSignal.Tests
         {
             RadioSystem radio = CreateUnlockedRadio();
 
-            Assert.Equal(40, radio.SignalStrengthPercent);
+            Assert.Equal(0, radio.SignalStrengthPercent);
 
-            for (int i = 0; i < 172; i++)
+            for (int i = 0; i < 72; i++)
                 Assert.True(radio.TryTune(1));
 
             Assert.Equal("97.2", radio.CurrentFrequencyText);
@@ -126,7 +127,7 @@ namespace TheLastSignal.Tests
         {
             RadioSystem radio = CreateUnlockedRadio();
 
-            for (int i = 0; i < 171; i++)
+            for (int i = 0; i < 71; i++)
                 Assert.True(radio.TryTune(1));
 
             Assert.Equal("97.1", radio.CurrentFrequencyText);
@@ -206,12 +207,14 @@ namespace TheLastSignal.Tests
         {
             RadioSystem radio = CreateUnlockedRadio();
 
-            Assert.Equal(804, radio.CurrentBroadcast?.FrequencyTenths);
+            Assert.Null(radio.CurrentBroadcast);
+            for (int i = 0; i < 8; i++) Assert.True(radio.TryTune(1));
+            Assert.Equal(908, radio.CurrentBroadcast?.FrequencyTenths);
 
-            for (int i = 0; i < 17; i++)
+            for (int i = 0; i < 9; i++)
                 Assert.True(radio.TryTune(1));
 
-            Assert.Equal(817, radio.CurrentBroadcast?.FrequencyTenths);
+            Assert.Null(radio.CurrentBroadcast);
 
             for (int i = 0; i < 33; i++)
                 Assert.True(radio.TryTune(1));
