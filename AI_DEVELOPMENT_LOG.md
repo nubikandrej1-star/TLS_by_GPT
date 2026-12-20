@@ -2,8 +2,9 @@
 
 ## Current status
 - Repository: `nubikandrej1-star/TLS_by_GPT`
-- Development branch: `feature/lighting-geometry-foundation`
-- Stage: GPU lighting-composition integration; CI validation is in progress.
+- Development branch: `feature/world-item-interactions`
+- Stage: eight-slot inventory, world pickups, equipment compatibility, and backward-compatible checkpoint persistence.
+- PR #10 is open as Draft against master. Inventory/save source and test changes passed CI on commit `e8f2e89a9ede757364cc61c9cc5b2c57e0d63c9c`; the current head adds documentation only.
 - The game project is a MonoGame application targeting .NET 9.0.
 
 ## Completed
