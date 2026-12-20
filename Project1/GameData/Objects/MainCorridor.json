@@ -129,5 +129,16 @@
     "targetX": 505,
     "targetY": 45,
     "interactionText": "Press E to open the door"
+  },
+  {
+    "type": "Item",
+    "x": 180,
+    "y": 170,
+    "width": 20,
+    "height": 20,
+    "colorR": 154,
+    "colorG": 135,
+    "colorB": 94,
+    "itemId": "food"
   }
 ]
