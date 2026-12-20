@@ -18,6 +18,8 @@ namespace TLS.UI
         private static readonly string[] Tabs = { "STATUS", "CONTROLS", "INVENTORY", "FIELD NOTES", "SETTINGS" };
         public bool ReturnToMainMenuRequested { get; private set; }
         public bool SettingsChanged { get; private set; }
+        public bool SaveRequested { get; private set; }
+        public bool LoadRequested { get; private set; }
 
         public PauseMenu(Texture2D pixel, SpriteFont font)
         {
@@ -30,6 +32,8 @@ namespace TLS.UI
         {
             ReturnToMainMenuRequested = false;
             SettingsChanged = false;
+            SaveRequested = false;
+            LoadRequested = false;
 
             if (Pressed(keyboard, previousKeyboard, Keys.Right) ||
                 Pressed(keyboard, previousKeyboard, Keys.Down) ||
@@ -65,8 +69,8 @@ namespace TLS.UI
 
                 if (GetMainMenuButton(screenWidth, screenHeight).Contains(mouse.Position))
                     ReturnToMainMenuRequested = true;
-                if (GetResumeButton(screenWidth, screenHeight).Contains(mouse.Position))
-                    ReturnToMainMenuRequested = false;
+                if (GetSaveButton(screenWidth, screenHeight).Contains(mouse.Position)) SaveRequested = true;
+                if (GetLoadButton(screenWidth, screenHeight).Contains(mouse.Position)) LoadRequested = true;
             }
 
             int wheelDelta = mouse.ScrollWheelValue - _lastWheel;
@@ -175,10 +179,10 @@ namespace TLS.UI
 
             batch.DrawString(_font, "↑ ↓ / TAB  SECTION     MOUSE WHEEL  SCROLL",
                 new Vector2(left + 24, top + panelHeight - 47), new Color(88, 116, 121));
-            Rectangle mainMenu = GetMainMenuButton(screenWidth, screenHeight);
-            Rectangle resume = GetResumeButton(screenWidth, screenHeight);
-            DrawButton(batch, mainMenu, "MAIN MENU");
-            DrawButton(batch, resume, "RESUME");
+            DrawButton(batch, GetSaveButton(screenWidth, screenHeight), "SAVE (F5)");
+            DrawButton(batch, GetLoadButton(screenWidth, screenHeight), "LOAD (F9)");
+            DrawButton(batch, GetMainMenuButton(screenWidth, screenHeight), "MAIN MENU");
+            DrawButton(batch, GetResumeButton(screenWidth, screenHeight), "RESUME");
         }
 
         private void DrawRow(SpriteBatch batch, string key, string value, int x, ref int y, int top, int bottom)
@@ -199,13 +203,12 @@ namespace TLS.UI
             batch.DrawString(_font, text, new Vector2(bounds.X + 14, bounds.Y + 9), new Color(205, 220, 207));
         }
 
-        private static Rectangle GetMainMenuButton(int width, int height) =>
-            new Rectangle((width - Math.Min(800, width - 32)) / 2 + 22,
-                (height - Math.Min(470, height - 32)) / 2 + Math.Min(470, height - 32) - 42, 150, 28);
-
-        private static Rectangle GetResumeButton(int width, int height) =>
-            new Rectangle((width - Math.Min(800, width - 32)) / 2 + Math.Min(800, width - 32) - 172,
-                (height - Math.Min(470, height - 32)) / 2 + Math.Min(470, height - 32) - 42, 150, 28);
+        private static int FooterTop(int height) => (height - Math.Min(470, height - 32)) / 2 + Math.Min(470, height - 32) - 42;
+        private static int FooterLeft(int width) => (width - Math.Min(800, width - 32)) / 2 + 22;
+        private static Rectangle GetSaveButton(int width, int height) => new Rectangle(FooterLeft(width), FooterTop(height), 132, 28);
+        private static Rectangle GetLoadButton(int width, int height) => new Rectangle(FooterLeft(width) + 140, FooterTop(height), 132, 28);
+        private static Rectangle GetMainMenuButton(int width, int height) => new Rectangle(FooterLeft(width) + 280, FooterTop(height), 150, 28);
+        private static Rectangle GetResumeButton(int width, int height) => new Rectangle(FooterLeft(width) + 438, FooterTop(height), 150, 28);
 
         private void DrawRect(SpriteBatch batch, Rectangle bounds, Color color) => batch.Draw(_pixel, bounds, color);
 
