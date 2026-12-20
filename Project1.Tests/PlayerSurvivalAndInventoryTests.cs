@@ -29,16 +29,23 @@ namespace TheLastSignal.Tests
         }
 
         [Fact]
-        public void Inventory_RejectsItemsThatBelongInDedicatedOrEquipmentSlots()
+        public void Inventory_RejectsDedicatedFlashlightButAllowsCarriedEquipment()
         {
             PlayerInventory inventory = new PlayerInventory();
 
             Assert.False(inventory.TryAdd(InventoryItemKind.Flashlight));
-            Assert.False(inventory.TryAdd(InventoryItemKind.Jacket));
             Assert.False(inventory.TrySetCarried(0,
                 new ItemStack(InventoryItemKind.Flashlight, 1)));
-            Assert.False(inventory.TrySetCarried(0,
+
+            // Equipment is carried until the player explicitly equips it.
+            Assert.True(inventory.TryAdd(InventoryItemKind.Jacket));
+            Assert.True(inventory.TrySetCarried(1,
                 new ItemStack(InventoryItemKind.Boots, 1)));
+
+            Assert.True(inventory.TryEquipFromCarried(0, EquipmentSlot.Body));
+            Assert.True(inventory.TryEquipFromCarried(1, EquipmentSlot.Feet));
+            Assert.Equal(InventoryItemKind.Jacket, inventory.Equipment[EquipmentSlot.Body]);
+            Assert.Equal(InventoryItemKind.Boots, inventory.Equipment[EquipmentSlot.Feet]);
         }
 
         [Fact]
