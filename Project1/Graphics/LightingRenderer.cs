@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using TLS.Graphics.Lighting;
@@ -23,6 +24,12 @@ public sealed class LightingRenderer : IDisposable
     private readonly Texture2D _whitePixel;
     private readonly BasicEffect _maskEffect;
     private readonly BlendState _darknessRevealBlend;
+    private readonly List<VertexPositionColor> _visibilityVertices = new();
+    private VertexPositionColor[] _visibilityMesh = Array.Empty<VertexPositionColor>();
+    private ReadOnlyCollection<PolygonBlocker>? _cachedBlockerSource;
+    private IReadOnlyList<PolygonBlocker> _cachedScaledBlockers = Array.Empty<PolygonBlocker>();
+    private float _cachedWorldScale;
+    private Microsoft.Xna.Framework.Vector2 _cachedWorldOffset;
     private bool _disposed;
 
     public int Width { get; }
@@ -118,15 +125,8 @@ public sealed class LightingRenderer : IDisposable
 
         NumericsVector2 scaledLightPosition = lightPosition * worldScale +
             new NumericsVector2(worldOffset.X, worldOffset.Y);
-        var scaledBlockers = new List<PolygonBlocker>(blockers.Count);
-        foreach (PolygonBlocker blocker in blockers)
-        {
-            var scaledVertices = new NumericsVector2[blocker.Vertices.Count];
-            for (int i = 0; i < blocker.Vertices.Count; i++)
-                scaledVertices[i] = blocker.Vertices[i] * worldScale +
-                    new NumericsVector2(worldOffset.X, worldOffset.Y);
-            scaledBlockers.Add(new PolygonBlocker(scaledVertices));
-        }
+        IReadOnlyList<PolygonBlocker> scaledBlockers =
+            GetScaledBlockers(blockers, worldScale, worldOffset);
 
         if (!float.IsFinite(lightRadius) || lightRadius <= 0f)
             throw new ArgumentOutOfRangeException(nameof(lightRadius), "Light radius must be finite and greater than zero.");
@@ -170,6 +170,46 @@ public sealed class LightingRenderer : IDisposable
         spriteBatch.End();
     }
 
+    private IReadOnlyList<PolygonBlocker> GetScaledBlockers(
+        IReadOnlyList<PolygonBlocker> blockers,
+        float worldScale,
+        Microsoft.Xna.Framework.Vector2 worldOffset)
+    {
+        // StationRoom exposes its immutable blocker cache through ReadOnlyCollection.
+        // Reuse transformed polygons while the room and presentation transform stay
+        // unchanged; arbitrary caller-owned collections are rebuilt to avoid stale data.
+        if (blockers is ReadOnlyCollection<PolygonBlocker> readOnlyBlockers &&
+            ReferenceEquals(readOnlyBlockers, _cachedBlockerSource) &&
+            _cachedWorldScale == worldScale &&
+            _cachedWorldOffset == worldOffset)
+        {
+            return _cachedScaledBlockers;
+        }
+
+        var scaled = new List<PolygonBlocker>(blockers.Count);
+        foreach (PolygonBlocker blocker in blockers)
+        {
+            var scaledVertices = new NumericsVector2[blocker.Vertices.Count];
+            for (int i = 0; i < blocker.Vertices.Count; i++)
+                scaledVertices[i] = blocker.Vertices[i] * worldScale +
+                    new NumericsVector2(worldOffset.X, worldOffset.Y);
+            scaled.Add(new PolygonBlocker(scaledVertices));
+        }
+
+        if (blockers is ReadOnlyCollection<PolygonBlocker> immutableSource)
+        {
+            _cachedBlockerSource = immutableSource;
+            _cachedWorldScale = worldScale;
+            _cachedWorldOffset = worldOffset;
+            _cachedScaledBlockers = scaled.AsReadOnly();
+            return _cachedScaledBlockers;
+        }
+
+        _cachedBlockerSource = null;
+        _cachedScaledBlockers = Array.Empty<PolygonBlocker>();
+        return scaled;
+    }
+
     /// <summary>
     /// Returns the number of adjacent boundary segments used by the light mesh.
     /// A cone is an open arc; a circular light closes its final segment.
@@ -208,8 +248,13 @@ public sealed class LightingRenderer : IDisposable
         // Concentric rings sample the smoothstep curve. A single center-to-edge
         // triangle would interpolate linearly and would not preserve the intended
         // radial attenuation profile.
-        var vertices = new List<VertexPositionColor>(
-            polygon.Count * (1 + 2 * (FalloffRingFractions.Length - 1)) * 3);
+        List<VertexPositionColor> vertices = _visibilityVertices;
+        vertices.Clear();
+        int requiredCapacity =
+            polygon.Count * (1 + 2 * (FalloffRingFractions.Length - 1)) * 3;
+        if (vertices.Capacity < requiredCapacity)
+            vertices.Capacity = requiredCapacity;
+
         var center = new VertexPositionColor(
             new Vector3(origin.X, origin.Y, 0f), Color.White);
 
@@ -245,15 +290,18 @@ public sealed class LightingRenderer : IDisposable
             _graphicsDevice.RasterizerState = RasterizerState.CullNone;
             _graphicsDevice.BlendState = BlendState.Opaque;
 
-            VertexPositionColor[] mesh = vertices.ToArray();
+            if (_visibilityMesh.Length < vertices.Count)
+                Array.Resize(ref _visibilityMesh, vertices.Count);
+            vertices.CopyTo(_visibilityMesh, 0);
+
             foreach (EffectPass pass in _maskEffect.CurrentTechnique.Passes)
             {
                 pass.Apply();
                 _graphicsDevice.DrawUserPrimitives(
                     PrimitiveType.TriangleList,
-                    mesh,
+                    _visibilityMesh,
                     0,
-                    mesh.Length / 3);
+                    vertices.Count / 3);
             }
         }
         finally
