@@ -158,7 +158,6 @@ namespace The_Last_Signal
                     if (!GameSettingsStore.TrySave(_settingsPath, _settings))
                         Serilog.Log.Warning("Could not persist title-screen settings to {SettingsPath}.", _settingsPath);
                     _menuMusic.SetVolume(0.34f * _settings.MasterVolume);
-                    _menuMusic.SetVolume(0.34f * _settings.MasterVolume);
                     if (_graphics.IsFullScreen != _settings.Fullscreen)
                     {
                         _graphics.IsFullScreen = _settings.Fullscreen;
