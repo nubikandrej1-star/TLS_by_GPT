@@ -781,3 +781,5 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - Applied a final audio-mix correction so starting gameplay restores the original 0.25 base music level multiplied by the saved master volume; progression-driven music changes are also multiplied by master volume.
 - Final implementation commit before this log update: `80b3782b5841ad53a36d68bfd211a3daa6fb28b5`.
 - GitHub Actions for the final source commit were queued at the time of review. No build or test pass is claimed for this exact commit yet.
+
+- Extended `Project1/Content/Fonts/Hud.spritefont` with the Unicode Cyrillic block (U+0400–U+04FF), because the original font regions covered Latin characters only and would have rendered Ukrainian menu labels as fallback glyphs.
