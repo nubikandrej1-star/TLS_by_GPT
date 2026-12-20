@@ -12,11 +12,11 @@ namespace TheLastSignal.Tests
             var inventory = new InventoryComponent();
             var state = new WorldPickupState();
 
-            bool collected = state.TryCollect("StationEntrance/flashlight-pickup-01", "battery", inventory);
+            bool collected = state.TryCollect("Station-Entrance/flashlight-pickup-01", "battery", inventory);
 
             Assert.True(collected);
             Assert.Equal("battery", inventory.GetItem(0));
-            Assert.True(state.IsCollected("StationEntrance/flashlight-pickup-01"));
+            Assert.True(state.IsCollected("Station-Entrance/flashlight-pickup-01"));
         }
 
         [Fact]
@@ -27,10 +27,10 @@ namespace TheLastSignal.Tests
             for (int i = 0; i < InventoryComponent.Capacity; i++)
                 Assert.True(inventory.TryAdd("food"));
 
-            bool collected = state.TryCollect("StationEntrance/food-pickup-01", "battery", inventory);
+            bool collected = state.TryCollect("Station-Entrance/food-pickup-01", "battery", inventory);
 
             Assert.False(collected);
-            Assert.False(state.IsCollected("StationEntrance/food-pickup-01"));
+            Assert.False(state.IsCollected("Station-Entrance/food-pickup-01"));
             Assert.Equal(InventoryComponent.Capacity, inventory.Count);
         }
 
@@ -40,32 +40,32 @@ namespace TheLastSignal.Tests
             var state = new WorldPickupState();
             string[] known =
             {
-                "StationEntrance/flashlight-pickup-01",
-                "MainCorridor/food-pickup-01"
+                "Station-Entrance/flashlight-pickup-01",
+                "Main-Corridor/food-pickup-01"
             };
 
             bool restored = state.TryRestoreSnapshot(
-                new[] { "StationEntrance/flashlight-pickup-01" }, known);
+                new[] { "Station-Entrance/flashlight-pickup-01" }, known);
 
             Assert.True(restored);
-            Assert.True(state.IsCollected("StationEntrance/flashlight-pickup-01"));
-            Assert.False(state.IsCollected("MainCorridor/food-pickup-01"));
+            Assert.True(state.IsCollected("Station-Entrance/flashlight-pickup-01"));
+            Assert.False(state.IsCollected("Main-Corridor/food-pickup-01"));
         }
 
         [Fact]
         public void TryRestoreSnapshot_RejectsUnknownOrDuplicateIdsWithoutChangingState()
         {
             var state = new WorldPickupState();
-            string[] known = { "StationEntrance/flashlight-pickup-01" };
+            string[] known = { "Station-Entrance/flashlight-pickup-01" };
             Assert.True(state.TryRestoreSnapshot(known, known));
 
             Assert.False(state.TryRestoreSnapshot(
-                new[] { "StationEntrance/flashlight-pickup-01", "RadioRoom/ghost-pickup" }, known));
-            Assert.True(state.IsCollected("StationEntrance/flashlight-pickup-01"));
+                new[] { "Station-Entrance/flashlight-pickup-01", "Radio-Room/ghost-pickup" }, known));
+            Assert.True(state.IsCollected("Station-Entrance/flashlight-pickup-01"));
 
             Assert.False(state.TryRestoreSnapshot(
-                new[] { "StationEntrance/flashlight-pickup-01", "StationEntrance/flashlight-pickup-01" }, known));
-            Assert.True(state.IsCollected("StationEntrance/flashlight-pickup-01"));
+                new[] { "Station-Entrance/flashlight-pickup-01", "Station-Entrance/flashlight-pickup-01" }, known));
+            Assert.True(state.IsCollected("Station-Entrance/flashlight-pickup-01"));
         }
 
         [Theory]
