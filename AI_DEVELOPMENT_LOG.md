@@ -723,3 +723,55 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 6. Implement generator fuel and powered-room illumination together: generator state, fuel drain, room lighting independent of flashlight, and deterministic shutdown at empty fuel. Keep flashlight as a separate emergency light source.
 7. Add focused automated tests for each state system and save migration, then run the complete CI suite.
 8. Perform desktop runtime verification for menu input, localization persistence, movement/collision, lighting, audio, and cutscene pacing before claiming visual/audio completion.
+
+
+## Stage: interactive title menu and persistent preferences (2026-12-20)
+
+### Pre-development analysis
+- Re-read the complete TLS concept and the development rules.
+- Verified the branch head and reviewed the existing title screen, game startup state machine, menu music, gameplay HUD, pause menu, save system, test project, and CI workflows.
+- The title screen previously displayed static Enter/ESC prompts. GameTLS accepted Enter to start and Escape to exit, with no selection state or settings screen.
+- The game had no persistent preference store. The existing save file is gameplay checkpoint data, so preferences are stored separately to avoid coupling menu settings to checkpoint migrations.
+- Confirmed the existing audio levels are intentionally mixed by progression; master volume must multiply those levels rather than replace them.
+- The existing language-dependent UI is not yet globally localized. This stage applies language selection to the title/settings menu; gameplay HUD and pause-menu localization remain outstanding.
+
+### Implemented
+- Added `Project1/Systems/GameSettings.cs`:
+  - English/Ukrainian language selection.
+  - Master volume from 0 to 100 percent.
+  - Windowed/fullscreen display preference.
+  - JSON persistence in LocalApplicationData/TheLastSignal/settings.json.
+  - Safe defaults for missing, malformed, unsupported, or out-of-range settings.
+  - Atomic replacement through a same-directory temporary file.
+  - Explicit JSON string enum serialization for readable, stable language values.
+- Rebuilt `Project1/UI/MainMenuScreen.cs` as a keyboard-driven menu:
+  - Up/Down navigation and Enter confirmation for Start, Settings, and Exit.
+  - Settings navigation for language, master volume, display mode, and Back.
+  - Left/Right adjustments and Escape return behavior.
+  - English and Ukrainian title/settings labels.
+- Integrated menu actions and settings persistence in `Project1/GameTLS.cs`.
+- Applied master volume to menu music and progression-adjusted gameplay music without changing the existing relative mix.
+- Updated `Project1/Systems/MainMenuMusic.cs` to support live volume changes.
+- Added `Project1.Tests/GameSettingsStoreTests.cs` covering defaults, persistence round-trip, malformed JSON, invalid language/volume, and invalid save rejection.
+
+### Verification
+- GitHub Actions was triggered during sequential commits. Earlier source revisions were still queued or in progress when checked; those runs are not treated as validation of the final source state.
+- No native MonoGame desktop runtime is available through the GitHub integration. Fullscreen switching, visual menu layout, and audio feel require a desktop runtime check.
+- The settings round-trip test specifically covers language, volume, and fullscreen persistence. CI for the final stage commit must be checked before claiming test success.
+
+### Outstanding issues
+- Gameplay HUD, pause menu, objective text, radio prompts, and narrative messages still use English strings even when Ukrainian is selected.
+- Fullscreen and audio changes have automated settings-store coverage but still need desktop verification.
+- Main menu keyboard navigation needs runtime verification with key repeat and simultaneous key presses.
+- Inventory/equipment, health, hunger, generator fuel, bunker-wide generator lighting, and player sprite/animation improvements remain outstanding.
+- The game concept describes an eight-slot inventory; the user's requested five general slots plus equipment slots is the active implementation requirement. Equipment slots should remain separate from the five carried-item slots.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check both GitHub Actions workflows for the latest feature branch head and inspect failing job logs if any.
+2. Verify the menu state machine in desktop runtime: Up/Down selection, Enter start/settings/exit, Escape back, Left/Right changes, and settings persistence across restart.
+3. Apply the selected language consistently to gameplay HUD, pause menu, objective labels, interaction prompts, cutscene captions, and player-facing messages using a small localization service; do not scatter duplicated ternaries through GameTLS.
+4. Inspect the full player atlas and AnimatedCollisionObject before changing sprite regions or animation timing.
+5. Design a cohesive player state model for health, hunger, five carried slots, a dedicated flashlight slot, and separate equipment slots; preserve TLS_SAVE_1 and TLS_SAVE_2 compatibility by adding a validated new save version.
+6. Implement generator fuel and room lighting as one stateful system; all rooms must receive powered illumination while fuel remains, independent of flashlight state, and illumination must shut down deterministically at zero fuel.
+7. Add focused tests for all state transitions and save migrations, then run the complete CI suite.
+8. Do not claim visual/audio polish or full localization complete until desktop runtime verification is possible.
