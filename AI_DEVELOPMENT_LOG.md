@@ -699,7 +699,7 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - Added atomic world snapshot restoration: every collected ID must be well-formed, unique, and present in the current map catalog before live collected state changes.
 - Added a baseline `_allObjects` snapshot and `StationRoom.RestoreWorldItems()`. F9 now rebuilds each room's live object list from the baseline, omitting collected pickups and restoring uncollected pickups. This also means loading an older TLS_SAVE_1/TLS_SAVE_2 checkpoint correctly makes previously collected items available again.
 - Upgraded checkpoint format to `TLS_SAVE_3`: preserves all existing progression/inventory/equipment fields and appends a bounded count plus stable collected-world-item IDs.
-- `TLS_SAVE_1` and `TLS_SAVE_2` remain readable. Older saves restore with no collected world pickups, so all static pickups are available as they were at the time those older formats were written.
+- `TLS_SAVE_1` and `TLS_SAVE_2` remain readable. Older saves restore with no collected world pickups, and `StationRoom.RestoreWorldItems()` rebuilds the room from its immutable baseline so all pickups not recorded in the old checkpoint become available again, even if they had been collected earlier in the current session.
 - Added tests for pickup collection, full-inventory behavior, unknown/duplicate snapshot rejection, stable room IDs, removal while retaining the original map catalog, save round-trip, TLS_SAVE_2 compatibility, malformed pickup data, and duplicate IDs.
 
 ### CI and corrections
@@ -727,5 +727,5 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 ### Final persistence-stage verification update
 - The latest source/test commit `1be7717b2a43e2d3dc0a294207abaff97efa3223` passed the full .NET CI workflow: Release build, 0 warnings, 0 errors, 51/51 gameplay/save tests, and 101/101 lighting/data tests.
 - The test suite now explicitly verifies that restoring a checkpoint with no collected IDs restores the pickup objects previously removed from the live room list. This closes the legacy-checkpoint/repeated-F9 edge case.
-- Independent lighting workflow run `50635750138` for the same commit must be checked before declaring every workflow green.
+- Independent lighting workflow run `50635750138` also passed on the same commit: game build succeeded with 0 warnings/0 errors and lighting/data tests passed 101/101.
 - Current implementation branch remains `feature/world-item-interactions`; PR #10 remains Draft and is not merged.
