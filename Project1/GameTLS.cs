@@ -192,22 +192,18 @@ namespace The_Last_Signal
 
             if (_menuOpen)
             {
-                if (Pressed(keyboard, Keys.Escape))
-                {
-                    _menuOpen = false;
-                    IsMouseVisible = false;
-                    _radioAudio?.Resume();
-                    _menuMusic.Resume();
-                }
+                _pauseMenu.Update(
+                    keyboard, _previousKeyboard, mouse, _previousMouse,
+                    GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+
+                if (Pressed(keyboard, Keys.Escape) || _pauseMenu.ResumeRequested)
+                    ClosePauseMenu();
+                else if (_pauseMenu.ReturnToMainMenuRequested)
+                    ReturnToMainMenuFromPause();
                 else
                 {
-                    _pauseMenu.Update(
-                        keyboard,
-                        _previousKeyboard,
-                        mouse,
-                        _previousMouse,
-                        GraphicsDevice.Viewport.Width,
-                        GraphicsDevice.Viewport.Height);
+                    if (_pauseMenu.SaveRequested) SaveGame();
+                    if (_pauseMenu.LoadRequested) LoadGame();
                 }
 
                 _previousKeyboard = keyboard;
@@ -343,12 +339,7 @@ namespace The_Last_Signal
             }
 
             if (Pressed(keyboard, Keys.T))
-            {
-                if (_flashlight.Toggle())
-                    SetMessage(_flashlight.IsOn ? "Flashlight on." : "Flashlight off.", 1.2f);
-                else
-                    SetMessage("The flashlight battery is empty.", 1.8f);
-            }
+                UseSelectedInventoryItem();
 
             _flashlight.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
             _survival.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
@@ -384,6 +375,78 @@ namespace The_Last_Signal
             _previousKeyboard = keyboard;
             _previousMouse = mouse;
             base.Update(gameTime);
+        }
+
+        private void ClosePauseMenu()
+        {
+            _menuOpen = false;
+            IsMouseVisible = false;
+            _radioAudio?.Resume();
+            _menuMusic.Resume();
+        }
+
+        private void ReturnToMainMenuFromPause()
+        {
+            _menuOpen = false;
+            _equipmentOpen = false;
+            _progression.IsRadioTuning = false;
+            _radioAudio?.Stop();
+            _startupState = StartupState.MainMenu;
+            IsMouseVisible = true;
+            _menuMusic.SetVolume(0.34f * _settings.MasterVolume);
+            _menuMusic.Play();
+        }
+
+        private static string FormatInventoryLine(int slot, ItemStack item)
+        {
+            string name = item.IsEmpty ? "EMPTY" : item.Kind.ToString().ToUpperInvariant();
+            return (slot + 2) + "  " + name + (item.Quantity > 1 ? "  x" + item.Quantity : string.Empty);
+        }
+
+        private void UseSelectedInventoryItem()
+        {
+            if (_selectedInventorySlot == 0)
+            {
+                if (_flashlight.Toggle())
+                    SetMessage(_flashlight.IsOn ? "Flashlight on." : "Flashlight off.", 1.2f);
+                else
+                    SetMessage("The flashlight battery is empty.", 1.8f);
+                return;
+            }
+
+            int carriedSlot = _selectedInventorySlot - 1;
+            if ((uint)carriedSlot >= PlayerInventory.CarriedSlotCount)
+                return;
+
+            ItemStack selected = _inventory.CarriedItems[carriedSlot];
+            if (selected.IsEmpty)
+            {
+                SetMessage("The selected inventory slot is empty.", 1.5f);
+                return;
+            }
+
+            if (InventoryItemUseSystem.TryUse(_inventory, _survival, carriedSlot))
+            {
+                SetMessage(selected.Kind == InventoryItemKind.Food ? "Food used. Hunger restored." :
+                    "Medical kit used. Health restored.", 1.8f);
+                return;
+            }
+
+            if (selected.Kind == InventoryItemKind.Battery)
+            {
+                if (_flashlight.Battery >= FlashlightSystem.MaximumBattery)
+                {
+                    SetMessage("The flashlight battery is already full.", 1.8f);
+                    return;
+                }
+
+                _flashlight.Recharge(35f);
+                _inventory.TryRemove(carriedSlot);
+                SetMessage("Flashlight battery recharged.", 1.8f);
+                return;
+            }
+
+            SetMessage("This item has no direct use here. Try interacting with a nearby object using E.", 2.2f);
         }
 
         private void EnterMainMenu()
@@ -631,7 +694,15 @@ namespace The_Last_Signal
                     _hud.GetObjectiveText(_progression.PowerRestored, _progression.TerminalRead, _progression.SignalHeard, _progression.GameCompleted),
                     _progression.PowerRestored,
                     _progression.TerminalRead,
-                    _progression.SignalHeard);
+                    _progression.SignalHeard,
+                    _survival.Health,
+                    _survival.Hunger,
+                    _flashlight.Battery,
+                    _flashlight.IsOn,
+                    Enumerable.Range(0, PlayerInventory.CarriedSlotCount)
+                        .Select(i => FormatInventoryLine(i, _inventory.CarriedItems[i])).ToArray(),
+                    _settings.Fullscreen,
+                    _settings.MasterVolume);
                 _spriteBatch.End();
             }
 
