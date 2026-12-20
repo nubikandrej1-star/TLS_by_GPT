@@ -40,7 +40,7 @@ namespace The_Last_Signal
         private PauseMenu _pauseMenu = default!;
         private GameHud _hud = default!;
         private bool _menuOpen;
-        private bool _inventoryOpen;
+        private bool _inventoryOpen;\n        private bool _equipmentOpen;
         private bool _gameOver;
         private int _selectedInventorySlot;
         private enum StartupState { Intro, MainMenu, Gameplay }
@@ -192,7 +192,7 @@ namespace The_Last_Signal
 
             if (_menuOpen)
             {
-                if (Pressed(keyboard, Keys.Escape) || Pressed(keyboard, Keys.H))
+                if (Pressed(keyboard, Keys.Escape))
                 {
                     _menuOpen = false;
                     IsMouseVisible = false;
@@ -238,47 +238,31 @@ namespace The_Last_Signal
                 return;
             }
 
-            if (_inventoryOpen)
+            if (_equipmentOpen)
             {
-                if (Pressed(keyboard, Keys.Escape) || Pressed(keyboard, Keys.I))
-                {
-                    _inventoryOpen = false;
-                }
-                else if (Pressed(keyboard, Keys.Up))
-                {
-                    _selectedInventorySlot = (_selectedInventorySlot + PlayerInventory.CarriedSlotCount) %
-                        (PlayerInventory.CarriedSlotCount + 1);
-                }
-                else if (Pressed(keyboard, Keys.Down))
-                {
-                    _selectedInventorySlot = (_selectedInventorySlot + 1) %
-                        (PlayerInventory.CarriedSlotCount + 1);
-                }
-                else if (Pressed(keyboard, Keys.Enter))
-                {
-                    if (_selectedInventorySlot == 0)
-                        SetMessage("The flashlight is managed with T.", 2f);
-                    else if (InventoryItemUseSystem.TryUse(_inventory, _survival, _selectedInventorySlot - 1))
-                        SetMessage("Item used.", 1.5f);
-                    else
-                        SetMessage("This item cannot be used right now.", 1.5f);
-                }
-
+                if (Pressed(keyboard, Keys.H) || Pressed(keyboard, Keys.Escape))
+                    _equipmentOpen = false;
                 _previousKeyboard = keyboard;
                 _previousMouse = mouse;
                 base.Update(gameTime);
                 return;
             }
 
-            if (Pressed(keyboard, Keys.I))
+            if (Pressed(keyboard, Keys.H))
             {
-                _inventoryOpen = true;
-                _selectedInventorySlot = 1;
+                _equipmentOpen = true;
                 _previousKeyboard = keyboard;
                 _previousMouse = mouse;
                 base.Update(gameTime);
                 return;
             }
+
+            if (Pressed(keyboard, Keys.D1) || Pressed(keyboard, Keys.NumPad1)) _selectedInventorySlot = 0;
+            else if (Pressed(keyboard, Keys.D2) || Pressed(keyboard, Keys.NumPad2)) _selectedInventorySlot = 1;
+            else if (Pressed(keyboard, Keys.D3) || Pressed(keyboard, Keys.NumPad3)) _selectedInventorySlot = 2;
+            else if (Pressed(keyboard, Keys.D4) || Pressed(keyboard, Keys.NumPad4)) _selectedInventorySlot = 3;
+            else if (Pressed(keyboard, Keys.D5) || Pressed(keyboard, Keys.NumPad5)) _selectedInventorySlot = 4;
+            else if (Pressed(keyboard, Keys.D6) || Pressed(keyboard, Keys.NumPad6)) _selectedInventorySlot = 5;
 
             if (_progression.IsRadioTuning)
             {
@@ -680,7 +664,7 @@ namespace The_Last_Signal
                 _lightingRenderer?.Dispose();
                 _spriteBatch?.Dispose();
                 _pixel?.Dispose();
-                _playerTexture?.Dispose();
+                _playerTexture?.Dispose();\n                _hud?.Dispose();
             }
 
             base.Dispose(disposing);
