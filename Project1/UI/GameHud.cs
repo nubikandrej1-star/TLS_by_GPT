@@ -36,7 +36,9 @@ namespace TLS.UI
             batch.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
             DrawAtmosphere(batch, state.GameViewport, state.VisualTime);
             DrawTopHud(batch, width, state);
-            if (state.IsRadioTuning)
+            if (state.InventoryOpen)
+                DrawInventoryOverlay(batch, width, height, state);
+            else if (state.IsRadioTuning)
                 DrawRadioOverlay(batch, width, height, state.Radio);
             else
                 DrawBottomHud(batch, width, height, state);
@@ -80,7 +82,7 @@ namespace TLS.UI
             }
             else
             {
-                batch.DrawString(_font, "WASD  MOVE     SHIFT  RUN",
+                batch.DrawString(_font, "WASD MOVE  SHIFT RUN  I INVENTORY",
                     new Vector2(16, top + 17), new Color(122, 145, 143));
             }
 
@@ -94,6 +96,7 @@ namespace TLS.UI
                     RoomObjectType.Radio when !state.PowerRestored => "RESTORE POWER FIRST",
                     RoomObjectType.Radio when !state.TerminalRead => "READ CONTROL-ROOM LOG FIRST",
                     RoomObjectType.Radio => "E  TUNE RECEIVER",
+                    RoomObjectType.Item => "E  PICK UP ITEM",
                     RoomObjectType.Door when target.RequiresPower && !state.PowerRestored => "DOOR LOCKED  ·  NO POWER",
                     RoomObjectType.Door => "E  OPEN DOOR",
                     _ => target.InteractionText
