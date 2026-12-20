@@ -323,7 +323,24 @@ namespace The_Last_Signal
             }
 
             if (Pressed(keyboard, Keys.Escape))
-                Exit();
+            {
+                _menuOpen = true;
+                IsMouseVisible = true;
+                _radioAudio?.Pause();
+                _menuMusic.Pause();
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
+            if (Pressed(keyboard, Keys.Enter) && _selectedInventorySlot > 0)
+            {
+                if (InventoryItemUseSystem.TryUse(_inventory, _survival, _selectedInventorySlot - 1))
+                    SetMessage("Item used.", 1.5f);
+                else
+                    SetMessage("This item cannot be used right now.", 1.5f);
+            }
 
             if (Pressed(keyboard, Keys.T))
             {
