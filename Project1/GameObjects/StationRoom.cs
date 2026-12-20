@@ -50,7 +50,7 @@ namespace TLS.GameObjects
                         : null));
 
                 if (item.Type.Equals(nameof(RoomObjectType.Item), StringComparison.OrdinalIgnoreCase))
-                    _worldItemIds.Add(Name + "/" + item.ObjectId);
+                    _worldItemIds.Add(Name.Replace(' ', '-') + "/" + item.ObjectId);
             }
         }
 
