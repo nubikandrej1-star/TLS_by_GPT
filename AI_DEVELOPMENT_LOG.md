@@ -676,3 +676,6 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 
 - Follow-up CI on commit c23fb94caa927fbdcf8b89e403feb7bfb17e0042 also passed after adding the legacy starter-equipment defaults and invalid-save validation: Release build 0 warnings/0 errors; gameplay/save tests 47/47; lighting/data tests 88/88.
 - The malformed-load test was then split into separate unknown-item and wrong-equipment-slot tests for precise coverage. The resulting current head still needs its own CI completion.
+
+- CI on commit e8f2e89a9ede757364cc61c9cc5b2c57e0d63c9c passed after splitting malformed-load coverage: Release build 0 warnings/0 errors; gameplay/save tests 48/48; lighting/data tests 88/88. The independent lighting workflow also passed its build and 88/88 tests.
+- The branch head after this verification contains only this development-log update; no gameplay source changed after the passing e8f2e89 CI run.
