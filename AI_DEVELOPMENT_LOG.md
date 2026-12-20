@@ -1469,3 +1469,43 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - The same workflow exposed a pre-existing ambiguous MonoGame `Color` overload in `MainMenuScreen.cs`. Replaced the mixed integer/byte alpha arguments with an all-integer overload call.
 - Latest branch commit after the correction: `33c2a64f561e8fce97ec4938a09eabe6011aac4f`.
 - Fresh .NET and lighting workflows for that exact commit are queued. Their results must be checked before reporting a verified build.
+
+
+## Stage: fullscreen back-buffer sizing fix (2026-12-20)
+
+### Pre-development analysis
+- Confirmed the active development branch is `TLS/gpt`; no other branch was modified.
+- Inspected `Project1/GameTLS.cs`, `Project1/Graphics/LightingRenderer.cs`, `Project1/UI/PauseMenu.cs`, `Project1/UI/GameHud.cs`, and `Project1/Systems/GameSettings.cs`.
+- The game initialized a fixed 960x540 back buffer and only toggled `IsFullScreen`. The fullscreen transition did not select the monitor's current display resolution, so the game could retain a smaller back buffer in fullscreen and leave a large unused/incorrectly scaled screen region.
+- The lighting render targets are recreated after display changes, so the fix must preserve that lifecycle.
+
+### Implemented
+- Added `ApplyDisplaySettings(bool fullscreen)` in `Project1/GameTLS.cs`.
+- Fullscreen now uses `GraphicsAdapter.DefaultAdapter.CurrentDisplayMode` dimensions.
+- Windowed mode explicitly restores the existing 960x540 dimensions.
+- Both startup settings application and runtime display-mode changes use the same method.
+- `GraphicsDeviceManager.ApplyChanges()` is followed by `RecreateLightingRenderer()`, ensuring render targets match the active back buffer.
+- No gameplay, HUD, pause-menu, or lighting composition behavior was otherwise changed.
+
+### Verification
+- Reviewed the updated call sites and confirmed the fullscreen startup path and settings-toggle path both use the shared display-settings method.
+- The prior branch head had passing .NET and lighting CI runs, but those runs predate this fix and do not verify this commit.
+- A local build, desktop runtime visual check, and post-change CI result have not yet been observed in this environment. Do not mark the fix runtime-verified until CI and a fullscreen/windowed launch check pass.
+
+### Git status
+- Branch: `TLS/gpt`.
+- Fix commit: `3543a93b9721d5100ef84847c5cf5714bc586680`.
+- The code change was written directly to the permitted branch. This log update is being committed separately.
+
+### Outstanding issues
+- Actual fullscreen presentation still needs a desktop runtime check on the target platform.
+- The current implementation selects the primary adapter's current display mode; multi-monitor selection is not exposed by the existing settings UI.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Confirm the branch is still `TLS/gpt` and inspect CI runs for the latest branch head.
+2. Run the Release build and all automated tests.
+3. Launch the game in windowed mode and confirm the client area remains 960x540.
+4. Toggle fullscreen from the title-screen Display setting and verify the back buffer fills the display without a blank strip, clipped scene, or half-screen overlay.
+5. Toggle back to windowed mode and verify the original dimensions and lighting target alignment are restored.
+6. If the desktop backend reports a different viewport after `ApplyChanges()`, inspect the actual viewport dimensions and adjust only the display-settings method.
+7. Keep all work on `TLS/gpt`.
