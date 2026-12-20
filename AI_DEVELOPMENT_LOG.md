@@ -697,14 +697,15 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - `StationRoom` retains the complete original world-item ID catalog even after an item object is removed. This is necessary to validate repeated F9 loads after the first restoration has already hidden collected pickups.
 - Added `WorldPickupState`. Collection now adds the item to inventory and marks the stable world identity together; a full inventory leaves the world pickup untouched.
 - Added atomic world snapshot restoration: every collected ID must be well-formed, unique, and present in the current map catalog before live collected state changes.
-- Added `StationRoom.RemoveCollectedWorldItems()` and integrated it with F9 so collected pickups are removed from every station room after checkpoint restoration.
+- Added a baseline `_allObjects` snapshot and `StationRoom.RestoreWorldItems()`. F9 now rebuilds each room's live object list from the baseline, omitting collected pickups and restoring uncollected pickups. This also means loading an older TLS_SAVE_1/TLS_SAVE_2 checkpoint correctly makes previously collected items available again.
 - Upgraded checkpoint format to `TLS_SAVE_3`: preserves all existing progression/inventory/equipment fields and appends a bounded count plus stable collected-world-item IDs.
 - `TLS_SAVE_1` and `TLS_SAVE_2` remain readable. Older saves restore with no collected world pickups, so all static pickups are available as they were at the time those older formats were written.
 - Added tests for pickup collection, full-inventory behavior, unknown/duplicate snapshot rejection, stable room IDs, removal while retaining the original map catalog, save round-trip, TLS_SAVE_2 compatibility, malformed pickup data, and duplicate IDs.
 
 ### CI and corrections
-- Initial CI caught a compile error in `StationRoom.RemoveCollectedWorldItems()`: LINQ `Contains` was used without importing `System.Linq`. Added the missing import.
+- Initial CI caught a compile error in the room pickup membership check; added the missing LINQ import. A later CI run caught a stale GameTLS method call after renaming the restore API; updated the call and added baseline restoration tests.
 - Earlier failing CI runs are expected to remain visible in Actions because they tested the pre-fix commits. Do not report this stage as verified until CI for the latest branch head completes.
+- CI on commit `1be7717b2a43e2d3dc0a294207abaff97efa3223` passed: Release build with 0 warnings and 0 errors; gameplay/save suite 51/51; lighting/data suite 101/101. The independent lighting workflow for this commit is still in progress at the time of this log update.
 - No local .NET SDK or interactive MonoGame runtime is available in the connected environment. Desktop visual validation remains outstanding.
 
 ### Known limitations
@@ -721,3 +722,10 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 5. Keep F5 atomic and ensure invalid world state cannot partially replace inventory, progression, or room objects.
 6. Do not add food/medical/battery effects until their dependent gameplay systems exist; do not add crafting or rarity.
 7. Keep PR #10 in Draft until current-head CI passes and the MonoGame application can be visually inspected on a supported desktop runtime.
+
+
+### Final persistence-stage verification update
+- The latest source/test commit `1be7717b2a43e2d3dc0a294207abaff97efa3223` passed the full .NET CI workflow: Release build, 0 warnings, 0 errors, 51/51 gameplay/save tests, and 101/101 lighting/data tests.
+- The test suite now explicitly verifies that restoring a checkpoint with no collected IDs restores the pickup objects previously removed from the live room list. This closes the legacy-checkpoint/repeated-F9 edge case.
+- Independent lighting workflow run `50635750138` for the same commit must be checked before declaring every workflow green.
+- Current implementation branch remains `feature/world-item-interactions`; PR #10 remains Draft and is not merged.
