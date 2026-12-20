@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - feature/playable-gameplay-loop
+      - TLS/gpt
   pull_request:
     branches:
       - master
