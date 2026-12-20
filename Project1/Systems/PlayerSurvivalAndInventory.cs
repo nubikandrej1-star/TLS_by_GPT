@@ -42,7 +42,8 @@ namespace TLS.Systems
 
     /// <summary>
     /// Five carried-item slots, one dedicated flashlight slot, and independent
-    /// equipment slots. Equipment never consumes carried-item capacity.
+    /// equipment slots. Equipment can be carried before it is equipped and does
+    /// not consume an equipment slot until transferred with TryEquipFromCarried.
     /// </summary>
     public sealed class PlayerInventory
     {
@@ -190,11 +191,6 @@ namespace TLS.Systems
                 : new ItemStack(stack.Kind, stack.Quantity - quantity);
             return true;
         }
-
-        private static bool IsEquipmentItem(InventoryItemKind kind) =>
-            kind == InventoryItemKind.Headwear || kind == InventoryItemKind.Jacket ||
-            kind == InventoryItemKind.Gloves || kind == InventoryItemKind.Boots ||
-            kind == InventoryItemKind.Accessory;
     }
 
 
