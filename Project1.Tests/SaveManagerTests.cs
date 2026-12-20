@@ -154,6 +154,41 @@ namespace TheLastSignal.Tests
             Assert.Contains("No save found", error);
         }
 
+
+        [Fact]
+        public void TryLoad_LegacyV1CheckpointDefaultsFlashlightToFullAndOff()
+        {
+            File.WriteAllLines(SavePath, new[]
+            {
+                "TLS_SAVE_1", "0", "100", "100",
+                "false", "false", "false", "false"
+            });
+
+            bool loaded = SaveManager.TryLoad(
+                SavePath, 5, 22, 64, out SaveData? data, out string error);
+
+            Assert.True(loaded, error);
+            Assert.NotNull(data);
+            Assert.Equal(100f, data!.FlashlightBattery);
+            Assert.False(data.FlashlightOn);
+        }
+
+        [Fact]
+        public void TryLoad_RejectsInvalidFlashlightBattery()
+        {
+            File.WriteAllLines(SavePath, new[]
+            {
+                "TLS_SAVE_2", "0", "100", "100",
+                "false", "false", "false", "false", "101", "true"
+            });
+
+            bool loaded = SaveManager.TryLoad(
+                SavePath, 5, 22, 64, out SaveData? data, out _);
+
+            Assert.False(loaded);
+            Assert.Null(data);
+        }
+
         public void Dispose()
         {
             if (Directory.Exists(_directory))
