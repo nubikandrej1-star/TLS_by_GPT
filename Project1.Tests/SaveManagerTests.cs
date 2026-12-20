@@ -108,12 +108,29 @@ namespace TheLastSignal.Tests
         }
 
         [Fact]
-        public void TryLoad_RejectsUnknownInventoryItemAndWrongEquipmentType()
+        public void TryLoad_RejectsUnknownInventoryItem()
         {
             string[] lines =
             {
                 "TLS_SAVE_2", "1", "100", "100", "False", "False", "False", "False",
-                "unknown_item", "-", "-", "-", "-", "-", "-", "-", "medkit", "-"
+                "unknown_item", "-", "-", "-", "-", "-", "-", "-", "flashlight", "radio"
+            };
+            File.WriteAllLines(SavePath, lines);
+
+            bool loaded = SaveManager.TryLoad(
+                SavePath, 5, 22, 64, out SaveData? data, out _);
+
+            Assert.False(loaded);
+            Assert.Null(data);
+        }
+
+        [Fact]
+        public void TryLoad_RejectsEquipmentInWrongSlot()
+        {
+            string[] lines =
+            {
+                "TLS_SAVE_2", "1", "100", "100", "False", "False", "False", "False",
+                "-", "-", "-", "-", "-", "-", "-", "-", "medkit", "radio"
             };
             File.WriteAllLines(SavePath, lines);
 
