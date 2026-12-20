@@ -321,7 +321,7 @@ namespace The_Last_Signal
 
             _menuMusic.Stop();
             _startupState = StartupState.Gameplay;
-            MediaPlayer.Volume = _settings.MasterVolume;
+            MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
             MediaPlayer.Play(_theme);
             SetMessage("You are alone. Find out why the station went silent.", 8f);
         }
