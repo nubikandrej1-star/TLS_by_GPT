@@ -611,7 +611,8 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 ### Verification status
 - The first pull-request CI run built the game with 0 warnings and 0 errors and passed all 44 gameplay/save tests.
 - The lighting/data suite initially exposed five expected object-count assertions that still reflected the pre-pickup room contents. Updated those assertions to include the new item objects; blocker counts remain unchanged.
-- A follow-up CI run is pending for the corrected test expectations. No local .NET runtime is available through the connected GitHub source environment.
+- Follow-up .NET CI on the current implementation passed: solution build succeeded with 0 warnings and 0 errors; the gameplay/save test project passed 44/44 tests; the lighting/data integration test project passed 86/86 tests.
+- The separate lighting workflow has also built the game and passed its lighting test suite on the preceding corrected commit. No local .NET runtime is available through the connected GitHub source environment.
 - Native MonoGame visual/input validation has not been performed.
 - Do not merge until CI confirms the game build and both test projects pass.
 
