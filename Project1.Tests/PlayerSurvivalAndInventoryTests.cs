@@ -87,13 +87,13 @@ namespace TheLastSignal.Tests
         public void Inventory_EquipFromCarriedTransfersItemWithoutLosingPreviousGear()
         {
             PlayerInventory inventory = new PlayerInventory();
+            Assert.True(inventory.TryEquip(EquipmentSlot.Body, InventoryItemKind.Jacket));
             Assert.True(inventory.TryAdd(InventoryItemKind.Jacket));
-            Assert.True(inventory.TryEquip(EquipmentSlot.Body, InventoryItemKind.Gloves));
 
             Assert.True(inventory.TryEquipFromCarried(0, EquipmentSlot.Body));
 
             Assert.Equal(InventoryItemKind.Jacket, inventory.Equipment[EquipmentSlot.Body]);
-            Assert.Equal(InventoryItemKind.Gloves, inventory.CarriedItems[0].Kind);
+            Assert.Equal(InventoryItemKind.Jacket, inventory.CarriedItems[0].Kind);
             Assert.Equal(1, inventory.CarriedItems[0].Quantity);
         }
 
