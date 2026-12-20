@@ -104,6 +104,46 @@ namespace TLS.UI
                 new Vector2(width / 2 + 18, top + 23), new Color(222, 218, 197));
         }
 
+        private void DrawInventoryOverlay(SpriteBatch batch, int width, int height, GameHudState state)
+        {
+            int panelWidth = Math.Min(560, width - 40);
+            int left = (width - panelWidth) / 2;
+            int top = Math.Max(55, (height - 270) / 2);
+            DrawPanel(batch, new Rectangle(left, top, panelWidth, 270), new Color(4, 10, 15, 248));
+            DrawPanel(batch, new Rectangle(left, top, panelWidth, 2), new Color(104, 157, 145));
+            batch.DrawString(_font, "FIELD INVENTORY  /  " + state.Inventory.Count + " OF 8",
+                new Vector2(left + 16, top + 12), new Color(190, 213, 197));
+            for (int i = 0; i < InventoryComponent.Capacity; i++)
+            {
+                int x = left + 16 + (i % 4) * 132;
+                int y = top + 48 + (i / 4) * 64;
+                bool selected = i == state.SelectedInventorySlot;
+                DrawPanel(batch, new Rectangle(x, y, 120, 52),
+                    selected ? new Color(38, 58, 55) : new Color(15, 24, 29));
+                DrawPanel(batch, new Rectangle(x, y, 2, 52),
+                    selected ? new Color(123, 190, 155) : new Color(60, 83, 82));
+                string itemId = state.Inventory.GetItem(i) ?? "EMPTY";
+                string name = ItemCatalog.TryGet(itemId, out ItemDefinition item) ? item.DisplayName : itemId;
+                batch.DrawString(_font, (i + 1) + ". " + name,
+                    new Vector2(x + 8, y + 17), new Color(213, 219, 205));
+            }
+
+            batch.DrawString(_font, "EQUIPPED",
+                new Vector2(left + 16, top + 184), new Color(119, 166, 150));
+            batch.DrawString(_font, "F  FLASHLIGHT: " + EquippedName(state.Inventory, EquipmentSlot.Flashlight),
+                new Vector2(left + 16, top + 205), new Color(208, 216, 204));
+            batch.DrawString(_font, "R  RADIO: " + EquippedName(state.Inventory, EquipmentSlot.Radio),
+                new Vector2(left + 280, top + 205), new Color(208, 216, 204));
+            batch.DrawString(_font, "1-8 SELECT     F / R EQUIP OR UNEQUIP     I / ESC CLOSE",
+                new Vector2(left + 16, top + 242), new Color(132, 157, 148));
+        }
+
+        private static string EquippedName(InventoryComponent inventory, EquipmentSlot slot)
+        {
+            string? id = inventory.GetEquipped(slot);
+            return ItemCatalog.TryGet(id, out ItemDefinition item) ? item.DisplayName : "EMPTY";
+        }
+
         private void DrawAtmosphere(SpriteBatch batch, Rectangle area, float visualTime)
         {
             batch.Draw(_pixel, area, new Color(8, 15, 25, 26));
@@ -215,5 +255,8 @@ namespace TLS.UI
         bool GameCompleted,
         string Message,
         float MessageTime,
-        float VisualTime);
+        float VisualTime,
+        InventoryComponent Inventory,
+        bool InventoryOpen,
+        int SelectedInventorySlot);
 }
