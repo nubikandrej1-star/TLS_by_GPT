@@ -1284,3 +1284,51 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 2. If either workflow fails, inspect the exact job output and fix the root cause.
 3. Continue reviewing save/load and inventory edge cases, preserving TLS_SAVE_1 through TLS_SAVE_4 compatibility.
 4. Keep all changes on `TLS/gpt`; do not modify other branches.
+
+
+## Stage: unobstructed gameplay HUD and equipment hotbar (2026-12-20)
+
+### Pre-development analysis
+- Confirmed the active branch is `TLS/gpt`; all changes in this stage were committed directly to that branch.
+- Inspected `GameTLS.Update()`, `GameTLS.Draw()`, `GetGameViewport()`, `GameHud.cs`, `PlayerSurvivalAndInventory.cs`, `PauseMenu.cs`, and the existing save/load integration.
+- The prior HUD drew a 48-pixel full-width opaque bottom strip and a large inventory panel covering a substantial part of the playable scene. The inventory panel also duplicated equipment information.
+- The inventory model already had a dedicated flashlight item and five carried slots, but the HUD exposed the flashlight in a separate panel rather than a consistent numbered quick-access bar.
+- The existing H key opened the pause menu, conflicting with the requested equipment shortcut.
+
+### Implemented
+- Replaced the full-width bottom inventory/message panel with a compact six-slot hotbar positioned at the bottom center.
+- Reserved the hotbar region in the gameplay viewport so the persistent quickbar does not cover the world play area.
+- Added numeric selection for slots 1-6, including both the top number row and numeric keypad.
+- Kept the flashlight as the first dedicated inventory slot and gave it its own item icon. Existing T toggle behavior remains available; Enter uses a selected carried consumable where applicable.
+- Added `InventoryIconFactory.cs`, which creates a separate pixel texture for every supported inventory item kind. Each item uses a distinct silhouette and palette.
+- Moved the equipment summary to a compact overlay opened with H. The equipment overlay shows the five equipment categories and their equipped item icons.
+- Moved pause-menu access to Escape and updated the pause-menu control hints.
+- Kept radio tuning information in a separate shallow strip above the hotbar rather than replacing or expanding the bottom gameplay interface.
+- Disposed the generated item textures with the HUD to avoid retaining GPU resources after game shutdown.
+
+### Verification
+- Changes were pushed as sequential commits on `TLS/gpt`, including:
+  - `a565c57cd6a186e2725f68e9bd7221e3872f44d6` — unique inventory item textures.
+  - `872a94b77a18fd55a75c3706ca3b7718d3112af` — compact hotbar HUD.
+  - `ea7b1e23cd651451494dda136629b650339ba06f` — numeric selection and equipment hotkey integration.
+  - `706f3a5e174783543cd1f7f670f0df7d15852797` — corrected Escape pause handling and HUD resource disposal.
+  - `37289084d3b3c057e20038793650efc583fed919` — equipment overlay state wiring.
+  - `bd856d7bfda12ea5495b79b13e793b7289c7854b` — final Escape pause and selected-slot item-use handling.
+- GitHub Actions runs `50641508594` (.NET CI) and `50641508498` (lighting geometry/rendering tests) were still in progress at the time of this log update. Do not claim successful build or test completion until both finish.
+- The desktop MonoGame window has not been launched in this environment. Actual visual layout, readability at different resolutions, and runtime keyboard behavior remain unverified.
+
+### Known limitations
+- Inventory icon textures are generated procedurally at runtime rather than loaded from authored sprite assets. Each item has an individual texture and silhouette, but the art can be replaced with hand-authored pixel sprites later.
+- The equipment panel is informational in this stage; existing inventory equipment APIs remain available, but the overlay does not yet implement drag/drop or equip/unequip controls.
+- The game has not undergone visual runtime inspection. Verify that the quickbar and equipment overlay do not collide with messages or radio tuning content at supported window sizes.
+- The legacy `_inventoryOpen` field remains in `GameTLS` as unused compatibility state and can be removed in a later cleanup after checking all references.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Re-read this log and confirm the branch head remains `TLS/gpt`.
+2. Inspect GitHub Actions runs `50641508594` and `50641508498`; fix any build or test failure using the actual job output.
+3. Inspect `GameTLS.cs`, `GameHud.cs`, `InventoryIconFactory.cs`, and `PauseMenu.cs` against the current branch head.
+4. Verify hotbar indices 1-6 map to flashlight plus the five carried inventory slots; verify both number row and numpad selection.
+5. Verify Enter uses only valid selected consumables, T toggles the flashlight, H opens/closes equipment, and Escape opens/closes pause.
+6. Run Release solution build and both test suites in CI. Do not infer visual correctness from CI.
+7. If a desktop runtime becomes available, inspect the scene at 960x540 and other supported viewport sizes. Check that no persistent HUD panel obscures the lower half of the game world and that equipment UI is only visible on H.
+8. Preserve the existing save schema and dedicated flashlight inventory semantics. Do not change other branches.
