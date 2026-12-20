@@ -97,5 +97,16 @@
     "targetX": 335,
     "targetY": 45,
     "interactionText": "Press E to open the door"
+  },
+  {
+    "type": "Item",
+    "x": 430,
+    "y": 185,
+    "width": 20,
+    "height": 20,
+    "colorR": 106,
+    "colorG": 157,
+    "colorB": 151,
+    "itemId": "battery"
   }
 ]
