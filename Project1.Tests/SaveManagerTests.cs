@@ -47,15 +47,17 @@ namespace TheLastSignal.Tests
                 2, new Vector2(100.5f, 80.25f), true, true, true, true,
                 new string?[] { "food", null, "medkit", "battery", null, "tape", null, "key" },
                 "flashlight",
-                "radio");
+                "radio",
+                new[] { "StationEntrance/flashlight-pickup-01", "MainCorridor/food-pickup-01" });
 
             bool saved = SaveManager.TrySave(
                 SavePath, expected, 5, 22, 64, out string saveError);
 
             Assert.True(saved, saveError);
             string[] lines = File.ReadAllLines(SavePath);
-            Assert.Equal(18, lines.Length);
-            Assert.Equal("TLS_SAVE_2", lines[0]);
+            Assert.Equal(21, lines.Length);
+            Assert.Equal("TLS_SAVE_3", lines[0]);
+            Assert.Equal("2", lines[18]);
 
             bool loaded = SaveManager.TryLoad(
                 SavePath, 5, 22, 64, out SaveData? actual, out string loadError);
@@ -71,6 +73,7 @@ namespace TheLastSignal.Tests
             Assert.Equal(expected.InventoryItems, actual.InventoryItems);
             Assert.Equal(expected.EquippedFlashlight, actual.EquippedFlashlight);
             Assert.Equal(expected.EquippedRadio, actual.EquippedRadio);
+            Assert.Equal(expected.CollectedWorldItemIds, actual.CollectedWorldItemIds);
         }
 
         [Fact]
@@ -86,6 +89,44 @@ namespace TheLastSignal.Tests
 
             Assert.False(saved);
             Assert.False(File.Exists(SavePath));
+        }
+
+        [Fact]
+        public void TryLoad_AcceptsVersionTwoSaveAndDefaultsWorldPickupsToUncollected()
+        {
+            string[] lines =
+            {
+                "TLS_SAVE_2", "1", "100", "100", "False", "False", "False", "False",
+                "-", "-", "-", "-", "-", "-", "-", "-", "flashlight", "radio"
+            };
+            File.WriteAllLines(SavePath, lines);
+
+            bool loaded = SaveManager.TryLoad(
+                SavePath, 5, 22, 64, out SaveData? data, out string error);
+
+            Assert.True(loaded, error);
+            Assert.NotNull(data);
+            Assert.Empty(data!.CollectedWorldItemIds);
+            Assert.Equal("flashlight", data.EquippedFlashlight);
+            Assert.Equal("radio", data.EquippedRadio);
+        }
+
+        [Fact]
+        public void TryLoad_RejectsMalformedWorldPickupSnapshot()
+        {
+            string[] lines =
+            {
+                "TLS_SAVE_3", "1", "100", "100", "False", "False", "False", "False",
+                "-", "-", "-", "-", "-", "-", "-", "-", "flashlight", "radio",
+                "2", "StationEntrance/flashlight-pickup-01", "invalid-id"
+            };
+            File.WriteAllLines(SavePath, lines);
+
+            bool loaded = SaveManager.TryLoad(
+                SavePath, 5, 22, 64, out SaveData? data, out _);
+
+            Assert.False(loaded);
+            Assert.Null(data);
         }
 
         [Fact]
