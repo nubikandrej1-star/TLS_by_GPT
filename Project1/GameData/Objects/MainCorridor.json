@@ -139,6 +139,7 @@
     "colorR": 154,
     "colorG": 135,
     "colorB": 94,
-    "itemId": "food"
+    "itemId": "food",
+    "objectId": "food-pickup-01"
   }
 ]
