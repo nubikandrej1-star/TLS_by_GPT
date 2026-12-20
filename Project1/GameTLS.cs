@@ -40,7 +40,6 @@ namespace The_Last_Signal
         private PauseMenu _pauseMenu = default!;
         private GameHud _hud = default!;
         private bool _menuOpen;
-        private bool _inventoryOpen;
         private bool _equipmentOpen;
         private bool _gameOver;
         private int _selectedInventorySlot;
@@ -356,7 +355,6 @@ namespace The_Last_Signal
             if (_survival.IsDead)
             {
                 _gameOver = true;
-                _inventoryOpen = false;
                 _radioAudio?.Stop();
                 _menuMusic.Stop();
                 _message = "SIGNAL LOST";
@@ -424,7 +422,6 @@ namespace The_Last_Signal
         {
             _gameOver = false;
             _menuOpen = false;
-            _inventoryOpen = false;
             _progression.CurrentRoomIndex = 0;
             _progression.PowerRestored = false;
             _progression.TerminalRead = false;
