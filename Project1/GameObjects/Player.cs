@@ -10,11 +10,14 @@ namespace TLS.GameObjects
         private static Player? _elum;
         private readonly AnimatedCollisionObject _collisionSprite;
         private readonly Texture2D _texture;
+        private readonly PlayerAnimationController _animation = new PlayerAnimationController();
 
         private Player(Texture2D texture2D)
         {
             _texture = texture2D;
-            _collisionSprite = new AnimatedCollisionObject(texture2D, new Rectangle(1, 0, 22, 64));
+            _collisionSprite = new AnimatedCollisionObject(
+                texture2D,
+                PlayerTextureFactory.GetFrameRectangle(_animation.Facing, _animation.FrameIndex));
         }
 
         public static Player CreatePlayer(Texture2D texture2D)
@@ -32,15 +35,21 @@ namespace TLS.GameObjects
         public Rectangle Bounds => _collisionSprite.Hitbox;
         public Vector2 Position => _collisionSprite.Position;
         public Vector2 FacingDirection { get; private set; } = Vector2.UnitX;
+        public PlayerFacingDirection SpriteFacingDirection => _animation.Facing;
+        public int AnimationFrameIndex => _animation.FrameIndex;
+        public bool IsMoving => _animation.IsMoving;
 
         public void Draw(SpriteBatch spriteBatch)
         {
+            _collisionSprite.Region.SourceRectangle =
+                PlayerTextureFactory.GetFrameRectangle(_animation.Facing, _animation.FrameIndex);
             _collisionSprite.Draw(spriteBatch);
+
             Rectangle marker = GetFacingMarkerBounds(Bounds, FacingDirection);
-            spriteBatch.Draw(_texture, marker, new Rectangle(9, 10, 1, 1), new Color(205, 226, 194));
+            spriteBatch.Draw(_texture, marker, PlayerTextureFactory.MarkerPixel, new Color(205, 226, 194));
             if (Math.Abs(FacingDirection.X) > Math.Abs(FacingDirection.Y))
                 spriteBatch.Draw(_texture, new Rectangle(marker.X, marker.Y + 2, marker.Width, 1),
-                    new Rectangle(9, 10, 1, 1), new Color(119, 167, 145));
+                    PlayerTextureFactory.MarkerPixel, new Color(119, 167, 145));
         }
 
         public static Rectangle GetFacingMarkerBounds(Rectangle bounds, Vector2 facing)
@@ -57,14 +66,15 @@ namespace TLS.GameObjects
             float speed = state.IsKeyDown(Keys.LeftShift) ? 330f : 165f;
             Vector2 direction = GetMovementDirection(state);
 
+            _animation.Update(direction, gameTime.ElapsedGameTime);
+            _collisionSprite.Region.SourceRectangle =
+                PlayerTextureFactory.GetFrameRectangle(_animation.Facing, _animation.FrameIndex);
+
             if (direction == Vector2.Zero)
                 return;
 
-            if (direction.X > 0f)
-                _collisionSprite.Effects = SpriteEffects.None;
-            else if (direction.X < 0f)
-                _collisionSprite.Effects = SpriteEffects.FlipHorizontally;
-
+            // Sprite direction is selected from the dominant axis, but the flashlight
+            // keeps the full normalized movement vector for diagonal aiming.
             FacingDirection = ResolveFacingDirection(direction, FacingDirection);
             float moveX = direction.X * speed * deltaTime;
             float moveY = direction.Y * speed * deltaTime;
@@ -97,8 +107,8 @@ namespace TLS.GameObjects
         }
 
         /// <summary>
-        /// Updates facing only when movement input is present; idle input preserves
-        /// the previous direction so the flashlight does not snap back to a default.
+        /// Updates flashlight facing only when movement input is present; idle input
+        /// preserves the previous direction so the beam does not snap back to a default.
         /// </summary>
         public static Vector2 ResolveFacingDirection(Vector2 movementDirection, Vector2 currentFacing)
         {
@@ -112,6 +122,9 @@ namespace TLS.GameObjects
         public void TeleportTo(Vector2 position)
         {
             _collisionSprite.Position = position;
+            _animation.Stop();
+            _collisionSprite.Region.SourceRectangle =
+                PlayerTextureFactory.GetFrameRectangle(_animation.Facing, _animation.FrameIndex);
         }
     }
 }

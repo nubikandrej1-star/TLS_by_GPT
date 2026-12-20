@@ -1697,3 +1697,41 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Inspect title menu and intro cutscene layout code. Add viewport-aware scaling/anchoring tests for 16:9 and 4:3 presentation without changing the 640x360 world coordinate system.
 5. Integrate selected environmental discoveries with `InvestigationJournal` using stable IDs so repeated inspections do not duplicate entries.
 6. Launch the game on a supported desktop environment and visually inspect the three utility rooms, player animation, title menu, and cutscene. Record screenshots/resolutions only when actually captured.
+
+
+## Stage: four-direction player sprite atlas and deterministic walking animation (2026-12-20)
+
+### Pre-development analysis
+- Confirmed branch `TLS/gpt` at `6fe2c6ef65e48e36db7215d0509e15f9099896de`; both .NET CI and lighting integration workflows completed successfully on that exact head.
+- Re-read `TLS rules.txt`, the full game concept, and the technical requirements document.
+- Inspected `Player.cs`, `PlayerTextureFactory.cs`, `Collision.cs`, `TextureAtlas.cs`, existing player-facing tests, both test project files, and the GameTLS update/draw flow.
+- The existing player texture was one 22x64 static frame in a 24x64 texture. The player had normalized facing and the flashlight followed it, but the character artwork itself did not change for vertical movement.
+- `AnimatedCollisionObject` can change its draw region without changing its independently stored hitbox. The player uses a fixed 22x64 collision rectangle, so the new atlas can retain that exact collision footprint.
+- The movement vector is normalized for diagonal movement. The flashlight should keep that full vector; only the sprite animation should resolve to the dominant cardinal direction.
+
+### Implemented
+- Added `PlayerAnimationController` with four cardinal facing states, one idle frame and three looping walk frames per direction.
+- Added deterministic 120 ms frame timing, idle reset, direction-change reset, and stable vertical resolution for exact diagonal ties.
+- Expanded `PlayerTextureFactory` into a 4-direction x 4-frame pixel-art atlas. North, south, east, and west views have distinct silhouette details; walking frames animate the limbs and body.
+- Preserved 22x64 source frames and the existing 24-pixel cell gutters. The resulting texture atlas is 96x256.
+- Updated `Player` to select atlas frames from the controller while leaving movement collision, normalized flashlight-facing vector, speed, and room collision checks intact.
+- Teleporting the player now resets the walk cycle to its idle frame.
+- Added tests for atlas bounds/gutters, direction-to-frame mapping, frame progression, direction-change reset, idle reset, invalid elapsed time, and dominant-axis diagonal selection.
+
+### Verification
+- Previous head's .NET and lighting workflows were both green before this stage.
+- Fresh Release build and both test projects must pass on the new commit before this stage is marked CI-verified.
+- Runtime visual inspection is still required to judge the sprite's silhouette and animation readability at game scale. No desktop capture is claimed.
+
+### Known limitations
+- The atlas is generated procedurally in code rather than authored as an external Aseprite sprite sheet.
+- Walk animation is a short three-frame loop; there is no separate sprint animation or footstep audio synchronization.
+- The player's flashlight continues to aim along the full movement vector while the body art chooses one cardinal direction. This is intentional to preserve smooth diagonal aiming.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check the newest .NET and lighting workflow runs for the exact `TLS/gpt` branch head; inspect actual failed job logs if either workflow fails.
+2. If CI passes, launch the desktop game and inspect all four directions, idle poses, walking cycle timing, diagonal movement, flashlight alignment, and collision at 960x540 and fullscreen.
+3. If the profile sprites appear too wide or the back-facing radio pack overlaps the coat, adjust only the corresponding atlas drawing helpers and add pixel-level tests where useful.
+4. Implement stable-ID journal discovery for environmental props with non-empty inspection text, ensuring repeated inspection never duplicates an entry.
+5. Add lighting contributions for grow lamps through the existing lighting renderer without coupling room JSON parsing to GPU resources.
+6. Continue to keep all work on `TLS/gpt`.
