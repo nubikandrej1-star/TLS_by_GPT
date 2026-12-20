@@ -14,6 +14,20 @@ namespace TLS.Systems
         public bool IsCollected(string worldItemId) =>
             !string.IsNullOrWhiteSpace(worldItemId) && _collected.Contains(worldItemId);
 
+        public bool TryCollect(string worldItemId, InventoryComponent inventory)
+        {
+            if (inventory == null || !IsValidId(worldItemId) || _collected.Contains(worldItemId))
+                return false;
+
+            int separator = worldItemId.IndexOf('/');
+            string itemId = worldItemId.Substring(separator + 1);
+            if (!inventory.TryAdd(itemId))
+                return false;
+
+            _collected.Add(worldItemId);
+            return true;
+        }
+
         public bool TryMarkCollected(string worldItemId)
         {
             if (!IsValidId(worldItemId))
