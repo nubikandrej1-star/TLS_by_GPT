@@ -33,5 +33,7 @@ namespace TLS.GameData
         public int TargetX { get; set; }
         public int TargetY { get; set; }
         public string? InteractionText { get; set; }
+        public string? ItemId { get; set; }
+        public string? ObjectId { get; set; }
     }
 }
