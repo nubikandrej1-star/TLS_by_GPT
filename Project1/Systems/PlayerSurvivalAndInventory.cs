@@ -257,9 +257,14 @@ namespace TLS.Systems
             if (IsDead || elapsedSeconds == 0f)
                 return;
 
-            Hunger = Math.Max(0f, Hunger - HungerLossPerMinute * elapsedSeconds / 60f);
-            if (Hunger <= 0f)
-                Health = Math.Max(0f, Health - StarvationDamagePerSecond * elapsedSeconds);
+            float hungerDrainPerSecond = HungerLossPerMinute / 60f;
+            float secondsUntilStarvation = Hunger <= 0f ? 0f : Hunger / hungerDrainPerSecond;
+            Hunger = Math.Max(0f, Hunger - hungerDrainPerSecond * elapsedSeconds);
+
+            // Only the portion of this update after hunger reaches zero causes damage.
+            float starvationSeconds = Math.Max(0f, elapsedSeconds - secondsUntilStarvation);
+            if (starvationSeconds > 0f)
+                Health = Math.Max(0f, Health - StarvationDamagePerSecond * starvationSeconds);
         }
 
         public void RestoreHunger(float amount)
