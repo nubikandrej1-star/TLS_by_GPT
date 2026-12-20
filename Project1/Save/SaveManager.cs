@@ -43,7 +43,7 @@ namespace The_Last_Signal
     }
 
     /// <summary>
-    /// Reads and writes TLS_SAVE_1 checkpoints without partially applying invalid data
+    /// Reads and writes TLS_SAVE_2 checkpoints while retaining TLS_SAVE_1 compatibility and without partially applying invalid data
     /// or overwriting a valid checkpoint until a complete replacement is ready.
     /// </summary>
     public static class SaveManager
