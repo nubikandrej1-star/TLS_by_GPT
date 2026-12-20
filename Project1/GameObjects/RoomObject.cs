@@ -27,6 +27,7 @@ namespace TLS.GameObjects
         public Vector2 TargetPosition { get; }
         public string InteractionText { get; }
         public string? ItemId { get; }
+        public string? WorldItemId { get; }
 
         public RoomObject(
             RoomObjectType type,
@@ -38,7 +39,8 @@ namespace TLS.GameObjects
             Vector2 targetPosition = default,
             string interactionText = "",
             bool blocksLight = false,
-            string? itemId = null)
+            string? itemId = null,
+            string? worldItemId = null)
         {
             Type = type;
             Bounds = bounds;
@@ -50,6 +52,7 @@ namespace TLS.GameObjects
             InteractionText = interactionText;
             BlocksLight = blocksLight;
             ItemId = itemId;
+            WorldItemId = worldItemId;
         }
     }
 }
