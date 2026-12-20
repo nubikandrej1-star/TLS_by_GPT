@@ -52,7 +52,7 @@ public sealed class InventoryComponentTests
 
         Assert.Equal("radio", inventory.GetEquipped(EquipmentSlot.Radio));
         Assert.Equal("flashlight", inventory.GetEquipped(EquipmentSlot.Flashlight));
-        Assert.Equal("flashlight", inventory.GetItem(0));
+        Assert.Equal("flashlight", inventory.GetItem(2));
     }
 
     [Fact]
