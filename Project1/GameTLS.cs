@@ -72,6 +72,10 @@ namespace The_Last_Signal
             _player = Player.CreatePlayer(Content.Load<Texture2D>("Textures/PlayerAtlas"));
             _theme = Content.Load<Song>("Songs/Alone");
             _radioAudio = new RadioAudioSystem();
+            _inventory.TryAdd("flashlight");
+            _inventory.TryEquip(0, EquipmentSlot.Flashlight);
+            _inventory.TryAdd("radio");
+            _inventory.TryEquip(0, EquipmentSlot.Radio);
             string gameDataDirectory = Path.Combine(AppContext.BaseDirectory, "GameData");
             _rooms = RoomDataLoader.LoadMap(
                 Path.Combine(gameDataDirectory, "Maps", "Station.json"),
