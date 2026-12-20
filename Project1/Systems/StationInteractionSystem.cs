@@ -28,6 +28,7 @@ namespace TLS.Systems
         private readonly StationProgressionState _state;
         private readonly Action<string, float> _setMessage;
         private readonly Action<float> _setMusicVolume;
+        private readonly GeneratorPowerSystem _generator;
 
         public StationInteractionSystem(
             IReadOnlyList<StationRoom> rooms,
@@ -35,7 +36,8 @@ namespace TLS.Systems
             RadioAudioSystem? radioAudio,
             StationProgressionState state,
             Action<string, float> setMessage,
-            Action<float> setMusicVolume)
+            Action<float> setMusicVolume,
+            GeneratorPowerSystem? generator = null)
         {
             _rooms = rooms ?? throw new ArgumentNullException(nameof(rooms));
             _radio = radio ?? throw new ArgumentNullException(nameof(radio));
@@ -43,6 +45,7 @@ namespace TLS.Systems
             _state = state ?? throw new ArgumentNullException(nameof(state));
             _setMessage = setMessage ?? throw new ArgumentNullException(nameof(setMessage));
             _setMusicVolume = setMusicVolume ?? throw new ArgumentNullException(nameof(setMusicVolume));
+            _generator = generator ?? new GeneratorPowerSystem();
         }
 
         public void Interact(Rectangle playerBounds, Action<Vector2> teleport)
@@ -64,15 +67,21 @@ namespace TLS.Systems
             switch (target.Type)
             {
                 case RoomObjectType.Generator:
-                    if (!_state.PowerRestored)
+                    if (!_generator.TryStart())
                     {
-                        _state.PowerRestored = true;
-                        _radioAudio?.PlayPowerRestored();
-                        foreach (StationRoom stationRoom in _rooms)
-                            stationRoom.SetPower(true);
-                        _setMessage("The generator coughs back to life. Somewhere, a relay clicks.", 5f);
-                        _setMusicVolume(0.38f);
+                        _setMessage("The generator is out of fuel. The bunker falls silent again.", 5f);
+                        break;
                     }
+
+                    bool firstStart = !_state.PowerRestored;
+                    _state.PowerRestored = true;
+                    _radioAudio?.PlayPowerRestored();
+                    foreach (StationRoom stationRoom in _rooms)
+                        stationRoom.SetPower(true);
+                    _setMessage(firstStart
+                        ? "The generator coughs back to life. Somewhere, a relay clicks."
+                        : "The generator catches again. The remaining fuel is running low.", 5f);
+                    _setMusicVolume(0.38f);
                     break;
 
                 case RoomObjectType.Terminal:
