@@ -200,8 +200,8 @@ namespace The_Last_Signal
                     isCurrent
                         ? lines.Skip(8).Take(InventoryComponent.Capacity).Select(ParseItemId).ToArray()
                         : null,
-                    isCurrent ? ParseItemId(lines[16]) : null,
-                    isCurrent ? ParseItemId(lines[17]) : null);
+                    isCurrent ? ParseItemId(lines[16]) : isLegacy ? "flashlight" : null,
+                    isCurrent ? ParseItemId(lines[17]) : isLegacy ? "radio" : null);
 
                 if (!IsValid(candidate, roomCount, playerWidth, playerHeight))
                 {
