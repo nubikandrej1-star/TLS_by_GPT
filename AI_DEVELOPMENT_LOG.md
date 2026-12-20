@@ -1332,3 +1332,14 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 6. Run Release solution build and both test suites in CI. Do not infer visual correctness from CI.
 7. If a desktop runtime becomes available, inspect the scene at 960x540 and other supported viewport sizes. Check that no persistent HUD panel obscures the lower half of the game world and that equipment UI is only visible on H.
 8. Preserve the existing save schema and dedicated flashlight inventory semantics. Do not change other branches.
+
+
+### CI correction after the first HUD integration attempt
+- Inspected the failed GitHub Actions build logs rather than treating the initial failure as a test-only issue.
+- The compiler identified literal escaped newline sequences accidentally written into `GameTLS.cs` and `PauseMenu.cs`. These produced CS1056 and follow-on syntax errors.
+- Replaced the literal sequences with real source line breaks and removed a duplicated HUD disposal call.
+- Correction commits:
+  - `7ed9c95a3a60bbd8523b30b75e41f040694f034c`
+  - `ee5fd6387e50fca36f2035470195cb3c19e2f142`
+  - `6cd54a6c6a43fb1b9a2b572eeb964fff2a680e41`
+- New CI runs were queued for the corrected branch head. Build and test success remains pending.
