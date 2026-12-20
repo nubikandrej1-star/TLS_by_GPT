@@ -21,8 +21,16 @@ public sealed class WorldPickupStateTests
     public void TryCollect_WhenInventoryIsFullLeavesPickupUncollected()
     {
         var inventory = new PlayerInventory();
-        for (int i = 0; i < PlayerInventory.CarriedSlotCount; i++)
-            Assert.True(inventory.TryAdd((InventoryItemKind)((int)InventoryItemKind.Food + i)));
+        InventoryItemKind[] carriedKinds =
+        {
+            InventoryItemKind.Food,
+            InventoryItemKind.Battery,
+            InventoryItemKind.Fuse,
+            InventoryItemKind.Key,
+            InventoryItemKind.Tape
+        };
+        foreach (InventoryItemKind kind in carriedKinds)
+            Assert.True(inventory.TryAdd(kind));
         var pickups = new WorldPickupState();
 
         Assert.False(pickups.TryCollect("Main-Corridor/food_01", InventoryItemKind.MedicalKit, inventory));
