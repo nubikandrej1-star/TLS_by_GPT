@@ -64,9 +64,7 @@ namespace TLS.Systems
 
         public bool TryAdd(string? itemId)
         {
-            if (!ItemCatalog.TryGet(itemId, out ItemDefinition definition) ||
-                _items.Any(item => string.Equals(item, definition.Id, StringComparison.OrdinalIgnoreCase)) ||
-                _equipment.Values.Any(item => string.Equals(item, definition.Id, StringComparison.OrdinalIgnoreCase)))
+            if (!ItemCatalog.TryGet(itemId, out ItemDefinition definition))
                 return false;
 
             int empty = Array.FindIndex(_items, item => item == null);
