@@ -673,3 +673,6 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - CI for commit 29e14983a287f907d253c6d930eafb2336e2d12d passed: Release build completed with 0 warnings and 0 errors; gameplay/save suite passed 46/46; lighting geometry/integration suite passed 88/88.
 - Earlier CI correctly caught CS0165 in the first snapshot-restore implementation. Rewrote the candidate-copy loop with explicit null and non-null branches; the 29e149 CI run confirms that correction compiles and passes both suites.
 - Subsequent refinements preserve starter flashlight/radio when loading TLS_SAVE_1 and split malformed-item and wrong-equipment-slot regression tests. These latest commits still require fresh CI before this stage can be marked fully verified.
+
+- Follow-up CI on commit c23fb94caa927fbdcf8b89e403feb7bfb17e0042 also passed after adding the legacy starter-equipment defaults and invalid-save validation: Release build 0 warnings/0 errors; gameplay/save tests 47/47; lighting/data tests 88/88.
+- The malformed-load test was then split into separate unknown-item and wrong-equipment-slot tests for precise coverage. The resulting current head still needs its own CI completion.
