@@ -125,6 +125,49 @@ public sealed class StationInteractionSystemTests
         Assert.Contains("receiver wakes", messages[^1].ToLowerInvariant());
     }
 
+
+    [Fact]
+    public void ItemPickup_AddsItemAndRemovesWorldObject()
+    {
+        StationRoom room = CreateRoom("Entrance", new RoomObjectDefinition
+        {
+            Type = "Item", ItemId = "battery", X = 20, Y = 20, Width = 20, Height = 20
+        });
+        var inventory = new InventoryComponent();
+        var messages = new List<string>();
+        var system = new StationInteractionSystem(
+            new[] { room }, new RadioSystem(), null, new StationProgressionState(),
+            (message, _) => messages.Add(message), _ => { }, inventory);
+
+        system.Interact(new Rectangle(22, 22, 10, 10), _ => { });
+
+        Assert.Equal("battery", inventory.GetItem(0));
+        Assert.DoesNotContain(room.Objects, item => item.Type == RoomObjectType.Item);
+        Assert.Contains("Battery added", messages[^1]);
+    }
+
+    [Fact]
+    public void ItemPickup_WhenInventoryIsFullLeavesWorldObjectInRoom()
+    {
+        StationRoom room = CreateRoom("Entrance", new RoomObjectDefinition
+        {
+            Type = "Item", ItemId = "battery", X = 20, Y = 20, Width = 20, Height = 20
+        });
+        var inventory = new InventoryComponent();
+        for (int i = 0; i < InventoryComponent.Capacity; i++)
+            Assert.True(inventory.TryAdd("food"));
+        var messages = new List<string>();
+        var system = new StationInteractionSystem(
+            new[] { room }, new RadioSystem(), null, new StationProgressionState(),
+            (message, _) => messages.Add(message), _ => { }, inventory);
+
+        system.Interact(new Rectangle(22, 22, 10, 10), _ => { });
+
+        Assert.Equal(8, inventory.Count);
+        Assert.Contains(room.Objects, item => item.Type == RoomObjectType.Item);
+        Assert.Contains("Inventory full", messages[^1]);
+    }
+
     private static StationRoom CreateRoom(string name, params RoomObjectDefinition[] objects) =>
         new(new RoomDefinition { Name = name, Objects = new List<RoomObjectDefinition>(objects) }, null!);
 
