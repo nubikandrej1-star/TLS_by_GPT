@@ -61,8 +61,20 @@ namespace TLS.UI
                 state.PowerRestored ? new Color(126, 194, 145) : new Color(190, 126, 105));
             DrawMenuShortcut(batch, width);
             DrawFlashlightStatus(batch, width, state);
+            DrawGeneratorStatus(batch, width, state);
         }
 
+
+
+        private void DrawGeneratorStatus(SpriteBatch batch, int width, GameHudState state)
+        {
+            int x = width - 405;
+            batch.DrawString(_font,
+                state.GeneratorPowered ? "GENERATOR  " + (int)MathF.Round(state.GeneratorFuelFraction * 100f) + "%"
+                                       : "GENERATOR  OFF",
+                new Vector2(x, 31),
+                state.GeneratorPowered ? new Color(126, 194, 145) : new Color(190, 126, 105));
+        }
 
         private void DrawFlashlightStatus(SpriteBatch batch, int width, GameHudState state)
         {
@@ -243,5 +255,7 @@ namespace TLS.UI
         float VisualTime,
         float FlashlightBattery,
         bool FlashlightOn,
-        bool FlashlightIlluminating);
+        bool FlashlightIlluminating,
+        bool GeneratorPowered,
+        float GeneratorFuelFraction);
 }
