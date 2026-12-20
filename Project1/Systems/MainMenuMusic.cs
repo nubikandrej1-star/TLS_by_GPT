@@ -37,7 +37,7 @@ namespace TLS.Systems
 
         public void SetVolume(float volume)
         {
-            _volume = Math.Clamp(volume, 0f, 1f);
+            _volume = 0.34f * Math.Clamp(volume, 0f, 1f);
             if (_instance != null)
                 _instance.Volume = _volume;
         }
