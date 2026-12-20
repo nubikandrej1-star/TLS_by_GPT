@@ -42,7 +42,8 @@ namespace TLS.GameObjects
                     item.TargetRoom,
                     new Vector2(item.TargetX, item.TargetY),
                     item.InteractionText ?? string.Empty,
-                    item.BlocksLight));
+                    item.BlocksLight,
+                    item.ItemId));
             }
         }
 
@@ -69,6 +70,8 @@ namespace TLS.GameObjects
             return blockers;
         }
 
+        public bool TryRemoveObject(RoomObject target) => _objects.Remove(target);
+
         public bool Intersects(Rectangle rectangle)
         {
             foreach (RoomObject obj in _objects)
@@ -88,6 +91,7 @@ namespace TLS.GameObjects
                 if (obj.Type == RoomObjectType.Generator && !PowerRestored) return obj;
                 if (obj.Type == RoomObjectType.Terminal && PowerRestored) return obj;
                 if (obj.Type == RoomObjectType.Radio) return obj;
+                if (obj.Type == RoomObjectType.Item) return obj;
                 // Keep locked doors discoverable so the HUD can explain why they
                 // cannot be opened instead of silently reporting no interaction. 
                 if (obj.Type == RoomObjectType.Door) return obj;
@@ -174,7 +178,7 @@ namespace TLS.GameObjects
                     batch.Draw(_pixel, new Rectangle(b.X + 11, b.Bottom - 9, b.Width - 22, 2), new Color(90, 101, 105));
                     break;
 
-                case RoomObjectType.Decoration:
+                case RoomObjectType.Item:\n                    batch.Draw(_pixel, new Rectangle(b.X + b.Width / 4, b.Y + b.Height / 4, Math.Max(2, b.Width / 2), Math.Max(2, b.Height / 2)), new Color(35, 43, 44));\n                    batch.Draw(_pixel, new Rectangle(b.X + b.Width / 2 - 2, b.Y + 3, 4, Math.Max(2, b.Height - 6)), new Color(220, 194, 133));\n                    break;\n\n                case RoomObjectType.Decoration:
                     batch.Draw(_pixel, new Rectangle(b.X, b.Y, b.Width, 2), new Color(122, 127, 130, 70));
                     batch.Draw(_pixel, new Rectangle(b.X + 5, b.Bottom - 3, Math.Max(1, b.Width - 10), 2), new Color(9, 12, 17, 130));
                     break;
