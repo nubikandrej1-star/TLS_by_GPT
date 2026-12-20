@@ -1136,3 +1136,37 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 3. Review `LightingRenderer.Render()` call patterns to determine whether an explicit reusable output-buffer API would remove the remaining point-list allocations without exposing mutable shared state.
 4. Add allocation benchmarks for representative station-room blocker counts before considering spatial indexing or ray-loop changes.
 5. Keep all changes on `TLS/gpt`; preserve the concept's cone flashlight and dynamic shadow behavior.
+
+
+## Stage: transactional equipment transfers (2026-12-20)
+
+### Analysis
+- Confirmed the active branch is `TLS/gpt` and read `TLS rules.txt`, `TLS concept.txt`, and the existing development log.
+- Inspected `PlayerSurvivalAndInventory.cs`, `PlayerSurvivalAndInventoryTests.cs`, `RoomObject.cs`, `RoomDefinition.cs`, `RoomDataLoader.cs`, `StationRoom.cs`, `StationInteractionSystem.cs`, and the relevant `GameTLS.Update()` / `Draw()` paths.
+- The inventory already supports five carried slots, a dedicated flashlight, and five typed equipment slots. Existing equip logic only assigned an enum to a slot and did not move the corresponding item from the carried inventory.
+- A direct unequip operation could otherwise lose gear when the carried inventory is full. Equipment effects are not defined yet, so this stage limits itself to safe item transfer and compatibility.
+
+### Implemented
+- Added `PlayerInventory.TryEquipFromCarried`: validates the carried index, requires a single equipment item, checks slot compatibility, and atomically swaps currently equipped gear back into the same carried slot.
+- Added `PlayerInventory.TryUnequipToCarried`: moves equipped gear to the first empty carried slot and leaves equipment unchanged if inventory capacity is exhausted.
+- Centralized equipment-slot compatibility in one helper used by both direct equipment assignment and transfer validation.
+- Added tests for successful gear swap, incompatible gear, stacked gear rejection, and full-inventory unequip refusal followed by successful transfer when a slot becomes free.
+
+### Verification
+- Source-level review completed for the modified methods and test cases.
+- Automated .NET build and tests have not yet run. GitHub Actions must verify the new commit before this stage is considered build/test passed.
+- Desktop MonoGame runtime inspection remains unavailable.
+
+### Outstanding issues
+- Room item definitions, rendering, pickup, and inventory-capacity feedback are not yet integrated.
+- The inventory currently has five carried slots plus the dedicated flashlight. The concept's eight-slot capacity still needs a deliberate migration that preserves save-file compatibility.
+- Equipment stat effects remain undefined in the concept and are intentionally not invented.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check .NET and lighting workflow results for this commit and inspect failed job logs.
+2. Add an explicit item identifier to room-object JSON definitions and validate it against supported inventory item kinds.
+3. Add non-blocking, visible world-item objects to `StationRoom`, with safe removal after successful pickup.
+4. Extend `StationInteractionSystem` to pick up items into `PlayerInventory`; on full inventory, preserve the world item and show a clear message.
+5. Add tests for valid/invalid item definitions, pickup success, repeated pickup prevention, and inventory overflow.
+6. Integrate equipment transfer controls into the inventory overlay only after its layout and selection model are inspected; preserve save serialization and compatibility.
+7. Keep every change on `TLS/gpt` and update this log after verified work.

@@ -84,6 +84,55 @@ namespace TheLastSignal.Tests
         }
 
         [Fact]
+        public void Inventory_EquipFromCarriedTransfersItemWithoutLosingPreviousGear()
+        {
+            PlayerInventory inventory = new PlayerInventory();
+            Assert.True(inventory.TryAdd(InventoryItemKind.Jacket));
+            Assert.True(inventory.TryEquip(EquipmentSlot.Body, InventoryItemKind.Gloves));
+
+            Assert.True(inventory.TryEquipFromCarried(0, EquipmentSlot.Body));
+
+            Assert.Equal(InventoryItemKind.Jacket, inventory.Equipment[EquipmentSlot.Body]);
+            Assert.Equal(InventoryItemKind.Gloves, inventory.CarriedItems[0].Kind);
+            Assert.Equal(1, inventory.CarriedItems[0].Quantity);
+        }
+
+        [Fact]
+        public void Inventory_EquipFromCarriedRejectsIncompatibleOrStackedItemsAtomically()
+        {
+            PlayerInventory inventory = new PlayerInventory();
+            Assert.True(inventory.TryAdd(InventoryItemKind.Boots, 2));
+
+            Assert.False(inventory.TryEquipFromCarried(0, EquipmentSlot.Head));
+            Assert.False(inventory.TryEquipFromCarried(0, EquipmentSlot.Feet));
+            Assert.Equal(InventoryItemKind.Boots, inventory.CarriedItems[0].Kind);
+            Assert.Equal(2, inventory.CarriedItems[0].Quantity);
+            Assert.Equal(InventoryItemKind.None, inventory.Equipment[EquipmentSlot.Feet]);
+        }
+
+        [Fact]
+        public void Inventory_UnequipRequiresFreeCarriedSlotAndPreservesGearWhenFull()
+        {
+            PlayerInventory inventory = new PlayerInventory();
+            Assert.True(inventory.TryEquip(EquipmentSlot.Feet, InventoryItemKind.Boots));
+            InventoryItemKind[] carried =
+            {
+                InventoryItemKind.Food, InventoryItemKind.MedicalKit,
+                InventoryItemKind.Battery, InventoryItemKind.Fuse, InventoryItemKind.Key
+            };
+            for (int i = 0; i < carried.Length; i++)
+                Assert.True(inventory.TryAdd(carried[i]));
+
+            Assert.False(inventory.TryUnequipToCarried(EquipmentSlot.Feet));
+            Assert.Equal(InventoryItemKind.Boots, inventory.Equipment[EquipmentSlot.Feet]);
+
+            Assert.True(inventory.TryRemove(2));
+            Assert.True(inventory.TryUnequipToCarried(EquipmentSlot.Feet));
+            Assert.Equal(InventoryItemKind.None, inventory.Equipment[EquipmentSlot.Feet]);
+            Assert.Equal(InventoryItemKind.Boots, inventory.CarriedItems[2].Kind);
+        }
+
+        [Fact]
         public void Inventory_RemoveDecrementsStackAndClearsAtZero()
         {
             PlayerInventory inventory = new PlayerInventory();

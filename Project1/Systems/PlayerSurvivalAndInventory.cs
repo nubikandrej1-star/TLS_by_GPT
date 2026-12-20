@@ -83,20 +83,64 @@ namespace TLS.Systems
             return true;
         }
 
+        /// <summary>
+        /// Moves a single equipment item from a carried slot into its compatible
+        /// equipment slot. If that slot is occupied, the previous item is swapped
+        /// into the carried slot so the operation never destroys an item.
+        /// </summary>
+        public bool TryEquipFromCarried(int carriedSlot, EquipmentSlot equipmentSlot)
+        {
+            if ((uint)carriedSlot >= CarriedSlotCount || !_equipment.ContainsKey(equipmentSlot))
+                return false;
+
+            ItemStack carried = _carried[carriedSlot];
+            if (carried.IsEmpty || carried.Quantity != 1 || !IsCompatible(equipmentSlot, carried.Kind))
+                return false;
+
+            InventoryItemKind previous = _equipment[equipmentSlot];
+            _equipment[equipmentSlot] = carried.Kind;
+            _carried[carriedSlot] = previous == InventoryItemKind.None
+                ? ItemStack.Empty
+                : new ItemStack(previous, 1);
+            return true;
+        }
+
+        /// <summary>Moves equipped gear into the first free carried slot.</summary>
+        public bool TryUnequipToCarried(EquipmentSlot equipmentSlot)
+        {
+            if (!_equipment.TryGetValue(equipmentSlot, out InventoryItemKind equipped) ||
+                equipped == InventoryItemKind.None)
+                return false;
+
+            for (int i = 0; i < _carried.Length; i++)
+            {
+                if (!_carried[i].IsEmpty)
+                    continue;
+
+                _carried[i] = new ItemStack(equipped, 1);
+                _equipment[equipmentSlot] = InventoryItemKind.None;
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsCompatible(EquipmentSlot slot, InventoryItemKind item) => slot switch
+        {
+            EquipmentSlot.Head => item == InventoryItemKind.Headwear,
+            EquipmentSlot.Body => item == InventoryItemKind.Jacket,
+            EquipmentSlot.Hands => item == InventoryItemKind.Gloves,
+            EquipmentSlot.Feet => item == InventoryItemKind.Boots,
+            EquipmentSlot.Accessory => item == InventoryItemKind.Accessory,
+            _ => false
+        };
+
         public bool TryEquip(EquipmentSlot slot, InventoryItemKind item)
         {
             if (!_equipment.ContainsKey(slot))
                 return false;
 
-            bool compatible = slot switch
-            {
-                EquipmentSlot.Head => item == InventoryItemKind.Headwear,
-                EquipmentSlot.Body => item == InventoryItemKind.Jacket,
-                EquipmentSlot.Hands => item == InventoryItemKind.Gloves,
-                EquipmentSlot.Feet => item == InventoryItemKind.Boots,
-                EquipmentSlot.Accessory => item == InventoryItemKind.Accessory,
-                _ => false
-            };
+            bool compatible = item == InventoryItemKind.None || IsCompatible(slot, item);
 
             if (item != InventoryItemKind.None && !compatible)
                 return false;
