@@ -4,7 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Microsoft.Xna.Framework.Graphics;
-using TLS.GameObjects;\nusing TLS.Systems;
+using TLS.GameObjects;
+using TLS.Systems;
 
 namespace TLS.GameData
 {
@@ -116,7 +117,10 @@ namespace TLS.GameData
                     (long)item.Y + item.Height > StationRoom.RoomHeight)
                     return false;
 
-                if (type == RoomObjectType.Item)\n                    return !string.IsNullOrWhiteSpace(item.ItemId) && ItemCatalog.TryGet(item.ItemId, out _);\n\n                return type != RoomObjectType.Door ||
+                if (type == RoomObjectType.Item)
+                    return !string.IsNullOrWhiteSpace(item.ItemId) && ItemCatalog.TryGet(item.ItemId, out _);
+
+                return type != RoomObjectType.Door ||
                        (item.TargetRoom >= 0 && item.TargetRoom < roomCount &&
                         item.TargetX >= 0 && item.TargetX < StationRoom.RoomWidth &&
                         item.TargetY >= 0 && item.TargetY < StationRoom.RoomHeight);
