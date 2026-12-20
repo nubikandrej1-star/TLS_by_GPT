@@ -28,6 +28,10 @@ namespace The_Last_Signal
         private readonly StationProgressionState _progression = new();
         private StationInteractionSystem _interactionSystem = default!;
         private readonly RadioSystem _radio = new RadioSystem();
+        private readonly FlashlightSystem _flashlight = new FlashlightSystem();
+        private readonly GeneratorPowerSystem _generator = new GeneratorPowerSystem();
+        private PlayerSurvivalState _survival = new PlayerSurvivalState();
+        private PlayerInventory _inventory = new PlayerInventory();
         private RadioAudioSystem? _radioAudio;
         private KeyboardState _previousKeyboard;
         private string _message = "You are alone. Find out why the station went silent.";
@@ -36,6 +40,16 @@ namespace The_Last_Signal
         private PauseMenu _pauseMenu = default!;
         private GameHud _hud = default!;
         private bool _menuOpen;
+        private bool _inventoryOpen;
+        private bool _gameOver;
+        private int _selectedInventorySlot;
+        private enum StartupState { Intro, MainMenu, Gameplay }
+        private StartupState _startupState = StartupState.Intro;
+        private IntroCutscene _intro = default!;
+        private MainMenuScreen _mainMenu = default!;
+        private MainMenuMusic _menuMusic = default!;
+        private GameSettings _settings = default!;
+        private string _settingsPath = string.Empty;
         private MouseState _previousMouse;
         private float _visualTime;
 
@@ -65,6 +79,18 @@ namespace The_Last_Signal
             _pixel.SetData(new[] { Color.White });
             _hudFont = Content.Load<SpriteFont>("Fonts/Hud");
             _pauseMenu = new PauseMenu(_pixel, _hudFont);
+            _intro = new IntroCutscene(_pixel, _hudFont);
+            _mainMenu = new MainMenuScreen(_pixel, _hudFont);
+            string settingsDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "TheLastSignal");
+            Directory.CreateDirectory(settingsDirectory);
+            _settingsPath = Path.Combine(settingsDirectory, "settings.json");
+            _settings = GameSettingsStore.Load(_settingsPath);
+            _menuMusic = new MainMenuMusic();
+            _menuMusic.SetVolume(_settings.MasterVolume);
+            _graphics.IsFullScreen = _settings.Fullscreen;
+            _graphics.ApplyChanges();
             _hud = new GameHud(_pixel, _hudFont);
             _player = Player.CreatePlayer(Content.Load<Texture2D>("Textures/PlayerAtlas"));
             _theme = Content.Load<Song>("Songs/Alone");
@@ -82,7 +108,8 @@ namespace The_Last_Signal
 
             _interactionSystem = new StationInteractionSystem(
                 _rooms, _radio, _radioAudio, _progression, SetMessage,
-                volume => MediaPlayer.Volume = volume);
+                volume => MediaPlayer.Volume = volume * _settings.MasterVolume,
+                _generator);
 
             string saveDirectory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -91,8 +118,8 @@ namespace The_Last_Signal
             _savePath = Path.Combine(saveDirectory, "save.dat");
 
             MediaPlayer.IsRepeating = true;
-            MediaPlayer.Volume = 0.25f;
-            MediaPlayer.Play(_theme);
+            MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
+            MediaPlayer.Stop(); // The opening cinematic is deliberately music-free.
 
             _progression.CurrentRoomIndex = 0;
             _player.TeleportTo(new Vector2(520, 180));
@@ -103,6 +130,69 @@ namespace The_Last_Signal
             KeyboardState keyboard = Keyboard.GetState();
             MouseState mouse = Mouse.GetState();
             _visualTime += (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+            if (_startupState == StartupState.Intro)
+            {
+                if (Pressed(keyboard, Keys.Enter))
+                {
+                    _intro.StopAudio();
+                    EnterMainMenu();
+                }
+                else
+                {
+                    _intro.Update(gameTime);
+                    if (_intro.IsComplete)
+                        EnterMainMenu();
+                }
+
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
+            if (_startupState == StartupState.MainMenu)
+            {
+                MainMenuAction menuAction = _mainMenu.Update(gameTime, keyboard, _previousKeyboard, _settings);
+                if (menuAction == MainMenuAction.StartGame)
+                    StartGameplay();
+                else if (menuAction == MainMenuAction.ExitGame)
+                    Exit();
+                else if (menuAction == MainMenuAction.SettingsChanged)
+                {
+                    if (!GameSettingsStore.TrySave(_settingsPath, _settings))
+                        Serilog.Log.Warning("Could not persist title-screen settings to {SettingsPath}.", _settingsPath);
+                    _menuMusic.SetVolume(_settings.MasterVolume);
+                    MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
+                    if (_graphics.IsFullScreen != _settings.Fullscreen)
+                    {
+                        _graphics.IsFullScreen = _settings.Fullscreen;
+                        _graphics.ApplyChanges();
+                    }
+                }
+
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
+            if (_gameOver)
+            {
+                if (Pressed(keyboard, Keys.Enter) || Pressed(keyboard, Keys.R))
+                    RestartAfterGameOver();
+                else if (Pressed(keyboard, Keys.Escape))
+                {
+                    _gameOver = false;
+                    _startupState = StartupState.MainMenu;
+                    _menuMusic.Play();
+                }
+
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
 
             if (_menuOpen)
             {
@@ -152,6 +242,48 @@ namespace The_Last_Signal
                 return;
             }
 
+            if (_inventoryOpen)
+            {
+                if (Pressed(keyboard, Keys.Escape) || Pressed(keyboard, Keys.I))
+                {
+                    _inventoryOpen = false;
+                }
+                else if (Pressed(keyboard, Keys.Up))
+                {
+                    _selectedInventorySlot = (_selectedInventorySlot + PlayerInventory.CarriedSlotCount) %
+                        (PlayerInventory.CarriedSlotCount + 1);
+                }
+                else if (Pressed(keyboard, Keys.Down))
+                {
+                    _selectedInventorySlot = (_selectedInventorySlot + 1) %
+                        (PlayerInventory.CarriedSlotCount + 1);
+                }
+                else if (Pressed(keyboard, Keys.Enter))
+                {
+                    if (_selectedInventorySlot == 0)
+                        SetMessage("The flashlight is managed with T.", 2f);
+                    else if (InventoryItemUseSystem.TryUse(_inventory, _survival, _selectedInventorySlot - 1))
+                        SetMessage("Item used.", 1.5f);
+                    else
+                        SetMessage("This item cannot be used right now.", 1.5f);
+                }
+
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
+            if (Pressed(keyboard, Keys.I))
+            {
+                _inventoryOpen = true;
+                _selectedInventorySlot = 1;
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
             if (_progression.IsRadioTuning)
             {
                 if (Pressed(keyboard, Keys.Escape))
@@ -193,7 +325,7 @@ namespace The_Last_Signal
                             _progression.SignalHeard = true;
                             _radioAudio?.PlaySignalLock();
                             SetMessage("SIGNAL FOUND: \"...if anyone can hear this, do not come outside...\"", 9f);
-                            MediaPlayer.Volume = 0.5f;
+                            MediaPlayer.Volume = 0.5f * _settings.MasterVolume;
                         }
                         else
                         {
@@ -213,11 +345,41 @@ namespace The_Last_Signal
             if (Pressed(keyboard, Keys.Escape))
                 Exit();
 
+            if (Pressed(keyboard, Keys.T))
+            {
+                if (_flashlight.Toggle())
+                    SetMessage(_flashlight.IsOn ? "Flashlight on." : "Flashlight off.", 1.2f);
+                else
+                    SetMessage("The flashlight battery is empty.", 1.8f);
+            }
+
+            _flashlight.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+            _survival.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+            if (_survival.IsDead)
+            {
+                _gameOver = true;
+                _inventoryOpen = false;
+                _radioAudio?.Stop();
+                MediaPlayer.Stop();
+                _message = "SIGNAL LOST";
+                _messageTime = 0f;
+            }
+            _generator.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+            if (_progression.PowerRestored && !_generator.IsPowered)
+            {
+                _progression.PowerRestored = false;
+                foreach (StationRoom stationRoom in _rooms)
+                    stationRoom.SetPower(false);
+                _radio.SetProgression(false, _progression.TerminalRead);
+                MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
+                SetMessage("The generator dies. Every powered light in the bunker goes dark.", 6f);
+            }
+
             if (Pressed(keyboard, Keys.F5)) SaveGame();
             if (Pressed(keyboard, Keys.F9)) LoadGame();
 
             StationRoom room = _rooms[_progression.CurrentRoomIndex];
-            room.SetPower(_progression.PowerRestored);
+            room.SetPower(_generator.IsPowered);
             _player.Update(gameTime, keyboard, room);
 
             if (Pressed(keyboard, Keys.E))
@@ -226,6 +388,28 @@ namespace The_Last_Signal
             _previousKeyboard = keyboard;
             _previousMouse = mouse;
             base.Update(gameTime);
+        }
+
+        private void EnterMainMenu()
+        {
+            if (_startupState != StartupState.Intro)
+                return;
+
+            _intro.StopAudio();
+            _startupState = StartupState.MainMenu;
+            _menuMusic.Play();
+        }
+
+        private void StartGameplay()
+        {
+            if (_startupState != StartupState.MainMenu)
+                return;
+
+            _menuMusic.Stop();
+            _startupState = StartupState.Gameplay;
+            MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
+            MediaPlayer.Play(_theme);
+            SetMessage("You are alone. Find out why the station went silent.", 8f);
         }
 
         private bool Pressed(KeyboardState state, Keys key) =>
@@ -237,6 +421,33 @@ namespace The_Last_Signal
             _messageTime = seconds;
         }
 
+
+        private void RestartAfterGameOver()
+        {
+            _gameOver = false;
+            _menuOpen = false;
+            _inventoryOpen = false;
+            _progression.CurrentRoomIndex = 0;
+            _progression.PowerRestored = false;
+            _progression.TerminalRead = false;
+            _progression.SignalHeard = false;
+            _progression.GameCompleted = false;
+            _progression.IsRadioTuning = false;
+            _survival = new PlayerSurvivalState();
+            _inventory = new PlayerInventory();
+            _flashlight.Restore(100f, false);
+            _generator.Restore(GeneratorPowerSystem.DefaultFuelSeconds, false);
+            _radio.SetProgression(false, false);
+            _interactionSystem.RefreshRadioState();
+            foreach (StationRoom stationRoom in _rooms)
+                stationRoom.SetPower(false);
+            _player.TeleportTo(new Vector2(520, 180));
+            _startupState = StartupState.Gameplay;
+            MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
+            MediaPlayer.Play(_theme);
+            SetMessage("You are alone. Find out why the station went silent.", 8f);
+        }
+
         private void SaveGame()
         {
             SaveData data = new SaveData(
@@ -245,7 +456,13 @@ namespace The_Last_Signal
                 _progression.PowerRestored,
                 _progression.TerminalRead,
                 _progression.SignalHeard,
-                _progression.GameCompleted);
+                _progression.GameCompleted,
+                _flashlight.Battery,
+                _flashlight.IsOn,
+                _survival.Health,
+                _survival.Hunger,
+                _generator.RemainingFuelSeconds,
+                _inventory);
 
             if (SaveManager.TrySave(
                 _savePath,
@@ -284,17 +501,42 @@ namespace The_Last_Signal
             _progression.TerminalRead = data.TerminalRead;
             _progression.SignalHeard = data.SignalHeard;
             _progression.GameCompleted = data.GameCompleted;
+            _flashlight.Restore(data.FlashlightBattery, data.FlashlightOn);
+            _survival = new PlayerSurvivalState(data.Health, data.Hunger);
+            _inventory = new PlayerInventory();
+            _inventory.TrySetFlashlight(data.FlashlightItem);
+            for (int i = 0; i < data.CarriedItems.Length; i++)
+                _inventory.TrySetCarried(i, data.CarriedItems[i]);
+            for (int i = 0; i < data.Equipment.Length; i++)
+                _inventory.TryEquip((EquipmentSlot)i, data.Equipment[i]);
+            _generator.Restore(data.GeneratorFuelSeconds, data.PowerRestored);
             _interactionSystem.RefreshRadioState();
 
             foreach (StationRoom stationRoom in _rooms)
-                stationRoom.SetPower(_progression.PowerRestored);
+                stationRoom.SetPower(_generator.IsPowered);
 
-            MediaPlayer.Volume = _progression.SignalHeard ? 0.5f : _progression.PowerRestored ? 0.38f : 0.25f;
+            MediaPlayer.Volume = (_progression.SignalHeard ? 0.5f : _progression.PowerRestored ? 0.38f : 0.25f) * _settings.MasterVolume;
             SetMessage("Checkpoint loaded.");
         }
 
         protected override void Draw(GameTime gameTime)
         {
+            if (_startupState == StartupState.Intro)
+            {
+                GraphicsDevice.Clear(new Color(2, 5, 10));
+                _intro.Draw(_spriteBatch, GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+                base.Draw(gameTime);
+                return;
+            }
+
+            if (_startupState == StartupState.MainMenu)
+            {
+                GraphicsDevice.Clear(new Color(3, 7, 12));
+                _mainMenu.Draw(_spriteBatch, GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height, _settings);
+                base.Draw(gameTime);
+                return;
+            }
+
             StationRoom room = _rooms[_progression.CurrentRoomIndex];
             Rectangle gameViewport = GetGameViewport();
             float worldScale = gameViewport.Width / (float)StationRoom.RoomWidth;
@@ -309,11 +551,12 @@ namespace The_Last_Signal
                     _player.Draw(batch);
                 },
                 new NumericsVector2(playerCenter.X, playerCenter.Y),
-                lightRadius: 190f,
+                lightRadius: Math.Max(1f, _flashlight.LightRadius),
+                darknessOpacity: _generator.IsPowered ? 0.48f : LightingRenderer.DefaultDarknessOpacity,
                 blockers: room.GetLightBlockers(),
                 worldScale: worldScale,
                 coneDirectionRadians: MathF.Atan2(_player.FacingDirection.Y, _player.FacingDirection.X),
-                coneHalfAngleRadians: MathF.PI / 3f,
+                coneHalfAngleRadians: _flashlight.ConeHalfAngle,
                 worldOffset: new Vector2(gameViewport.X, gameViewport.Y));
 
             _hud.Draw(
@@ -332,7 +575,41 @@ namespace The_Last_Signal
                     _progression.GameCompleted,
                     _message,
                     _messageTime,
-                    _visualTime));
+                    _visualTime,
+                    _flashlight.Battery,
+                    _flashlight.IsOn,
+                    _flashlight.IsIlluminating,
+                    _generator.IsPowered,
+                    _generator.FuelFraction,
+                    _survival.Health,
+                    _survival.Hunger,
+                    _inventory,
+                    _inventoryOpen,
+                    _selectedInventorySlot));
+
+            if (_gameOver)
+            {
+                _spriteBatch.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
+                int width = GraphicsDevice.Viewport.Width;
+                int height = GraphicsDevice.Viewport.Height;
+                _spriteBatch.Draw(_pixel, new Rectangle(0, 0, width, height), new Color(1, 3, 7, 238));
+                string title = "SIGNAL LOST";
+                string subtitle = "LIFE SUPPORT FAILURE";
+                string actions = "ENTER / R  RESTART     ESC  MAIN MENU";
+                Vector2 titleSize = _hudFont.MeasureString(title);
+                Vector2 subSize = _hudFont.MeasureString(subtitle);
+                Vector2 actionSize = _hudFont.MeasureString(actions);
+                _spriteBatch.DrawString(_hudFont, title,
+                    new Vector2((width - titleSize.X) * 0.5f, height * 0.39f),
+                    new Color(190, 105, 91));
+                _spriteBatch.DrawString(_hudFont, subtitle,
+                    new Vector2((width - subSize.X) * 0.5f, height * 0.49f),
+                    new Color(137, 151, 145));
+                _spriteBatch.DrawString(_hudFont, actions,
+                    new Vector2((width - actionSize.X) * 0.5f, height * 0.62f),
+                    new Color(176, 190, 178));
+                _spriteBatch.End();
+            }
 
             if (_menuOpen)
             {
@@ -377,6 +654,8 @@ namespace The_Last_Signal
             if (disposing)
             {
                 _radioAudio?.Dispose();
+                _intro?.Dispose();
+                _menuMusic?.Dispose();
                 _lightingRenderer?.Dispose();
                 _spriteBatch?.Dispose();
                 _pixel?.Dispose();

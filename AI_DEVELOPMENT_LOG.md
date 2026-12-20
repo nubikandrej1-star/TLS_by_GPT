@@ -585,3 +585,408 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Do not merge the old radio/lighting branch wholesale; its useful work is already represented in master.
 5. Remove stale remote refs only through an authorized delete-ref operation after confirming they are safe to remove; never force-update them to master as a substitute for deletion.
 6. On a supported desktop runtime, verify all five room transitions, locked-door prompts, generator/terminal/radio progression, radio tuning and lock behavior, pause/resume audio, flashlight cone boundaries, and F5/F9 save/load.
+
+
+## Stage: cinematic startup, atmospheric prologue, and original menu score (2026-12-20)
+
+### Pre-development analysis
+- Confirmed the repository default branch is `master`; the working feature branch was created from the current master head.
+- Inspected `Project1/GameTLS.cs`, `TLS.csproj`, `Player.cs`, `StationRoom.cs`, `GameHud.cs`, `PauseMenu.cs`, `RadioAudioSystem.cs`, `StationInteractionSystem.cs`, `RoomDataLoader.cs`, the content manifest, and both CI workflow definitions.
+- Confirmed the game currently starts directly in gameplay and starts the existing `Songs/Alone` track in `LoadContent`. The existing track is therefore not suitable as the new menu score.
+- Preserved the five-room JSON-driven station, player movement/collision, radio progression, save/load, lighting renderer, and pause/gameplay UI.
+
+### Implemented
+- Added `Project1/UI/IntroCutscene.cs`: a 42-second multi-scene prologue with animated station exterior, control-room displays, blackout imagery, signal visualization, silhouette reveal, camera drift, rain/dust, interference, and narrative captions. The story uses only established station context, the 97.3 MHz carrier clue, evacuation cancellation, and the signal's connection to the protagonist's future voice; it does not explain the signal's origin.
+- Added `Project1/Systems/CinematicAudioSystem.cs`: runtime-generated radio/static sweeps, low mechanical impact, and signal pulses. No music or continuous musical accompaniment is played during the prologue. All active cue instances are stopped on skip or completion.
+- Added `Project1/UI/MainMenuScreen.cs`: animated station/tower title screen with signal rings, atmospheric particles, and Enter/Escape controls.
+- Added `Project1/Systems/MainMenuMusic.cs`: a newly synthesized 32-second dark-ambient composition using a D-minor/add9 harmonic palette, evolving pads, low pulses, a recurring four-note signal motif, and a fade-to-silence loop boundary. It is generated as PCM at runtime and does not reuse or download the prior soundtrack.
+- Updated `Project1/GameTLS.cs` with explicit Intro, MainMenu, and Gameplay startup states. Enter skips the prologue immediately and opens the menu; natural completion opens the same menu; menu music starts in either path; Enter from the menu starts gameplay and stops the menu score. Escape exits from the title screen. Existing gameplay input and systems remain in the gameplay state.
+- Added disposal for the new audio and cinematic systems.
+
+### Verification
+- Source changes were committed sequentially to `feature/cinematic-intro-menu-audio`; the latest commit after the initial implementation is recorded in GitHub.
+- Automated CI has not yet run for this feature branch. A pull request to master is required to trigger the repository's configured workflows.
+- Local .NET build, automated test execution, and native MonoGame runtime inspection are not available through the connected GitHub editing environment at this stage.
+- Runtime checks still required: Enter skip at multiple points, natural completion, absence of music during the prologue, no residual cue playback after skip, seamless menu loop, menu-to-gameplay audio transition, and regression checks for station interactions and save/load.
+
+### Outstanding issues
+- Confirm both GitHub Actions workflows pass for the pull request head.
+- Verify the generated score and sound effects by listening on a supported desktop runtime; synthesis parameters have not been perceptually validated.
+- Visually inspect the cinematic and title composition at the 960x540 window size.
+- Add automated tests for startup state transitions if the current game architecture is refactored to expose those transitions independently of MonoGame input polling.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Fetch the latest PR head and inspect the complete diff against master, especially `Project1/GameTLS.cs` and the four new files.
+2. Run .NET CI and lighting workflows; fix every compile/test failure and rerun them.
+3. On a supported desktop runtime, test intro skip using Enter at startup, mid-scene, and near completion; confirm no cue remains audible and the menu score starts once.
+4. Allow the 42-second intro to finish and confirm it transitions to the identical menu state.
+5. Listen to the 32-second score across at least two loop boundaries; check for clicks, clipping, or abrupt transitions. Confirm no music plays during the intro.
+6. Start gameplay and verify the existing theme/audio behavior, radio tuning, generator, terminal, doors, pause/resume, F5 save, and F9 load.
+7. Do not merge until CI passes and desktop visual/audio behavior has been inspected. Record any environment limitations honestly.
+
+
+### Follow-up: CI compile failure and correction (2026-12-20)
+- Inspected both failed GitHub Actions runs for PR #9 (head before fix: `7fd3afcab0cc063413e0582c3645847afb53ec77`).
+- Both workflows failed at the game build with the same two compiler errors: ambiguous MonoGame `Color(int,int,int,int)` vs `Color(byte,byte,byte,byte)` overload resolution in `MainMenuScreen.cs:73` and `IntroCutscene.cs:231`.
+- Corrected the alpha variables to explicit `int` values so the four-argument Color constructor resolves unambiguously. No visual behavior or alpha range was changed.
+- Fix commits: `4a1dac516097b1d8df94bb4f893d83e3127314ed` and `7c65f6380f8ba4236348ec6b032a3b672b7d8577`.
+- The failed CI attempts are not treated as successful verification. GitHub Actions should rerun against the updated PR head; check both .NET CI and lighting workflow before considering this stage build-verified.
+- Native runtime inspection remains outstanding.
+
+
+## Stage: flashlight battery, critical-charge flicker, and checkpoint persistence (2026-12-20)
+
+### Pre-development analysis
+- Re-read the TLS concept flashlight section: flashlight is a cone light; battery controls brightness, distance, and flicker; random shutdowns begin at 5%.
+- Inspected current `GameTLS.cs`, `Player.cs`, `LightingRenderer.cs`, `GameHud.cs`, `SaveManager.cs`, `SaveManagerTests.cs`, and the .NET test project configuration.
+- Confirmed player facing already drives the flashlight cone direction, and the renderer already accepts configurable light radius and cone angle. No separate flashlight/battery gameplay system existed.
+- Kept the existing JSON station architecture, renderer, player movement, and progression systems intact.
+
+### Implemented
+- Added `Project1/Systems/FlashlightSystem.cs`: independent charge state, T-key toggle API, charge drain while enabled, automatic shutdown at empty charge, charge-scaled light radius, and deterministic irregular flicker below or at 5%.
+- Integrated the system into `GameTLS.cs`: T toggles the flashlight; battery drains only during active gameplay; rendering radius follows charge/flicker; existing facing direction continues to drive the cone.
+- Added flashlight status to `GameHud.cs`: percentage, charge bar, and ON/OFF state. Adjusted top-row positions to make room for the indicator.
+- Upgraded checkpoint format from `TLS_SAVE_1` to `TLS_SAVE_2`, storing flashlight battery and on/off state. The loader remains backward-compatible with eight-line TLS_SAVE_1 saves, which load with a full, switched-off flashlight.
+- Added `FlashlightSystemTests.cs` and extended save tests for charge round-trip, legacy compatibility, invalid charge rejection, drain, toggling, empty battery, critical flicker, and radius scaling.
+
+### Verification
+- The preceding cinematic/menu stage is now verified by both GitHub Actions workflows on commit `536df3726e46a9c03de5fc3512f28e5b44cbe16a`: .NET CI passed and Lighting geometry/rendering tests passed.
+- This flashlight stage has been pushed through sequential GitHub file commits. Its CI runs must be checked after the final source/log commit; no results are claimed yet.
+- Native MonoGame visual/runtime testing remains unavailable in the connected GitHub environment. The HUD layout, flicker appearance, and actual flashlight feel still need desktop runtime inspection.
+
+### Outstanding issues
+- Verify new CI build and all test suites after the final commit.
+- Inspect the HUD at 960x540 and confirm the battery indicator does not overlap room/power/menu labels.
+- Confirm the flashlight-off state produces no visible gameplay illumination and critical charge produces irregular but readable flicker.
+- Battery recharge items or stations are not implemented yet; do not invent a recharge interaction until the inventory/world design supports one.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check both GitHub Actions workflows for the latest feature branch head and inspect any failing job logs.
+2. If CI passes, inspect the complete diff against master and preserve the PR as unmerged until native runtime checks are possible.
+3. On desktop, verify T toggling, drain only while enabled, automatic shutoff at zero, critical flicker at 5%, radius reduction, HUD placement, and pause behavior.
+4. Verify F5/F9 round-trip for flashlight battery and on/off state; confirm TLS_SAVE_1 compatibility.
+5. Do not add recharge mechanics without first inspecting the inventory/item system and identifying a concept-consistent recharge source.
+6. Next gameplay task: inspect the existing station/world item data model and implement the smallest concept-consistent battery pickup/recharge interaction only if a suitable item architecture exists; add tests and preserve old saves.
+
+
+## Audit: world-item and inventory architecture (2026-12-20)
+
+- Confirmed latest flashlight-stage CI on `979380f24849cbd9dd058af572d8929ed697a5bb`: .NET CI passed and Lighting geometry/rendering tests passed.
+- Inspected `RoomObject`, `RoomObjectType`, `RoomObjectDefinition`, `StationRoom`, `RoomDataLoader`, `StationInteractionSystem`, station JSON object files, and interaction tests.
+- Existing world data is JSON-driven and supports static room objects, collision, light blocking, doors, generator, terminal, and radio. The interaction system currently dispatches only those fixed object types.
+- There is no implemented inventory, item component, pickup lifecycle, stable object identifier, collected-item persistence, or inventory HUD. The concept describes a very small inventory containing flashlight and radio, and separately lists battery as a resource. Do not pretend that a battery pickup can be added safely by only adding an enum value.
+- A battery pickup requires a small but coherent item lifecycle: stable IDs in room JSON, a collectable object state, interaction routing, battery recharge rules, HUD feedback, and checkpoint persistence so collected batteries do not respawn after loading.
+- Decision: defer battery pickup implementation until that lifecycle is designed. Prefer a minimal item/pickup model over introducing a generic, oversized inventory framework. Do not add an infinitely reusable charger as a shortcut; it would undermine battery scarcity.
+- Next implementation proposal: add stable pickup IDs and a small persistent collected-ID set to SaveData (new save format with TLS_SAVE_1/TLS_SAVE_2 backward compatibility), then add a battery pickup type with a fixed recharge amount and tests. Preserve the current room JSON loader validation and ensure malformed/duplicate IDs fail safely.
+- Desktop runtime testing is still required for flashlight feel, HUD overlap, and pause behavior.
+
+
+## Stage: prologue pacing and player movement tuning (2026-12-20)
+
+### Pre-development analysis
+- Confirmed the active branch is `feature/cinematic-intro-menu-audio` in `nubikandrej1-star/TLS_by_GPT`.
+- Read the existing development log and inspected `GameTLS.cs`, `IntroCutscene.cs`, `MainMenuScreen.cs`, `MainMenuMusic.cs`, `Player.cs`, `FlashlightSystem.cs`, `LightingRenderer.cs`, `StationRoom.cs`, `StationInteractionSystem.cs`, `SaveManager.cs`, and the project file.
+- Confirmed the opening prologue lasted 42 seconds and the player movement constants were 120 units/s walking and 250 units/s running.
+- Confirmed the main menu currently supports Enter to start and Escape to exit, but has no keyboard selection/settings screen. Inventory, health, hunger, generator fuel, and persistent language settings are not implemented in this branch's current code.
+- Confirmed the generator currently stores only a boolean power-restored progression flag; no fuel resource or bunker-wide powered light lifecycle exists.
+- Confirmed the existing player uses an animated sprite wrapper, but movement animation and sprite atlas layout require a separate inspection before safe texture/animation changes.
+
+### Implemented
+- Reduced the intro duration from 42 to 26 seconds.
+- Retimed the five cinematic audio cues and scene boundaries to preserve the complete sequence within the shorter runtime.
+- Rewrote the narrative captions to add uncertainty around the evacuation record, stopped clocks, a carrier signal, and a future recording that appears to use the protagonist's handwriting.
+- Increased movement speed from 120 to 165 units/s while walking and from 250 to 330 units/s while running. Diagonal movement remains normalized and collision handling is unchanged.
+
+### Verification
+- Changes were committed directly to the requested feature branch:
+  - `1fea9f7cd3ebb0f021f0acdd200c10fe6201e9da` — shorten prologue and revise narrative.
+  - `1558f546c5efd75f1787e9d9a6c39c72ec6aad31` — increase walk/run speeds.
+- Previous CI runs on the pre-change branch head `5061f6587ff8768929b8595d821ed51b8e2b8eb3` passed both .NET CI and lighting tests. These results do not verify the new commits.
+- Native MonoGame runtime, visual, and audio checks have not been performed in this environment.
+
+### Outstanding issues
+- Re-run .NET CI and lighting tests against the new branch head.
+- Verify intro timing, caption readability, cue timing, and skip behavior in the desktop game.
+- Verify the new movement speeds in all rooms and ensure collision remains stable at the higher speeds.
+- Main menu keyboard navigation, settings, persistent localization, and extra settings remain outstanding.
+- Player texture/animation polish remains outstanding.
+- Generator fuel and bunker-wide powered lighting remain outstanding.
+- Five-slot inventory with a dedicated flashlight slot, equipment slots, health, and hunger remain outstanding.
+- The existing `Songs/Alone.mp3` gameplay music has not been modified; the main-menu score is a separate runtime-generated composition.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check GitHub Actions for the latest head of `feature/cinematic-intro-menu-audio`; do not treat older successful runs as validation for these commits.
+2. Inspect the full player sprite atlas and `AnimatedCollisionObject` implementation before changing texture regions or adding animation states.
+3. Implement a small keyboard-driven title menu state machine: Start, Settings, Exit; Up/Down selection; Enter confirm; Escape back. Preserve the existing cinematic-to-menu transition.
+4. Add a persistent settings file under LocalApplicationData/TheLastSignal for Ukrainian/English language and audio volume. Validate malformed/missing settings and default safely. Add tests for persistence and fallback behavior.
+5. Design inventory, equipment, health, hunger, and generator fuel as cohesive data/state systems before modifying HUD or save format. Preserve TLS_SAVE_1 and TLS_SAVE_2 backward compatibility.
+6. Implement generator fuel and powered-room illumination together: generator state, fuel drain, room lighting independent of flashlight, and deterministic shutdown at empty fuel. Keep flashlight as a separate emergency light source.
+7. Add focused automated tests for each state system and save migration, then run the complete CI suite.
+8. Perform desktop runtime verification for menu input, localization persistence, movement/collision, lighting, audio, and cutscene pacing before claiming visual/audio completion.
+
+
+## Stage: interactive title menu and persistent preferences (2026-12-20)
+
+### Pre-development analysis
+- Re-read the complete TLS concept and the development rules.
+- Verified the branch head and reviewed the existing title screen, game startup state machine, menu music, gameplay HUD, pause menu, save system, test project, and CI workflows.
+- The title screen previously displayed static Enter/ESC prompts. GameTLS accepted Enter to start and Escape to exit, with no selection state or settings screen.
+- The game had no persistent preference store. The existing save file is gameplay checkpoint data, so preferences are stored separately to avoid coupling menu settings to checkpoint migrations.
+- Confirmed the existing audio levels are intentionally mixed by progression; master volume must multiply those levels rather than replace them.
+- The existing language-dependent UI is not yet globally localized. This stage applies language selection to the title/settings menu; gameplay HUD and pause-menu localization remain outstanding.
+
+### Implemented
+- Added `Project1/Systems/GameSettings.cs`:
+  - English/Ukrainian language selection.
+  - Master volume from 0 to 100 percent.
+  - Windowed/fullscreen display preference.
+  - JSON persistence in LocalApplicationData/TheLastSignal/settings.json.
+  - Safe defaults for missing, malformed, unsupported, or out-of-range settings.
+  - Atomic replacement through a same-directory temporary file.
+  - Explicit JSON string enum serialization for readable, stable language values.
+- Rebuilt `Project1/UI/MainMenuScreen.cs` as a keyboard-driven menu:
+  - Up/Down navigation and Enter confirmation for Start, Settings, and Exit.
+  - Settings navigation for language, master volume, display mode, and Back.
+  - Left/Right adjustments and Escape return behavior.
+  - English and Ukrainian title/settings labels.
+- Integrated menu actions and settings persistence in `Project1/GameTLS.cs`.
+- Applied master volume to menu music and progression-adjusted gameplay music without changing the existing relative mix.
+- Updated `Project1/Systems/MainMenuMusic.cs` to support live volume changes.
+- Added `Project1.Tests/GameSettingsStoreTests.cs` covering defaults, persistence round-trip, malformed JSON, invalid language/volume, and invalid save rejection.
+
+### Verification
+- GitHub Actions was triggered during sequential commits. Earlier source revisions were still queued or in progress when checked; those runs are not treated as validation of the final source state.
+- No native MonoGame desktop runtime is available through the GitHub integration. Fullscreen switching, visual menu layout, and audio feel require a desktop runtime check.
+- The settings round-trip test specifically covers language, volume, and fullscreen persistence. CI for the final stage commit must be checked before claiming test success.
+
+### Outstanding issues
+- Gameplay HUD, pause menu, objective text, radio prompts, and narrative messages still use English strings even when Ukrainian is selected.
+- Fullscreen and audio changes have automated settings-store coverage but still need desktop verification.
+- Main menu keyboard navigation needs runtime verification with key repeat and simultaneous key presses.
+- Inventory/equipment, health, hunger, generator fuel, bunker-wide generator lighting, and player sprite/animation improvements remain outstanding.
+- The game concept describes an eight-slot inventory; the user's requested five general slots plus equipment slots is the active implementation requirement. Equipment slots should remain separate from the five carried-item slots.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check both GitHub Actions workflows for the latest feature branch head and inspect failing job logs if any.
+2. Verify the menu state machine in desktop runtime: Up/Down selection, Enter start/settings/exit, Escape back, Left/Right changes, and settings persistence across restart.
+3. Apply the selected language consistently to gameplay HUD, pause menu, objective labels, interaction prompts, cutscene captions, and player-facing messages using a small localization service; do not scatter duplicated ternaries through GameTLS.
+4. Inspect the full player atlas and AnimatedCollisionObject before changing sprite regions or animation timing.
+5. Design a cohesive player state model for health, hunger, five carried slots, a dedicated flashlight slot, and separate equipment slots; preserve TLS_SAVE_1 and TLS_SAVE_2 compatibility by adding a validated new save version.
+6. Implement generator fuel and room lighting as one stateful system; all rooms must receive powered illumination while fuel remains, independent of flashlight state, and illumination must shut down deterministically at zero fuel.
+7. Add focused tests for all state transitions and save migrations, then run the complete CI suite.
+8. Do not claim visual/audio polish or full localization complete until desktop runtime verification is possible.
+
+
+### Final review addendum
+- Applied a final audio-mix correction so starting gameplay restores the original 0.25 base music level multiplied by the saved master volume; progression-driven music changes are also multiplied by master volume.
+- Final implementation commit before this log update: `80b3782b5841ad53a36d68bfd211a3daa6fb28b5`.
+- GitHub Actions for the final source commit were queued at the time of review. No build or test pass is claimed for this exact commit yet.
+
+- Extended `Project1/Content/Fonts/Hud.spritefont` with the Unicode Cyrillic block (U+0400–U+04FF), because the original font regions covered Latin characters only and would have rendered Ukrainian menu labels as fallback glyphs.
+
+
+## Stage: survival state and inventory foundation (2026-12-20)
+
+### Pre-development analysis
+- Re-read the complete TLS development rules and game concept.
+- Confirmed the requested five carried-item slots supersede the concept document's older eight-slot inventory count; the flashlight is separate and equipment slots do not consume carried capacity.
+- Inspected `Player.cs`, `SaveManager.cs`, `StationRoom.cs`, `FlashlightSystem.cs`, `GameHud.cs`, and existing save tests.
+- Existing `SaveData`/TLS_SAVE_2 persists room, position, progression flags, and flashlight state only. No health, hunger, carried inventory, or equipment state exists.
+- Kept this stage independent of checkpoint serialization and HUD wiring so the new domain rules can be tested before changing the save format or gameplay update loop.
+
+### Implemented
+- Added `Project1/Systems/PlayerSurvivalAndInventory.cs`.
+- Added `PlayerSurvivalState`:
+  - Health and hunger are bounded from 0 to 100.
+  - Hunger drains at 1.5 points per minute.
+  - Health drains at 2 points per second only after hunger reaches zero.
+  - Food restoration and healing are clamped; invalid negative/non-finite inputs are rejected.
+  - Dead state is terminal for this model; healing does not revive a dead player.
+- Added `PlayerInventory`:
+  - Exactly five carried-item slots.
+  - Dedicated flashlight slot, initialized with one flashlight.
+  - Five separate equipment slots: head, body, hands, feet, and accessory.
+  - Equipment items and flashlight cannot be inserted into ordinary carried slots.
+  - Compatible equipment types are validated per slot.
+  - Matching carried items stack; add/remove operations validate capacity and quantities.
+- Added `Project1.Tests/PlayerSurvivalAndInventoryTests.cs` for slot count, stacking, capacity, equipment compatibility, item removal, hunger drain, starvation damage, clamping, dead state, and invalid time values.
+
+### Verification
+- Source and tests were committed to `feature/cinematic-intro-menu-audio`.
+- CI for the final source commit must be checked before claiming a build or test pass.
+- This stage does not yet integrate survival state into `GameTLS.Update`, render inventory/HP/hunger in the HUD, or persist these values in checkpoints.
+- Desktop gameplay balancing is not yet performed.
+
+### Outstanding issues
+- Wire `PlayerSurvivalState` into the gameplay lifecycle and decide the exact pause/menu behavior for hunger simulation.
+- Add item use rules (food, medical kit, batteries, fuses, keys, tapes) and interactions with world objects.
+- Add validated TLS_SAVE_3 persistence for survival, carried items, flashlight slot, and equipment while retaining TLS_SAVE_1/TLS_SAVE_2 loading.
+- Add HUD and inventory overlay, including equipment presentation and input navigation.
+- Generator fuel and bunker-wide lighting remain unimplemented.
+- Player atlas still needs an actual multi-frame art pass and animation integration.
+- Ukrainian localization is currently limited to title/settings.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check .NET CI and lighting tests for the latest branch head; inspect any failed job logs and fix regressions before continuing.
+2. Inspect the full `GameTLS.cs` update/save/load flow, `GameHud.cs`, pause menu, interaction system, and checkpoint call sites.
+3. Integrate a single `PlayerSurvivalState` and `PlayerInventory` instance into the gameplay session. Pause hunger drain while menus, radio tuning, cutscenes, or other non-gameplay states are active unless design explicitly requires otherwise.
+4. Implement item consumption/use semantics with clear effects and tests. Avoid granting effects for items that are absent.
+5. Extend checkpoint format to TLS_SAVE_3 with strict validation and backward-compatible defaults for TLS_SAVE_1/TLS_SAVE_2. Add round-trip and malformed-file tests before wiring load application.
+6. Add a compact inventory/health/hunger HUD and keyboard inventory overlay; ensure UI language comes from persistent settings.
+7. After these foundations are stable, implement generator fuel and bunker-wide powered light state together, with tests proving the powered room light works without the flashlight and shuts off at zero fuel.
+8. Do not claim gameplay integration, visual verification, or feature completion until those behaviors have tests and desktop runtime validation where possible.
+
+
+## Stage: finite generator fuel and bunker ambient power (2026-12-20)
+
+### Pre-development analysis
+- Re-read `TLS rules.txt` and the complete `TLS concept.txt`. The concept identifies generators as a world-light source, separate from the player flashlight, and specifies that lighting is a central rendering system.
+- Inspected the current gameplay update/draw loop in `GameTLS.cs`, `StationInteractionSystem.cs`, `StationRoom.cs`, `GameHud.cs`, and `LightingRenderer.cs`.
+- Found that generator interaction previously set a permanent boolean power flag; no fuel simulation existed.
+- Found that the lighting renderer used a fixed darkness opacity and only received the flashlight cone, so generator state could not affect bunker illumination independently.
+
+### Implemented
+- Added `Project1/Systems/GeneratorPowerSystem.cs`:
+  - 900-second initial fuel reserve.
+  - Explicit start/stop and powered state.
+  - Fuel drains only while running.
+  - Generator shuts down at zero fuel and cannot restart when empty.
+  - Input validation for invalid time/fuel values.
+- Integrated the generator into `StationInteractionSystem`:
+  - Generator interaction starts/restarts the generator only if fuel remains.
+  - Radio progression is restored when the generator restarts.
+  - Empty fuel reports a clear in-game message.
+- Integrated generator update into the active gameplay loop in `GameTLS.cs`:
+  - Menus and radio tuning return before the gameplay simulation, so generator fuel pauses in those states.
+  - When fuel reaches zero, room power is disabled, radio progression power is updated, and the gameplay music mix returns to the offline level.
+  - Loading a checkpoint with power restored currently starts the generator with a fresh 900-second reserve. Remaining fuel is not yet part of checkpoint data; this is a known persistence limitation.
+- Extended `LightingRenderer.Render` with validated per-frame darkness opacity.
+  - Powered bunker ambient illumination reduces darkness opacity from 0.86 to 0.48.
+  - The powered ambient state is global across station rooms and does not depend on flashlight charge or toggle state.
+  - Flashlight cone rendering remains separate and unchanged.
+- Added generator powered/fuel percentage to the gameplay HUD.
+- Added `Project1.Tests/GeneratorPowerSystemTests.cs` covering start, idle fuel preservation, drain, shutdown, restart, and invalid values.
+
+### Verification
+- Previous survival/inventory foundation CI completed successfully:
+  - .NET CI run 50632534002: success.
+  - Lighting tests run 50632534136: success.
+- The current generator/lighting integration commit requires its own CI run before a pass can be claimed.
+- Desktop runtime verification of the actual ambient-light appearance is not available in this environment.
+
+### Known limitations
+- Fuel remaining is not yet serialized. A checkpoint that records restored power reloads with a full 900-second generator reserve. The next save-format stage must add fuel seconds to TLS_SAVE_3 and preserve TLS_SAVE_1/TLS_SAVE_2 compatibility.
+- Current generator illumination is a global ambient brightness change, not individual spatial lamp pools or fixtures. It satisfies independent bunker-wide powered illumination as a first implementation; per-fixture light sources can follow when room lamp definitions are available.
+- The survival model and inventory remain independent of GameTLS and are not yet shown/used in gameplay.
+- Player animation and new sprite art remain outstanding.
+- Gameplay localization remains English outside title/settings.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check .NET CI and lighting tests for the latest branch head. Inspect logs and fix any failures.
+2. Inspect `SaveManager.cs`, all save tests, and `GameTLS.SaveGame/LoadGame` call sites.
+3. Add TLS_SAVE_3 with generator fuel seconds, HP, hunger, five carried slots, dedicated flashlight slot, and equipment slots. Keep TLS_SAVE_1 and TLS_SAVE_2 loading compatible with safe defaults.
+4. Validate every enum, quantity, slot compatibility, finite numeric value, room coordinate, and generator fuel bound before applying a snapshot. Invalid files must not partially mutate live state.
+5. Wire `PlayerSurvivalState` and `PlayerInventory` into the active gameplay session. Pause hunger drain during title/pause/radio/cutscene states; ensure the state is not duplicated.
+6. Add tests for TLS_SAVE_3 round-trip, legacy migration, malformed enums, slot incompatibility, invalid quantities, and fuel boundaries.
+7. After persistence is stable, add inventory overlay and HP/hunger HUD with keyboard navigation and localization.
+8. Do not claim per-fixture lamp pools, remaining-fuel persistence, or desktop visual verification until implemented and verified.
+
+
+## Stage: TLS_SAVE_3 persistence and gameplay state integration (2026-12-20)
+
+### Pre-development analysis
+- Re-read TLS development rules and the game concept.
+- Verified branch head `81fabcdf8eb80c3b2e65c310245a50c0f081fd2a`.
+- Confirmed both workflows passed on that exact head: .NET CI run 50632825960 and lighting tests run 50632825903.
+- Inspected `SaveManager.cs`, `GameTLS.cs`, `PlayerSurvivalAndInventory.cs`, `GeneratorPowerSystem.cs`, and existing save, inventory, and generator tests.
+- Existing TLS_SAVE_2 persisted position, chapter progression, and flashlight state only. Health, hunger, inventory/equipment, and remaining generator fuel were not checkpointed.
+
+### Implemented
+- Introduced TLS_SAVE_3 with validated persistence for health, hunger, remaining generator fuel, the dedicated flashlight inventory slot, five carried-item slots, and five equipment slots.
+- Kept TLS_SAVE_1 and TLS_SAVE_2 loading compatible. Legacy saves receive safe defaults: full health/hunger, a default flashlight item, empty carried/equipment slots, and the standard generator fuel reserve.
+- Validates enum values, item quantities, slot compatibility, numeric bounds, progression ordering, and player coordinates before returning a snapshot.
+- Retained atomic same-directory temporary-file replacement so a failed save does not truncate the previous checkpoint.
+- Integrated survival simulation into the active gameplay update loop. The existing early returns for title menu, pause menu, and radio tuning mean hunger does not drain in those states.
+- Save/load now captures and restores survival state, inventory/equipment, flashlight state, and exact remaining generator fuel.
+
+### Verification
+- Added save tests for TLS_SAVE_3 round-trip, TLS_SAVE_2 migration defaults, inventory/equipment/fuel preservation, and invalid field rejection.
+- Committed as `7a79d307b80a931916153ecfefca7dc9e7d66f9b` on `feature/cinematic-intro-menu-audio`.
+- .NET CI run 50633077042 and lighting tests run 50633077086 were queued/in progress at the time of this log update; no pass is claimed for this revision yet.
+- Native MonoGame runtime and visual UI checks remain unavailable in this environment.
+
+### Known limitations
+- Health and hunger are persisted and simulated but are not yet displayed in the HUD.
+- Inventory/equipment are persisted but no in-game inventory overlay or item-use interactions are wired yet.
+- Player death is represented by the survival state but does not yet transition to a game-over screen.
+- The generator ambient illumination remains global bunker brightness rather than individual fixture light pools.
+- Gameplay UI localization and player sprite animation/art remain outstanding.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check both GitHub Actions workflows for the TLS_SAVE_3 commit and inspect any failed job logs.
+2. Add a compact HP/hunger display to GameHud and a keyboard-driven inventory/equipment overlay with five carried slots, a dedicated flashlight slot, and five equipment slots.
+3. Implement item-use actions for food and medical kits; consume inventory quantities only after the corresponding state operation succeeds. Add tests for absent-item and empty-stack behavior.
+4. Add a game-over state for zero health without allowing invalid save/load transitions.
+5. Add full gameplay localization for HUD, pause menu, interaction messages, and inventory labels.
+6. Continue player animation work only after inspecting the complete atlas layout and animation update pipeline.
+7. Verify all gameplay systems in a desktop MonoGame runtime when available; do not claim visual behavior from compile/test results alone.
+
+
+## Stage: Survival HUD and inventory interaction (2026-12-20)
+
+### Implemented
+- Added compact health and hunger meters to the gameplay HUD, including low-value warning colors.
+- Added a keyboard-driven inventory overlay opened with I and closed with I/Escape.
+- Up/Down selects the dedicated flashlight slot or one of five carried slots. Enter on the flashlight slot explains its T-key toggle; carried food and medical kits can be used from the overlay.
+- The overlay displays all five equipment slots independently from carried capacity.
+- Added `InventoryItemUseSystem`: food restores 25 hunger and a medical kit restores 35 health. Items are consumed only after the effect can be applied; full meters, dead player, empty slots, unsupported items, and invalid slot indices do not consume anything.
+- Added tests for successful item use, exact item consumption, full-meter refusal, unsupported/empty slot refusal, and dead-player refusal.
+
+### Verification
+- Changes pushed to `feature/cinematic-intro-menu-audio` in commit `fb86e09f0eab38d0ade39dc94b27c4656e456fa1`.
+- CI status for the new commit is pending. Previous TLS_SAVE_3 revision had a successful lighting workflow; .NET CI was still running at last check.
+- Native desktop MonoGame visual verification remains unavailable.
+
+### Known limitations
+- Equipment slots are displayed but equip/unequip interactions and equipment stat effects are not yet implemented.
+- Inventory item pickup/spawn is not yet integrated with room interactions.
+- The survival HUD and inventory labels are currently English.
+- Zero HP still needs a dedicated game-over flow.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check the latest .NET and lighting workflow results and fix any regressions.
+2. Implement a deliberate game-over state at zero HP, with input disabled and a clear restart/menu path.
+3. Add item pickup interactions and equipment equip/unequip actions with tests for slot compatibility and item transfer.
+4. Add equipment effects only when their gameplay meaning is defined in the concept/rules.
+5. Localize HUD, inventory, pause menu, and interaction messages using the saved language setting.
+6. Inspect the full player atlas and animation pipeline before changing sprite animation.
+7. Keep runtime visual verification separate from CI compile/test claims.
+
+
+## Stage: Game Over and restart flow (2026-12-20)
+
+### Implemented
+- Added a terminal game-over state when player health reaches zero.
+- Stops radio and background music when the player dies and prevents normal gameplay/menu/inventory controls from running behind the game-over screen.
+- Added a dark "SIGNAL LOST / LIFE SUPPORT FAILURE" screen.
+- Enter or R restarts a fresh chapter-one run: resets progression flags, survival state, inventory, flashlight, generator fuel/power, radio progression, room power, and player spawn.
+- Escape returns to the title menu and resumes menu music.
+- Game-over state is transient and not saved as a checkpoint; a loaded valid checkpoint restores its saved survival state normally.
+
+### Verification
+- Implemented in source and pushed as the next branch revision. CI must complete before compile/test success is claimed.
+- The preceding HUD/inventory revision's .NET CI and lighting tests were still running at last check. The earlier TLS_SAVE_3 revision passed both workflows.
+- No native MonoGame runtime is available for visual verification.
+
+### Known limitations
+- No dedicated death animation or fade transition.
+- Restart currently restarts chapter one rather than returning to a checkpoint.
+- Item pickup and equip/unequip interactions remain outstanding.
+- Gameplay HUD, inventory and pause text are not yet fully localized.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check CI for the latest branch head and inspect failed job logs.
+2. Add world item pickup interaction and equipment transfer actions with compatibility/atomicity tests.
+3. Localize HUD, inventory, pause and interaction messages using saved language settings.
+4. Inspect player atlas layout and animation pipeline before changing sprite animation.
+5. Validate the complete experience in a desktop MonoGame runtime when available.

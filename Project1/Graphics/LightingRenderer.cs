@@ -93,7 +93,8 @@ public sealed class LightingRenderer : IDisposable
         float worldScale = 1f,
         float coneDirectionRadians = 0f,
         float coneHalfAngleRadians = MathF.PI,
-        Microsoft.Xna.Framework.Vector2 worldOffset = default)
+        Microsoft.Xna.Framework.Vector2 worldOffset = default,
+        float darknessOpacity = DefaultDarknessOpacity)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -103,6 +104,8 @@ public sealed class LightingRenderer : IDisposable
             throw new ArgumentOutOfRangeException(nameof(worldScale), "World scale must be finite and greater than zero.");
         if (!float.IsFinite(worldOffset.X) || !float.IsFinite(worldOffset.Y))
             throw new ArgumentOutOfRangeException(nameof(worldOffset), "World offset must be finite.");
+        if (!float.IsFinite(darknessOpacity) || darknessOpacity < 0f || darknessOpacity > 1f)
+            throw new ArgumentOutOfRangeException(nameof(darknessOpacity), "Darkness opacity must be between zero and one.");
 
         Matrix worldTransform = Matrix.CreateScale(worldScale) *
             Matrix.CreateTranslation(worldOffset.X, worldOffset.Y, 0f);
@@ -150,7 +153,7 @@ public sealed class LightingRenderer : IDisposable
         spriteBatch.Draw(
             _whitePixel,
             new Rectangle(0, 0, Width, Height),
-            Color.Black * DefaultDarknessOpacity);
+            Color.Black * darknessOpacity);
         spriteBatch.End();
 
         spriteBatch.Begin(blendState: _darknessRevealBlend);

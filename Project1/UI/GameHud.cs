@@ -36,7 +36,10 @@ namespace TLS.UI
             batch.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
             DrawAtmosphere(batch, state.GameViewport, state.VisualTime);
             DrawTopHud(batch, width, state);
-            if (state.IsRadioTuning)
+            DrawSurvivalBars(batch, state);
+            if (state.InventoryOpen)
+                DrawInventoryOverlay(batch, width, height, state);
+            else if (state.IsRadioTuning)
                 DrawRadioOverlay(batch, width, height, state.Radio);
             else
                 DrawBottomHud(batch, width, height, state);
@@ -55,11 +58,48 @@ namespace TLS.UI
                     state.PowerRestored, state.TerminalRead, state.SignalHeard, state.GameCompleted),
                 new Vector2(22, 21), new Color(220, 226, 214));
             batch.DrawString(_font, state.Room.Name.ToUpperInvariant(),
-                new Vector2(width - 380, 15), new Color(150, 174, 169));
+                new Vector2(width - 570, 15), new Color(150, 174, 169));
             batch.DrawString(_font, state.PowerRestored ? "POWER  ONLINE" : "POWER  OFFLINE",
-                new Vector2(width - 235, 15),
+                new Vector2(width - 405, 15),
                 state.PowerRestored ? new Color(126, 194, 145) : new Color(190, 126, 105));
             DrawMenuShortcut(batch, width);
+            DrawFlashlightStatus(batch, width, state);
+            DrawGeneratorStatus(batch, width, state);
+        }
+
+
+
+        private void DrawGeneratorStatus(SpriteBatch batch, int width, GameHudState state)
+        {
+            int x = width - 405;
+            batch.DrawString(_font,
+                state.GeneratorPowered ? "GENERATOR  " + (int)MathF.Round(state.GeneratorFuelFraction * 100f) + "%"
+                                       : "GENERATOR  OFF",
+                new Vector2(x, 31),
+                state.GeneratorPowered ? new Color(126, 194, 145) : new Color(190, 126, 105));
+        }
+
+        private void DrawFlashlightStatus(SpriteBatch batch, int width, GameHudState state)
+        {
+            int x = width - 250;
+            batch.DrawString(_font, "LIGHT " + (int)MathF.Round(state.FlashlightBattery) + "%",
+                new Vector2(x, 5), state.FlashlightOn
+                    ? new Color(192, 205, 174)
+                    : new Color(112, 132, 130));
+
+            DrawPanel(batch, new Rectangle(x, 27, 104, 5), new Color(32, 43, 44));
+            int fill = (int)MathF.Round(104f * Math.Clamp(state.FlashlightBattery / 100f, 0f, 1f));
+            if (fill > 0)
+            {
+                Color fillColor = state.FlashlightBattery <= 5f
+                    ? new Color(190, 102, 82)
+                    : new Color(111, 164, 133);
+                DrawPanel(batch, new Rectangle(x, 27, fill, 5), fillColor);
+            }
+
+            batch.DrawString(_font, "T  " + (state.FlashlightOn ? "ON" : "OFF"),
+                new Vector2(x + 112, 18),
+                state.FlashlightIlluminating ? new Color(177, 198, 173) : new Color(112, 132, 130));
         }
 
         private void DrawBottomHud(SpriteBatch batch, int width, int height, GameHudState state)
@@ -102,6 +142,65 @@ namespace TLS.UI
                 new Vector2(width / 2 + 18, top + 7), new Color(112, 158, 145));
             batch.DrawString(_font, prompt,
                 new Vector2(width / 2 + 18, top + 23), new Color(222, 218, 197));
+        }
+
+
+        private void DrawSurvivalBars(SpriteBatch batch, GameHudState state)
+        {
+            DrawPanel(batch, new Rectangle(14, 53, 130, 7), new Color(30, 38, 40));
+            DrawPanel(batch, new Rectangle(14, 64, 130, 7), new Color(30, 38, 40));
+            int hp = (int)MathF.Round(130f * Math.Clamp(state.Health / 100f, 0f, 1f));
+            int hunger = (int)MathF.Round(130f * Math.Clamp(state.Hunger / 100f, 0f, 1f));
+            if (hp > 0) DrawPanel(batch, new Rectangle(14, 53, hp, 7),
+                state.Health <= 25f ? new Color(190, 88, 75) : new Color(115, 165, 132));
+            if (hunger > 0) DrawPanel(batch, new Rectangle(14, 64, hunger, 7),
+                state.Hunger <= 20f ? new Color(190, 135, 77) : new Color(145, 160, 125));
+            batch.DrawString(_font, "HP " + (int)MathF.Round(state.Health),
+                new Vector2(151, 49), new Color(205, 213, 201));
+            batch.DrawString(_font, "HUNGER " + (int)MathF.Round(state.Hunger),
+                new Vector2(151, 61), new Color(205, 213, 201));
+        }
+
+        private void DrawInventoryOverlay(SpriteBatch batch, int width, int height, GameHudState state)
+        {
+            int panelWidth = 510;
+            int panelHeight = 360;
+            int left = (width - panelWidth) / 2;
+            int top = (height - panelHeight) / 2;
+            DrawPanel(batch, new Rectangle(left, top, panelWidth, panelHeight), new Color(4, 10, 15, 246));
+            DrawPanel(batch, new Rectangle(left, top, panelWidth, 2), new Color(105, 153, 145));
+            batch.DrawString(_font, "FIELD INVENTORY", new Vector2(left + 20, top + 16),
+                new Color(176, 205, 188));
+            batch.DrawString(_font, "ARROWS SELECT   ENTER USE   I / ESC CLOSE",
+                new Vector2(left + 20, top + 39), new Color(120, 145, 142));
+
+            int selected = Math.Clamp(state.SelectedInventorySlot, 0, PlayerInventory.CarriedSlotCount);
+            for (int i = 0; i < PlayerInventory.CarriedSlotCount + 1; i++)
+            {
+                int y = top + 76 + i * 35;
+                bool active = i == selected;
+                DrawPanel(batch, new Rectangle(left + 18, y, 300, 29),
+                    active ? new Color(45, 68, 66, 235) : new Color(15, 25, 30, 220));
+                ItemStack item = i == 0 ? state.Inventory.Flashlight : state.Inventory.CarriedItems[i - 1];
+                string name = i == 0 ? "FLASHLIGHT" : "SLOT " + i;
+                string value = item.IsEmpty ? "EMPTY" : item.Kind.ToString().ToUpperInvariant() + "  x" + item.Quantity;
+                batch.DrawString(_font, (active ? "> " : "  ") + name + "   " + value,
+                    new Vector2(left + 27, y + 7), active ? new Color(226, 231, 211) : new Color(155, 171, 165));
+            }
+
+            batch.DrawString(_font, "EQUIPMENT", new Vector2(left + 340, top + 76),
+                new Color(176, 205, 188));
+            EquipmentSlot[] slots = (EquipmentSlot[])Enum.GetValues(typeof(EquipmentSlot));
+            for (int i = 0; i < slots.Length; i++)
+            {
+                InventoryItemKind item = state.Inventory.Equipment[slots[i]];
+                batch.DrawString(_font, slots[i].ToString().ToUpperInvariant(),
+                    new Vector2(left + 340, top + 108 + i * 31), new Color(120, 145, 142));
+                batch.DrawString(_font, item == InventoryItemKind.None ? "EMPTY" : item.ToString().ToUpperInvariant(),
+                    new Vector2(left + 340, top + 121 + i * 31), new Color(207, 218, 203));
+            }
+            batch.DrawString(_font, "FOOD RESTORES HUNGER   MEDKIT RESTORES HP",
+                new Vector2(left + 20, top + panelHeight - 30), new Color(143, 164, 150));
         }
 
         private void DrawAtmosphere(SpriteBatch batch, Rectangle area, float visualTime)
@@ -215,5 +314,15 @@ namespace TLS.UI
         bool GameCompleted,
         string Message,
         float MessageTime,
-        float VisualTime);
+        float VisualTime,
+        float FlashlightBattery,
+        bool FlashlightOn,
+        bool FlashlightIlluminating,
+        bool GeneratorPowered,
+        float GeneratorFuelFraction,
+        float Health,
+        float Hunger,
+        PlayerInventory Inventory,
+        bool InventoryOpen,
+        int SelectedInventorySlot);
 }
