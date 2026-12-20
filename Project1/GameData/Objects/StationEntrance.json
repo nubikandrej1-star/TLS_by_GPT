@@ -105,6 +105,7 @@
     "colorR": 176,
     "colorG": 151,
     "colorB": 103,
-    "itemId": "flashlight"
+    "itemId": "flashlight",
+    "objectId": "flashlight-pickup-01"
   }
 ]
