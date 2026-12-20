@@ -48,7 +48,11 @@ namespace TLS.Systems
             _generator = generator ?? new GeneratorPowerSystem();
         }
 
-        public void Interact(Rectangle playerBounds, Action<Vector2> teleport)
+        public void Interact(
+            Rectangle playerBounds,
+            Action<Vector2> teleport,
+            PlayerInventory? inventory = null,
+            WorldPickupState? worldPickups = null)
         {
             if (_state.CurrentRoomIndex < 0 || _state.CurrentRoomIndex >= _rooms.Count)
             {
@@ -66,6 +70,19 @@ namespace TLS.Systems
 
             switch (target.Type)
             {
+                case RoomObjectType.Item:
+                    if (inventory == null || worldPickups == null ||
+                        !Enum.TryParse(target.ItemId, true, out InventoryItemKind itemKind) ||
+                        !worldPickups.TryCollect(target.WorldItemId ?? string.Empty, itemKind, inventory))
+                    {
+                        _setMessage("Inventory full or item already collected. Nothing was taken.", 4f);
+                        break;
+                    }
+
+                    room.TryRemoveObject(target);
+                    _setMessage(itemKind.ToString() + " added to inventory.", 3f);
+                    break;
+
                 case RoomObjectType.Generator:
                     if (!_generator.TryStart())
                     {
