@@ -85,6 +85,30 @@ public sealed class LightingGeometryTests
     }
 
     [Fact]
+    public void DirectionalCone_IncludesBothBoundaryRaysAcrossAngleWrap()
+    {
+        const float direction = MathF.PI - 0.08f;
+        const float halfAngle = 0.35f;
+        IReadOnlyList<Vector2> points = LightProfileMaskBuilder.BuildCone(
+            Vector2.Zero, 9f, Array.Empty<PolygonBlocker>(), direction, halfAngle, baseRayCount: 12);
+
+        Assert.Equal(13, points.Count);
+        float firstAngle = MathF.Atan2(points[0].Y, points[0].X);
+        float lastAngle = MathF.Atan2(points[^1].Y, points[^1].X);
+        float firstDelta = MathF.Atan2(MathF.Sin(firstAngle - direction), MathF.Cos(firstAngle - direction));
+        float lastDelta = MathF.Atan2(MathF.Sin(lastAngle - direction), MathF.Cos(lastAngle - direction));
+        Assert.Equal(-halfAngle, firstDelta, 4);
+        Assert.Equal(halfAngle, lastDelta, 4);
+    }
+
+    [Fact]
+    public void DirectionalCone_LightInsideBlockerReturnsEmptyMask()
+    {
+        Assert.Empty(LightProfileMaskBuilder.BuildCone(
+            new Vector2(1f, 1f), 10f, new[] { Square() }, 0f, MathF.PI / 4f));
+    }
+
+    [Fact]
     public void DirectionalCone_DoesNotIlluminateBehindThePlayer()
     {
         IReadOnlyList<Vector2> points = LightProfileMaskBuilder.BuildCone(
