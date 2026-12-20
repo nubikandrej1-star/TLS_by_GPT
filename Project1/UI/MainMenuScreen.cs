@@ -92,6 +92,15 @@ namespace TLS.UI
         {
             batch.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
             batch.Draw(_pixel, new Rectangle(0, 0, width, height), new Color(3, 7, 12));
+            batch.Draw(_pixel, new Rectangle(0, height / 3, width, height / 3), new Color(10, 23, 29, 75));
+            int horizonY = height * 3 / 4;
+            batch.Draw(_pixel, new Rectangle(0, horizonY, width, 2), new Color(55, 83, 78, 65));
+            for (int band = 0; band < 7; band++)
+            {
+                int bandWidth = width - band * width / 10;
+                batch.Draw(_pixel, new Rectangle((width - bandWidth) / 2, horizonY - 18 + band * 5,
+                    bandWidth, 1), new Color(61, 105, 91, (byte)(28 - band * 3)));
+            }
             for (int i = 0; i < 18; i++)
             {
                 int x = i * width / 15 - 55;
@@ -107,6 +116,15 @@ namespace TLS.UI
             batch.Draw(_pixel, new Rectangle(towerX, height / 2 - 145, 4, 235), new Color(31, 47, 53));
             batch.Draw(_pixel, new Rectangle(towerX - 62, height / 2 - 120, 128, 3), new Color(47, 68, 70));
             batch.Draw(_pixel, new Rectangle(towerX - 2, height / 2 - 167, 8, 22), new Color(87, 129, 116));
+            float beacon = 0.5f + 0.5f * MathF.Sin(_time * 1.8f);
+            batch.Draw(_pixel, new Rectangle(towerX - 1, height / 2 - 176, 6, 6),
+                new Color(154, 190, 160, (int)(120 + beacon * 110)));
+            for (int ray = 0; ray < 3; ray++)
+            {
+                int rayWidth = 150 + ray * 90;
+                batch.Draw(_pixel, new Rectangle(towerX - rayWidth / 2, height / 2 - 173 + ray * 3,
+                    rayWidth, 1), new Color(102, 158, 133, (int)(18 + beacon * 18 - ray * 4)));
+            }
             batch.Draw(_pixel, new Rectangle(towerX - 170, height / 2 + 85, 350, 5), new Color(13, 24, 29));
 
             float pulse = 0.5f + 0.5f * MathF.Sin(_time * 1.35f);
@@ -129,10 +147,18 @@ namespace TLS.UI
                 batch.Draw(_pixel, new Rectangle(x, y, 1, 1), new Color(132, 159, 150, 55));
             }
 
+            batch.Draw(_pixel, new Rectangle(42, 58, 430, height - 112), new Color(2, 7, 11, 150));
+            batch.Draw(_pixel, new Rectangle(42, 58, 2, height - 112), new Color(80, 133, 112, 155));
+            batch.Draw(_pixel, new Rectangle(42, 58, 430, 1), new Color(80, 133, 112, 90));
+            for (int scan = 0; scan < height; scan += 5)
+                batch.Draw(_pixel, new Rectangle(0, scan, width, 1), new Color(125, 157, 150, 7));
+
             bool uk = settings.Language == GameLanguage.Ukrainian;
             batch.Draw(_pixel, new Rectangle(54, 76, 3, 245), new Color(103, 160, 137, 190));
             batch.DrawString(_font, uk ? "ПОЛЬОВИЙ АРХІВ  /  04" : "FIELD ARCHIVE  /  04",
                 new Vector2(72, 82), new Color(122, 164, 148));
+            batch.DrawString(_font, "THE LAST", new Vector2(70, 130), new Color(5, 10, 13, 210));
+            batch.DrawString(_font, "SIGNAL", new Vector2(70, 166), new Color(5, 10, 13, 210));
             batch.DrawString(_font, "THE LAST", new Vector2(68, 128), new Color(220, 226, 215));
             batch.DrawString(_font, "SIGNAL", new Vector2(68, 164), new Color(220, 226, 215));
             batch.DrawString(_font, "97.3 MHz  //  CARRIER DETECTED", new Vector2(72, 218), new Color(133, 168, 153));
@@ -172,8 +198,8 @@ namespace TLS.UI
                     new Vector2(72, 398), new Color(112, 140, 136));
             }
 
-            batch.DrawString(_font, uk ? "АВТОРСЬКА МУЗИКА МЕНЮ  //  ЦИКЛ 32 СЕК" :
-                "ORIGINAL MENU SCORE  //  32 SEC LOOP", new Vector2(72, height - 38),
+            batch.DrawString(_font, uk ? "АВТОРСЬКА МУЗИКА МЕНЮ  //  ЦИКЛ 60 СЕК" :
+                "ORIGINAL MENU SCORE  //  60 SEC LOOP", new Vector2(72, height - 38),
                 new Color(81, 109, 105, 170));
             batch.End();
         }
