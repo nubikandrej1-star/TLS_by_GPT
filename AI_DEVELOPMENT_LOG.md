@@ -1182,3 +1182,43 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - Equipment items are now permitted in carried inventory so the existing transactional equip/unequip operations can actually be used. Flashlight remains in its dedicated slot.
 - Added pickup state tests and updated lighting integration object counts for the five new room objects.
 - CI observations during this port: the game Release build succeeded with 0 warnings and 0 errors. The first test run exposed outdated room object-count assertions and two pre-existing inventory test/implementation inconsistencies; these were corrected in subsequent commits. A fresh CI run is still required to confirm the final head.
+
+
+## Stage: complete player sprite replacement and original TLS soundtrack (2026-12-20)
+
+### Pre-development analysis
+- Confirmed the active branch is `TLS/gpt` and inspected the current branch source, content manifest, player factory, game startup/audio flow, settings volume handling, and development log.
+- Confirmed `GameTLS` loaded `Textures/PlayerAtlas` and `Songs/Alone` through the content pipeline.
+- Confirmed the existing `MainMenuMusic` was a separate mono procedural menu cue, while gameplay used the imported MP3. Replacing only the menu cue would have left the requested track in gameplay.
+- Confirmed the player renderer expects a source rectangle at (1,0) sized 22x64. The replacement keeps that frame contract while generating a new 24x64 survivor sprite.
+- Preserved the JSON-driven station, movement/collision API, flashlight-facing vector, lighting pipeline, save format, and room interactions.
+
+### Implemented
+- Replaced all gameplay and menu playback of the imported `Songs/Alone` asset with the original procedural TLS ambient score. The new 40-second stereo PCM composition uses a slow D-minor progression, sparse signal motif, subtle deterministic radio static, low-frequency ambience, and a soft loop-boundary fade.
+- Added pause/resume and disposal-safe state handling to the procedural music system. Master volume and progression-driven mix levels continue to scale the score.
+- Removed the `Songs/Alone.mp3` and `Textures/PlayerAtlas.png` content-pipeline entries and replaced the player texture load with a runtime-generated original pixel-art survivor.
+- Added `PlayerTextureFactory` with a new hooded field-survivor silhouette, weatherproof coat, mask, radio pack, gloves, boots, and restrained amber details. The existing 22x64 source-frame contract is preserved.
+- Deleted the retired MP3 and player atlas binary assets from the repository after removing their content manifest entries.
+- Removed a duplicated master-volume assignment found during post-change review.
+- Added `PlayerTextureFactoryTests` for generated dimensions, transparent margins, source-frame bounds, and palette variety.
+
+### Verification
+- Source-level review confirms the game no longer loads or references `Songs/Alone` or `Textures/PlayerAtlas`; both retired binary files have been deleted from `TLS/gpt`.
+- GitHub Actions was triggered for the feature commits. At the time of this log update, the .NET CI and lighting workflow runs for the player/soundtrack stage were in progress; their final conclusions must be checked before claiming build/test success.
+- The new sprite tests have been added but are not considered passed until the .NET workflow completes successfully.
+- Native MonoGame runtime and audio playback inspection are unavailable in the connected GitHub environment. Do not claim visual or perceptual audio validation until the game is launched and inspected on a supported desktop runtime.
+
+### Outstanding issues
+- Check both CI workflows after the final source/test/log commit and fix any failures.
+- Listen to the score across multiple loop boundaries and check for audible clicks, level jumps, and mix balance.
+- Inspect the new player sprite at native pixel scale and during movement; the current art is a single static frame, not a multi-frame walk animation.
+- Confirm the existing horizontal flip and collision frame remain visually aligned in all station rooms.
+- The title music class is still named `MainMenuMusic` although it now supplies the shared ambient game score; consider a neutral rename only if all call sites and tests are updated together.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Verify the active branch remains `TLS/gpt`; do not modify other branches.
+2. Check .NET CI and lighting workflow results for the latest branch head. Inspect failed job logs and fix regressions before proceeding.
+3. Review `PlayerTextureFactory.cs`, `Player.cs`, and `AnimatedCollisionObject` rendering/animation behavior. Add multi-frame movement animation only after the actual source-rectangle and timing contract is confirmed.
+4. Run the desktop game and inspect the new survivor sprite at native scale, horizontal flipping, room occlusion, flashlight illumination, and HUD overlap.
+5. Listen to the new stereo score through at least three loop boundaries, then adjust fade and mix only from actual listening evidence.
+6. Preserve the original game progression, radio audio cues, save compatibility, and post-lighting UI render order.
