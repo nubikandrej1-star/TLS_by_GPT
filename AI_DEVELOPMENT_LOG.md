@@ -1222,3 +1222,38 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Run the desktop game and inspect the new survivor sprite at native scale, horizontal flipping, room occlusion, flashlight illumination, and HUD overlap.
 5. Listen to the new stereo score through at least three loop boundaries, then adjust fade and mix only from actual listening evidence.
 6. Preserve the original game progression, radio audio cues, save compatibility, and post-lighting UI render order.
+
+
+## Stage: reconcile inventory CI regression (2026-12-20)
+
+### Pre-development analysis
+- Read the project rules and confirmed that all work must remain on `TLS/gpt`.
+- Inspected `Project1/Systems/PlayerSurvivalAndInventory.cs`, `Project1.Tests/PlayerSurvivalAndInventoryTests.cs`, relevant game save/load call sites, and the latest development log.
+- The failing assertion was `Assert.False(inventory.TryAdd(InventoryItemKind.Jacket))`.
+- Confirmed this expectation contradicted the documented and implemented gameplay contract: equipment is first carried in the five general slots, then moved transactionally into an equipment slot using `TryEquipFromCarried`. The same test suite already relies on `TryAdd(Jacket)` for this flow.
+- Confirmed that `TrySetCarried` is also used by save restoration, so equipment must remain valid in carried slots for save compatibility.
+
+### Implemented
+- Corrected the contradictory test rather than blocking a valid gameplay mechanic.
+- Renamed the test to `Inventory_RejectsDedicatedFlashlightButAllowsCarriedEquipment`.
+- The test now verifies that Flashlight remains restricted to its dedicated slot, while Jacket and Boots can be carried and explicitly equipped into compatible slots.
+- Updated the inventory XML documentation to describe the actual carried-then-equipped lifecycle.
+- Removed the unused private `IsEquipmentItem` helper, which was not part of the active validation path and incorrectly suggested that carried equipment should be rejected.
+
+### Testing
+- Source-level verification confirms the revised test matches the existing `TryEquipFromCarried` implementation and save/load use of `TrySetCarried`.
+- The supplied CI output identified the contradiction; a fresh Release test run is required to verify the revised suite.
+- No test pass is claimed until the new GitHub Actions run completes.
+
+### Outstanding issues
+- Verify the Release .NET workflow and lighting workflow after this commit.
+- Inspect any further failures rather than weakening assertions without checking the intended gameplay contract.
+- Desktop gameplay verification remains separate from automated inventory tests.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Confirm the current branch remains `TLS/gpt`; do not modify any other branch.
+2. Check the .NET CI workflow triggered by this inventory test correction.
+3. If CI fails, inspect the exact failing assertion and compare it with the inventory contract before changing code.
+4. Verify all inventory cases: dedicated flashlight restriction, carried equipment, compatible/incompatible equip, occupied-slot swap, unequip with full inventory, save/load restoration, stack overflow, and invalid enum values.
+5. Run `dotnet test Project1.Tests/TLS.Tests.csproj --configuration Release --no-restore` in CI and require a successful exit code.
+6. Preserve the rule that equipment may be carried before equipping, while the flashlight remains dedicated.
