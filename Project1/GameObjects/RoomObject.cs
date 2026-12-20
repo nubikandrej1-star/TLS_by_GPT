@@ -12,7 +12,16 @@ namespace TLS.GameObjects
         Generator,
         Radio,
         Terminal,
-        Item
+        Item,
+        Bed,
+        Nightstand,
+        Locker,
+        Desk,
+        Workbench,
+        ServerRack,
+        Shelf,
+        Cabinet,
+        Pipe
     }
 
     public sealed class RoomObject

@@ -222,6 +222,69 @@ namespace TLS.GameObjects
                         new Color(220, 194, 133));
                     break;
 
+                case RoomObjectType.Bed:
+                    batch.Draw(_pixel, new Rectangle(b.X + 3, b.Y + 4, b.Width - 6, b.Height - 8), new Color(24, 31, 37));
+                    batch.Draw(_pixel, new Rectangle(b.X + 8, b.Y + 8, b.Width - 16, 17), new Color(137, 140, 129));
+                    batch.Draw(_pixel, new Rectangle(b.X + 8, b.Y + 27, b.Width - 16, b.Height - 38), new Color(54, 77, 84));
+                    batch.Draw(_pixel, new Rectangle(b.X + 12, b.Y + 29, 3, b.Height - 43), new Color(105, 129, 130));
+                    batch.Draw(_pixel, new Rectangle(b.X + 7, b.Bottom - 5, b.Width - 14, 2), new Color(10, 16, 21));
+                    break;
+                case RoomObjectType.Nightstand:
+                    batch.Draw(_pixel, new Rectangle(b.X + 3, b.Y + 4, b.Width - 6, b.Height - 8), new Color(45, 35, 29));
+                    batch.Draw(_pixel, new Rectangle(b.X + 6, b.Y + 10, b.Width - 12, 3), new Color(130, 95, 62));
+                    batch.Draw(_pixel, new Rectangle(b.Center.X - 2, b.Y + 20, 4, 3), new Color(184, 151, 91));
+                    batch.Draw(_pixel, new Rectangle(b.X + 6, b.Bottom - 13, b.Width - 12, 2), new Color(24, 28, 30));
+                    break;
+                case RoomObjectType.Locker:
+                    batch.Draw(_pixel, new Rectangle(b.X + 4, b.Y + 4, b.Width - 8, b.Height - 8), new Color(34, 45, 52));
+                    batch.Draw(_pixel, new Rectangle(b.X + 8, b.Y + 10, b.Width - 16, 2), new Color(113, 127, 128));
+                    for (int vent = 0; vent < 4; vent++)
+                        batch.Draw(_pixel, new Rectangle(b.X + 11, b.Y + 20 + vent * 4, b.Width - 22, 1), new Color(13, 22, 27));
+                    batch.Draw(_pixel, new Rectangle(b.Right - 13, b.Y + 48, 3, 8), new Color(189, 153, 88));
+                    break;
+                case RoomObjectType.Desk:
+                    batch.Draw(_pixel, new Rectangle(b.X + 3, b.Y + 4, b.Width - 6, 8), new Color(127, 94, 61));
+                    batch.Draw(_pixel, new Rectangle(b.X + 8, b.Y + 12, 5, b.Height - 15), new Color(39, 34, 30));
+                    batch.Draw(_pixel, new Rectangle(b.Right - 13, b.Y + 12, 5, b.Height - 15), new Color(39, 34, 30));
+                    batch.Draw(_pixel, new Rectangle(b.X + 28, b.Y - 5, 38, 5), new Color(13, 23, 28));
+                    batch.Draw(_pixel, new Rectangle(b.X + 32, b.Y - 4, 30, 2), new Color(75, 125, 124));
+                    break;
+                case RoomObjectType.Workbench:
+                    batch.Draw(_pixel, new Rectangle(b.X + 2, b.Y + 4, b.Width - 4, 8), new Color(93, 104, 103));
+                    batch.Draw(_pixel, new Rectangle(b.X + 8, b.Y + 12, 6, b.Height - 14), new Color(30, 37, 40));
+                    batch.Draw(_pixel, new Rectangle(b.Right - 14, b.Y + 12, 6, b.Height - 14), new Color(30, 37, 40));
+                    batch.Draw(_pixel, new Rectangle(b.X + 20, b.Y + 1, 22, 3), new Color(175, 151, 101));
+                    batch.Draw(_pixel, new Rectangle(b.X + 52, b.Y + 1, 14, 3), new Color(61, 121, 118));
+                    break;
+                case RoomObjectType.ServerRack:
+                    batch.Draw(_pixel, new Rectangle(b.X + 3, b.Y + 3, b.Width - 6, b.Height - 6), new Color(12, 19, 25));
+                    for (int row = 0; row < 5; row++)
+                    {
+                        int y = b.Y + 10 + row * Math.Max(12, (b.Height - 24) / 5);
+                        batch.Draw(_pixel, new Rectangle(b.X + 8, y, b.Width - 16, 7), new Color(37, 49, 57));
+                        batch.Draw(_pixel, new Rectangle(b.X + 12, y + 2, Math.Max(4, b.Width - 28), 2), new Color(77, 110, 116));
+                        batch.Draw(_pixel, new Rectangle(b.Right - 13, y + 2, 3, 3), row % 2 == 0 ? new Color(91, 177, 133) : new Color(174, 135, 75));
+                    }
+                    break;
+                case RoomObjectType.Shelf:
+                    batch.Draw(_pixel, new Rectangle(b.X + 2, b.Y + 5, b.Width - 4, 5), new Color(106, 83, 59));
+                    batch.Draw(_pixel, new Rectangle(b.X + 8, b.Y + 10, 4, Math.Max(3, b.Height - 10)), new Color(46, 39, 32));
+                    batch.Draw(_pixel, new Rectangle(b.Right - 12, b.Y + 10, 4, Math.Max(3, b.Height - 10)), new Color(46, 39, 32));
+                    batch.Draw(_pixel, new Rectangle(b.X + 14, b.Y - 4, 18, 8), new Color(76, 89, 82));
+                    batch.Draw(_pixel, new Rectangle(b.X + 39, b.Y - 3, 20, 7), new Color(89, 68, 49));
+                    break;
+                case RoomObjectType.Cabinet:
+                    batch.Draw(_pixel, new Rectangle(b.X + 3, b.Y + 4, b.Width - 6, b.Height - 8), new Color(40, 48, 51));
+                    batch.Draw(_pixel, new Rectangle(b.Center.X - 1, b.Y + 8, 2, b.Height - 16), new Color(15, 24, 28));
+                    batch.Draw(_pixel, new Rectangle(b.Center.X - 8, b.Y + 24, 3, 7), new Color(183, 150, 91));
+                    batch.Draw(_pixel, new Rectangle(b.Center.X + 5, b.Y + 24, 3, 7), new Color(183, 150, 91));
+                    break;
+                case RoomObjectType.Pipe:
+                    batch.Draw(_pixel, new Rectangle(b.X, b.Y + b.Height / 3, b.Width, Math.Max(4, b.Height / 3)), new Color(76, 88, 93));
+                    for (int joint = b.X + 18; joint < b.Right; joint += 42)
+                        batch.Draw(_pixel, new Rectangle(joint, b.Y + 1, 5, b.Height - 2), new Color(35, 46, 51));
+                    batch.Draw(_pixel, new Rectangle(b.X, b.Y + b.Height / 3, b.Width, 2), new Color(139, 149, 145));
+                    break;
                 case RoomObjectType.Decoration:
                     batch.Draw(_pixel, new Rectangle(b.X, b.Y, b.Width, 2), new Color(122, 127, 130, 70));
                     batch.Draw(_pixel, new Rectangle(b.X + 5, b.Bottom - 3, Math.Max(1, b.Width - 10), 2), new Color(9, 12, 17, 130));

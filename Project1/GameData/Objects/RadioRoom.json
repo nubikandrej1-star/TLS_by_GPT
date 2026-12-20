@@ -89,6 +89,42 @@
     "interactionText": "Press E to open the door"
   },
   {
+    "type": "ServerRack",
+    "x": 72,
+    "y": 65,
+    "width": 48,
+    "height": 142,
+    "colorR": 38,
+    "colorG": 48,
+    "colorB": 55,
+    "blocksMovement": true,
+    "blocksLight": false
+  },
+  {
+    "type": "Shelf",
+    "x": 445,
+    "y": 85,
+    "width": 112,
+    "height": 25,
+    "colorR": 81,
+    "colorG": 68,
+    "colorB": 51,
+    "blocksMovement": true,
+    "blocksLight": false
+  },
+  {
+    "type": "Desk",
+    "x": 410,
+    "y": 190,
+    "width": 130,
+    "height": 43,
+    "colorR": 69,
+    "colorG": 65,
+    "colorB": 57,
+    "blocksMovement": true,
+    "blocksLight": false
+  },
+  {
     "type": "Item",
     "x": 455,
     "y": 205,

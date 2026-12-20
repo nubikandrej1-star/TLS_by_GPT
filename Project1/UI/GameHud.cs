@@ -46,7 +46,6 @@ namespace TLS.UI
             batch.DrawString(_font, "OBJECTIVE", new Vector2(18, 5), new Color(112, 158, 145));
             batch.DrawString(_font, GetObjectiveText(state.PowerRestored, state.TerminalRead, state.SignalHeard, state.GameCompleted),
                 new Vector2(18, 21), new Color(220, 226, 214));
-            batch.DrawString(_font, state.CalendarLabel, new Vector2(18, 39), new Color(155, 183, 168));
             batch.DrawString(_font, state.Room.Name.ToUpperInvariant(), new Vector2(width - 570, 15), new Color(150, 174, 169));
             batch.DrawString(_font, state.PowerRestored ? "POWER ONLINE" : "POWER OFFLINE",
                 new Vector2(width - 405, 15), state.PowerRestored ? new Color(126, 194, 145) : new Color(190, 126, 105));
@@ -240,5 +239,5 @@ namespace TLS.UI
         string Message, float MessageTime, float VisualTime, float FlashlightBattery, bool FlashlightOn,
         bool FlashlightIlluminating, bool GeneratorPowered, float GeneratorFuelFraction, float Health, float Hunger,
         PlayerInventory Inventory, bool EquipmentOpen, int SelectedInventorySlot,
-        bool JournalOpen, IReadOnlyList<JournalEntry> JournalEntries, string CalendarLabel);
+        bool JournalOpen, IReadOnlyList<JournalEntry> JournalEntries);
 }

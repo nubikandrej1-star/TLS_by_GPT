@@ -64,9 +64,9 @@ public sealed class LightBlockerIntegrationTests
     [Theory]
     [InlineData("Station Entrance", 5, 11)]
     [InlineData("Main Corridor", 10, 11)]
-    [InlineData("Generator Room", 6, 8)]
-    [InlineData("Control Room", 7, 9)]
-    [InlineData("Radio Room", 6, 8)]
+    [InlineData("Generator Room", 6, 11)]
+    [InlineData("Control Room", 7, 12)]
+    [InlineData("Radio Room", 6, 11)]
     public void JsonRoomDefinitions_IncludePickupObjectsWithoutChangingBlockerCounts(
         string roomName, int expectedBlockers, int expectedObjects)
     {

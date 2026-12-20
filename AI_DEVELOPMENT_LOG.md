@@ -1641,3 +1641,20 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - Replace the single player sprite with directional artwork or directional frame variants, keeping flashlight direction synchronized.
 - Dress each station room with a small number of location-specific props and place any remaining pickups in believable containers or remove them if not required.
 - Continue with the metro/hospital/forest chapter-specific environment art only after the station vertical slice has a coherent visual identity.
+
+
+## Stage: dedicated station furniture and prop dressing (2026-12-20)
+
+### Implemented
+- Added dedicated data-driven object types and pixel-art rendering for beds, nightstands, lockers, desks, workbenches, server racks, shelves, cabinets, and pipes.
+- Replaced generic starting-bedroom rectangles with dedicated bed, nightstand, locker, and desk objects.
+- Added industrial workbench, pipework, and storage cabinet to the generator room.
+- Added a server rack, equipment shelf, and operator desk to the radio room.
+- Added an operator desk, document shelf, and storage cabinet to the control room.
+- Reordered pickups so the battery, medical kit, tape, and fuse are drawn above their supporting furniture surfaces.
+- Kept furniture collision separate from light blocking.
+
+### Verification
+- Updated room object-count integration expectations.
+- Run the Release build and both test projects. Inspect room metadata, collision obstruction, and overlaps with doors/player spawn points.
+- Runtime visual inspection remains necessary; no screenshot or desktop launch is available through the repository interface.

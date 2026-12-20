@@ -106,6 +106,42 @@
     "interactionText": "Press E to open the door"
   },
   {
+    "type": "Desk",
+    "x": 390,
+    "y": 230,
+    "width": 118,
+    "height": 46,
+    "colorR": 69,
+    "colorG": 65,
+    "colorB": 57,
+    "blocksMovement": true,
+    "blocksLight": false
+  },
+  {
+    "type": "Shelf",
+    "x": 70,
+    "y": 72,
+    "width": 120,
+    "height": 25,
+    "colorR": 81,
+    "colorG": 68,
+    "colorB": 51,
+    "blocksMovement": true,
+    "blocksLight": false
+  },
+  {
+    "type": "Cabinet",
+    "x": 70,
+    "y": 245,
+    "width": 62,
+    "height": 72,
+    "colorR": 52,
+    "colorG": 62,
+    "colorB": 66,
+    "blocksMovement": true,
+    "blocksLight": false
+  },
+  {
     "type": "Item",
     "x": 410,
     "y": 250,
