@@ -42,6 +42,8 @@ namespace The_Last_Signal
         private IntroCutscene _intro = default!;
         private MainMenuScreen _mainMenu = default!;
         private MainMenuMusic _menuMusic = default!;
+        private GameSettings _settings = default!;
+        private string _settingsPath = string.Empty;
         private MouseState _previousMouse;
         private float _visualTime;
 
@@ -73,7 +75,16 @@ namespace The_Last_Signal
             _pauseMenu = new PauseMenu(_pixel, _hudFont);
             _intro = new IntroCutscene(_pixel, _hudFont);
             _mainMenu = new MainMenuScreen(_pixel, _hudFont);
+            string settingsDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "TheLastSignal");
+            Directory.CreateDirectory(settingsDirectory);
+            _settingsPath = Path.Combine(settingsDirectory, "settings.json");
+            _settings = GameSettingsStore.Load(_settingsPath);
             _menuMusic = new MainMenuMusic();
+            _menuMusic.SetVolume(_settings.MasterVolume);
+            _graphics.IsFullScreen = _settings.Fullscreen;
+            _graphics.ApplyChanges();
             _hud = new GameHud(_pixel, _hudFont);
             _player = Player.CreatePlayer(Content.Load<Texture2D>("Textures/PlayerAtlas"));
             _theme = Content.Load<Song>("Songs/Alone");
@@ -135,12 +146,23 @@ namespace The_Last_Signal
 
             if (_startupState == StartupState.MainMenu)
             {
-                _mainMenu.Update(gameTime);
-                if (Pressed(keyboard, Keys.Enter))
+                MainMenuAction menuAction = _mainMenu.Update(gameTime, keyboard, _previousKeyboard, _settings);
+                if (menuAction == MainMenuAction.StartGame)
                     StartGameplay();
-
-                if (Pressed(keyboard, Keys.Escape))
+                else if (menuAction == MainMenuAction.ExitGame)
                     Exit();
+                else if (menuAction == MainMenuAction.SettingsChanged)
+                {
+                    if (!GameSettingsStore.TrySave(_settingsPath, _settings))
+                        Serilog.Log.Warning("Could not persist title-screen settings to {SettingsPath}.", _settingsPath);
+                    _menuMusic.SetVolume(_settings.MasterVolume);
+                    MediaPlayer.Volume = _settings.MasterVolume;
+                    if (_graphics.IsFullScreen != _settings.Fullscreen)
+                    {
+                        _graphics.IsFullScreen = _settings.Fullscreen;
+                        _graphics.ApplyChanges();
+                    }
+                }
 
                 _previousKeyboard = keyboard;
                 _previousMouse = mouse;
@@ -299,7 +321,7 @@ namespace The_Last_Signal
 
             _menuMusic.Stop();
             _startupState = StartupState.Gameplay;
-            MediaPlayer.Volume = 0.25f;
+            MediaPlayer.Volume = _settings.MasterVolume;
             MediaPlayer.Play(_theme);
             SetMessage("You are alone. Find out why the station went silent.", 8f);
         }
@@ -385,7 +407,7 @@ namespace The_Last_Signal
             if (_startupState == StartupState.MainMenu)
             {
                 GraphicsDevice.Clear(new Color(3, 7, 12));
-                _mainMenu.Draw(_spriteBatch, GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+                _mainMenu.Draw(_spriteBatch, GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height, _settings);
                 base.Draw(gameTime);
                 return;
             }
