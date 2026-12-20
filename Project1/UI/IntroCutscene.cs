@@ -224,7 +224,7 @@ namespace TLS.UI
                             ? "97.3 MHz  //  A CARRIER APPEARED AFTER THE STATION WENT SILENT."
                             : "THE SIGNAL IS STILL REPEATING. SOMETIMES, IT SOUNDS LIKE YOU.";
 
-            byte alpha = (byte)(150 + 90 * Math.Min(1f, Math.Min(_time % 8.5f, 8.5f - _time % 8.5f) / 0.7f));
+            int alpha = (int)(150 + 90 * Math.Min(1f, Math.Min(_time % 8.5f, 8.5f - _time % 8.5f) / 0.7f));
             batch.DrawString(_font, header, new Vector2(34, 28), new Color(124, 161, 150, 170));
             batch.Draw(_pixel, new Rectangle(34, height - 100, width - 68, 1), new Color(99, 140, 130, 95));
             batch.Draw(_pixel, new Rectangle(34, height - 98, 3, 54), new Color(112, 171, 148, 190));
