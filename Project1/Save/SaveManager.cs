@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Microsoft.Xna.Framework;
@@ -13,6 +14,7 @@ namespace The_Last_Signal
     {
         private readonly ItemStack[] _carriedItems;
         private readonly InventoryItemKind[] _equipment;
+        private readonly string[] _collectedWorldItemIds;
 
         public int RoomIndex { get; }
         public Vector2 PlayerPosition { get; }
@@ -28,6 +30,7 @@ namespace The_Last_Signal
         public ItemStack FlashlightItem { get; }
         public ItemStack[] CarriedItems => (ItemStack[])_carriedItems.Clone();
         public InventoryItemKind[] Equipment => (InventoryItemKind[])_equipment.Clone();
+        public string[] CollectedWorldItemIds => (string[])_collectedWorldItemIds.Clone();
 
         public SaveData(
             int roomIndex, Vector2 playerPosition, bool powerRestored,
@@ -36,7 +39,8 @@ namespace The_Last_Signal
             float health = PlayerSurvivalState.MaximumHealth,
             float hunger = PlayerSurvivalState.MaximumHunger,
             float generatorFuelSeconds = GeneratorPowerSystem.DefaultFuelSeconds,
-            PlayerInventory? inventory = null)
+            PlayerInventory? inventory = null,
+            IEnumerable<string>? collectedWorldItemIds = null)
         {
             RoomIndex = roomIndex;
             PlayerPosition = playerPosition;
@@ -55,6 +59,9 @@ namespace The_Last_Signal
             _carriedItems = new ItemStack[PlayerInventory.CarriedSlotCount];
             for (int i = 0; i < _carriedItems.Length; i++)
                 _carriedItems[i] = source.CarriedItems[i];
+            _collectedWorldItemIds = collectedWorldItemIds == null
+                ? Array.Empty<string>()
+                : new List<string>(collectedWorldItemIds).ToArray();
             _equipment = new InventoryItemKind[Enum.GetValues<EquipmentSlot>().Length];
             foreach (EquipmentSlot slot in Enum.GetValues<EquipmentSlot>())
                 _equipment[(int)slot] = source.Equipment[slot];
@@ -67,11 +74,13 @@ namespace The_Last_Signal
     /// </summary>
     public static class SaveManager
     {
-        private const string SaveHeader = "TLS_SAVE_3";
+        private const string SaveHeader = "TLS_SAVE_4";
+        private const string LegacySaveHeader3 = "TLS_SAVE_3";
         private const string LegacySaveHeader2 = "TLS_SAVE_2";
         private const string LegacySaveHeader1 = "TLS_SAVE_1";
         private const int Version2LineCount = 10;
         private const int Version3LineCount = 30;
+        private const int Version4MinimumLineCount = 31;
 
         public static bool TrySave(string path, SaveData data, int roomCount,
             int playerWidth, int playerHeight, out string errorMessage)
@@ -124,6 +133,9 @@ namespace The_Last_Signal
 
                     foreach (InventoryItemKind item in data.Equipment)
                         writer.WriteLine(((int)item).ToString(CultureInfo.InvariantCulture));
+                    writer.WriteLine(data.CollectedWorldItemIds.Length.ToString(CultureInfo.InvariantCulture));
+                    foreach (string id in data.CollectedWorldItemIds)
+                        writer.WriteLine(id);
 
                     writer.Flush();
                     stream.Flush(true);
@@ -173,8 +185,9 @@ namespace The_Last_Signal
                 string[] lines = File.ReadAllLines(path);
                 bool v1 = lines.Length == 8 && lines[0] == LegacySaveHeader1;
                 bool v2 = lines.Length == Version2LineCount && lines[0] == LegacySaveHeader2;
-                bool v3 = lines.Length == Version3LineCount && lines[0] == SaveHeader;
-                if (!v1 && !v2 && !v3)
+                bool v3 = lines.Length == Version3LineCount && lines[0] == LegacySaveHeader3;
+                bool v4 = lines.Length >= Version4MinimumLineCount && lines[0] == SaveHeader;
+                if (!v1 && !v2 && !v3 && !v4)
                 {
                     errorMessage = "Save file is invalid or incompatible.";
                     return false;
@@ -209,7 +222,7 @@ namespace The_Last_Signal
                 float fuel = GeneratorPowerSystem.DefaultFuelSeconds;
                 PlayerInventory inventory = new PlayerInventory();
 
-                if (v3)
+                if (v3 || v4)
                 {
                     if (!float.TryParse(lines[10], NumberStyles.Float, CultureInfo.InvariantCulture, out health) ||
                         !float.TryParse(lines[11], NumberStyles.Float, CultureInfo.InvariantCulture, out hunger) ||
@@ -244,9 +257,32 @@ namespace The_Last_Signal
                     }
                 }
 
+                var collectedWorldItemIds = new List<string>();
+                if (v4)
+                {
+                    if (!int.TryParse(lines[30], NumberStyles.Integer, CultureInfo.InvariantCulture, out int collectedCount) ||
+                        collectedCount < 0 || lines.Length != Version4MinimumLineCount + collectedCount)
+                    {
+                        errorMessage = "Save file contains invalid world pickup data.";
+                        return false;
+                    }
+
+                    var uniqueIds = new HashSet<string>(StringComparer.Ordinal);
+                    for (int i = 0; i < collectedCount; i++)
+                    {
+                        string id = lines[31 + i];
+                        if (!WorldPickupState.IsValidId(id) || !uniqueIds.Add(id))
+                        {
+                            errorMessage = "Save file contains invalid or duplicate world pickup identifiers.";
+                            return false;
+                        }
+                        collectedWorldItemIds.Add(id);
+                    }
+                }
+
                 SaveData candidate = new SaveData(room, new Vector2(x, y), power,
                     terminal, signal, completed, battery, flashlightOn,
-                    health, hunger, fuel, inventory);
+                    health, hunger, fuel, inventory, collectedWorldItemIds);
 
                 if (!IsValid(candidate, roomCount, playerWidth, playerHeight))
                 {
@@ -292,6 +328,11 @@ namespace The_Last_Signal
                 data.GeneratorFuelSeconds > GeneratorPowerSystem.DefaultFuelSeconds ||
                 (data.PowerRestored && data.GeneratorFuelSeconds <= 0f))
                 return false;
+            var uniqueWorldIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in data.CollectedWorldItemIds)
+                if (!WorldPickupState.IsValidId(id) || !uniqueWorldIds.Add(id))
+                    return false;
+
             if ((data.TerminalRead && !data.PowerRestored) ||
                 (data.SignalHeard && !data.TerminalRead) ||
                 (data.GameCompleted && !data.SignalHeard))
