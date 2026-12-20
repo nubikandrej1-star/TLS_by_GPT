@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using Microsoft.Xna.Framework;
 using TLS.GameObjects;
+using TLS.Systems;
 
 namespace The_Last_Signal
 {
@@ -18,6 +19,9 @@ namespace The_Last_Signal
         public bool TerminalRead { get; }
         public bool SignalHeard { get; }
         public bool GameCompleted { get; }
+        public IReadOnlyList<string?> InventoryItems { get; }
+        public string? EquippedFlashlight { get; }
+        public string? EquippedRadio { get; }
 
         public SaveData(
             int roomIndex,
@@ -25,7 +29,10 @@ namespace The_Last_Signal
             bool powerRestored,
             bool terminalRead,
             bool signalHeard,
-            bool gameCompleted)
+            bool gameCompleted,
+            IReadOnlyList<string?>? inventoryItems = null,
+            string? equippedFlashlight = null,
+            string? equippedRadio = null)
         {
             RoomIndex = roomIndex;
             PlayerPosition = playerPosition;
@@ -33,6 +40,11 @@ namespace The_Last_Signal
             TerminalRead = terminalRead;
             SignalHeard = signalHeard;
             GameCompleted = gameCompleted;
+            InventoryItems = inventoryItems == null
+                ? Array.AsReadOnly(new string?[InventoryComponent.Capacity])
+                : Array.AsReadOnly(inventoryItems.ToArray());
+            EquippedFlashlight = equippedFlashlight;
+            EquippedRadio = equippedRadio;
         }
     }
 
@@ -42,8 +54,10 @@ namespace The_Last_Signal
     /// </summary>
     public static class SaveManager
     {
-        private const string SaveHeader = "TLS_SAVE_1";
-        private const int ExpectedLineCount = 8;
+        private const string LegacySaveHeader = "TLS_SAVE_1";
+        private const string SaveHeader = "TLS_SAVE_2";
+        private const int LegacyLineCount = 8;
+        private const int ExpectedLineCount = 8 + InventoryComponent.Capacity + 2;
 
         public static bool TrySave(
             string path,
@@ -89,6 +103,10 @@ namespace The_Last_Signal
                     writer.WriteLine(data.TerminalRead.ToString());
                     writer.WriteLine(data.SignalHeard.ToString());
                     writer.WriteLine(data.GameCompleted.ToString());
+                    foreach (string? itemId in data.InventoryItems)
+                        writer.WriteLine(itemId ?? "-");
+                    writer.WriteLine(data.EquippedFlashlight ?? "-");
+                    writer.WriteLine(data.EquippedRadio ?? "-");
 
                     writer.Flush();
                     stream.Flush(true);
@@ -150,7 +168,9 @@ namespace The_Last_Signal
                 }
 
                 string[] lines = File.ReadAllLines(path);
-                if (lines.Length != ExpectedLineCount || lines[0] != SaveHeader)
+                bool isLegacy = lines.Length == LegacyLineCount && lines[0] == LegacySaveHeader;
+                bool isCurrent = lines.Length == ExpectedLineCount && lines[0] == SaveHeader;
+                if (!isLegacy && !isCurrent)
                 {
                     errorMessage = "Save file is invalid or incompatible.";
                     return false;
@@ -174,7 +194,12 @@ namespace The_Last_Signal
                     powerRestored,
                     terminalRead,
                     signalHeard,
-                    gameCompleted);
+                    gameCompleted,
+                    isCurrent
+                        ? lines.Skip(8).Take(InventoryComponent.Capacity).Select(ParseItemId).ToArray()
+                        : null,
+                    isCurrent ? ParseItemId(lines[16]) : null,
+                    isCurrent ? ParseItemId(lines[17]) : null);
 
                 if (!IsValid(candidate, roomCount, playerWidth, playerHeight))
                 {
@@ -196,13 +221,30 @@ namespace The_Last_Signal
             }
         }
 
+        private static string? ParseItemId(string value) => value == "-" ? null : value;
+
         private static bool IsValid(
             SaveData data,
             int roomCount,
             int playerWidth,
             int playerHeight)
         {
-            if (roomCount <= 0 || playerWidth <= 0 || playerHeight <= 0)
+            if (roomCount <= 0 || playerWidth <= 0 || playerHeight <= 0 ||
+                data.InventoryItems.Count != InventoryComponent.Capacity)
+                return false;
+
+            foreach (string? itemId in data.InventoryItems)
+                if (itemId != null && !ItemCatalog.TryGet(itemId, out _))
+                    return false;
+
+            if (data.EquippedFlashlight != null &&
+                (!ItemCatalog.TryGet(data.EquippedFlashlight, out ItemDefinition flashlight) ||
+                 flashlight.EquipmentSlot != EquipmentSlot.Flashlight))
+                return false;
+
+            if (data.EquippedRadio != null &&
+                (!ItemCatalog.TryGet(data.EquippedRadio, out ItemDefinition radio) ||
+                 radio.EquipmentSlot != EquipmentSlot.Radio))
                 return false;
 
             if (data.RoomIndex < 0 || data.RoomIndex >= roomCount)
