@@ -44,7 +44,7 @@ namespace TheLastSignal.Tests
         }
 
         [Fact]
-        public void TrySave_WritesTlsSave3CheckpointAndRoundTrips()
+        public void TrySave_WritesTlsSave4CheckpointAndRoundTrips()
         {
             SaveData expected = new SaveData(
                 2, new Vector2(100.5f, 80.25f), true, true, true, true, 42.5f, true);
@@ -54,8 +54,8 @@ namespace TheLastSignal.Tests
 
             Assert.True(saved, saveError);
             string[] lines = File.ReadAllLines(SavePath);
-            Assert.Equal(30, lines.Length);
-            Assert.Equal("TLS_SAVE_3", lines[0]);
+            Assert.Equal(31, lines.Length);
+            Assert.Equal("TLS_SAVE_4", lines[0]);
 
             bool loaded = SaveManager.TryLoad(
                 SavePath, 5, 22, 64, out SaveData? actual, out string loadError);
