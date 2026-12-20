@@ -682,7 +682,8 @@ namespace The_Last_Signal
                 _lightingRenderer?.Dispose();
                 _spriteBatch?.Dispose();
                 _pixel?.Dispose();
-                _playerTexture?.Dispose();\n                _hud?.Dispose();\n                _hud?.Dispose();
+                _playerTexture?.Dispose();
+                _hud?.Dispose();
             }
 
             base.Dispose(disposing);
