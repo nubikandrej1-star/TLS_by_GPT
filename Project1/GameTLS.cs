@@ -169,23 +169,33 @@ namespace The_Last_Signal
                         if (Pressed(keyboard, (Keys)((int)Keys.D1 + i))) _selectedInventorySlot = i;
                     if (Pressed(keyboard, Keys.F))
                     {
-                        if (_inventory.TryEquip(_selectedInventorySlot, EquipmentSlot.Flashlight))
-                            SetMessage("Flashlight equipped.");
-                        else if (_inventory.GetEquipped(EquipmentSlot.Flashlight) != null &&
-                                 _inventory.TryUnequip(EquipmentSlot.Flashlight))
-                            SetMessage("Flashlight moved to inventory.");
+                        if (_inventory.GetItem(_selectedInventorySlot) != null)
+                        {
+                            SetMessage(_inventory.TryEquip(_selectedInventorySlot, EquipmentSlot.Flashlight)
+                                ? "Flashlight equipped."
+                                : "Selected item is not compatible with the flashlight slot.");
+                        }
                         else
-                            SetMessage("Selected item is not compatible with the flashlight slot.");
+                        {
+                            SetMessage(_inventory.TryUnequip(EquipmentSlot.Flashlight)
+                                ? "Flashlight moved to inventory."
+                                : "Flashlight slot is empty or inventory is full.");
+                        }
                     }
                     if (Pressed(keyboard, Keys.R))
                     {
-                        if (_inventory.TryEquip(_selectedInventorySlot, EquipmentSlot.Radio))
-                            SetMessage("Radio equipped.");
-                        else if (_inventory.GetEquipped(EquipmentSlot.Radio) != null &&
-                                 _inventory.TryUnequip(EquipmentSlot.Radio))
-                            SetMessage("Radio moved to inventory.");
+                        if (_inventory.GetItem(_selectedInventorySlot) != null)
+                        {
+                            SetMessage(_inventory.TryEquip(_selectedInventorySlot, EquipmentSlot.Radio)
+                                ? "Radio equipped."
+                                : "Selected item is not compatible with the radio slot.");
+                        }
                         else
-                            SetMessage("Selected item is not compatible with the radio slot.");
+                        {
+                            SetMessage(_inventory.TryUnequip(EquipmentSlot.Radio)
+                                ? "Radio moved to inventory."
+                                : "Radio slot is empty or inventory is full.");
+                        }
                     }
                 }
                 _previousKeyboard = keyboard;
