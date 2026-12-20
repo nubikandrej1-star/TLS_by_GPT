@@ -5,13 +5,14 @@ using TLS.Systems;
 
 namespace TLS.UI
 {
-    /// <summary>26-second, multi-scene prologue. All audio is generated sound design; no music is played.</summary>
+    /// <summary>26-second prologue with an original generated score and timed sound-design cues.</summary>
     public sealed class IntroCutscene
     {
         public const float Duration = 26f;
         private readonly Texture2D _pixel;
         private readonly SpriteFont _font;
         private readonly CinematicAudioSystem _audio;
+        private readonly CutsceneMusic _music;
         private float _time;
         private static readonly (float Time, int Cue)[] Cues =
         {
@@ -23,6 +24,8 @@ namespace TLS.UI
             _pixel = pixel ?? throw new ArgumentNullException(nameof(pixel));
             _font = font ?? throw new ArgumentNullException(nameof(font));
             _audio = new CinematicAudioSystem();
+            _music = new CutsceneMusic();
+            _music.Play();
         }
 
         public bool IsComplete => _time >= Duration;
@@ -36,12 +39,23 @@ namespace TLS.UI
                     _audio.Play(cue);
             _audio.Update();
             if (IsComplete)
+            {
                 _audio.StopAll();
+                _music.Stop();
+            }
         }
 
-        public void StopAudio() => _audio.StopAll();
+        public void StopAudio()
+        {
+            _audio.StopAll();
+            _music.Stop();
+        }
 
-        public void Dispose() => _audio.Dispose();
+        public void Dispose()
+        {
+            _audio.Dispose();
+            _music.Dispose();
+        }
 
         public void Draw(SpriteBatch batch, int width, int height)
         {
