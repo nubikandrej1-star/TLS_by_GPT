@@ -11,7 +11,8 @@ namespace TLS.GameObjects
         Door,
         Generator,
         Radio,
-        Terminal
+        Terminal,
+        Item
     }
 
     public sealed class RoomObject
@@ -25,6 +26,7 @@ namespace TLS.GameObjects
         public int TargetRoom { get; }
         public Vector2 TargetPosition { get; }
         public string InteractionText { get; }
+        public string? ItemId { get; }
 
         public RoomObject(
             RoomObjectType type,
@@ -35,7 +37,8 @@ namespace TLS.GameObjects
             int targetRoom = -1,
             Vector2 targetPosition = default,
             string interactionText = "",
-            bool blocksLight = false)
+            bool blocksLight = false,
+            string? itemId = null)
         {
             Type = type;
             Bounds = bounds;
@@ -46,6 +49,7 @@ namespace TLS.GameObjects
             TargetPosition = targetPosition;
             InteractionText = interactionText;
             BlocksLight = blocksLight;
+            ItemId = itemId;
         }
     }
 }
