@@ -94,4 +94,26 @@ public sealed class FlashlightSystemTests
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new FlashlightSystem(battery));
     }
+    [Fact]
+    public void RechargeRestoresBatteryAndClampsAtMaximum()
+    {
+        var flashlight = new FlashlightSystem(70f);
+
+        flashlight.Recharge(35f);
+        Assert.Equal(100f, flashlight.Battery);
+
+        flashlight.Recharge(10f);
+        Assert.Equal(100f, flashlight.Battery);
+    }
+
+    [Theory]
+    [InlineData(-1f)]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    public void RechargeRejectsInvalidAmount(float amount)
+    {
+        var flashlight = new FlashlightSystem();
+        Assert.Throws<ArgumentOutOfRangeException>(() => flashlight.Recharge(amount));
+    }
+
 }
