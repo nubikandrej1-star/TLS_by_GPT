@@ -578,7 +578,7 @@ namespace The_Last_Signal
                     _survival.Health,
                     _survival.Hunger,
                     _inventory,
-                    _inventoryOpen,
+                    _equipmentOpen,
                     _selectedInventorySlot));
 
             if (_gameOver)
