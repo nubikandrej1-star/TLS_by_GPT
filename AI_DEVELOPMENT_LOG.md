@@ -783,3 +783,55 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - GitHub Actions for the final source commit were queued at the time of review. No build or test pass is claimed for this exact commit yet.
 
 - Extended `Project1/Content/Fonts/Hud.spritefont` with the Unicode Cyrillic block (U+0400–U+04FF), because the original font regions covered Latin characters only and would have rendered Ukrainian menu labels as fallback glyphs.
+
+
+## Stage: survival state and inventory foundation (2026-12-20)
+
+### Pre-development analysis
+- Re-read the complete TLS development rules and game concept.
+- Confirmed the requested five carried-item slots supersede the concept document's older eight-slot inventory count; the flashlight is separate and equipment slots do not consume carried capacity.
+- Inspected `Player.cs`, `SaveManager.cs`, `StationRoom.cs`, `FlashlightSystem.cs`, `GameHud.cs`, and existing save tests.
+- Existing `SaveData`/TLS_SAVE_2 persists room, position, progression flags, and flashlight state only. No health, hunger, carried inventory, or equipment state exists.
+- Kept this stage independent of checkpoint serialization and HUD wiring so the new domain rules can be tested before changing the save format or gameplay update loop.
+
+### Implemented
+- Added `Project1/Systems/PlayerSurvivalAndInventory.cs`.
+- Added `PlayerSurvivalState`:
+  - Health and hunger are bounded from 0 to 100.
+  - Hunger drains at 1.5 points per minute.
+  - Health drains at 2 points per second only after hunger reaches zero.
+  - Food restoration and healing are clamped; invalid negative/non-finite inputs are rejected.
+  - Dead state is terminal for this model; healing does not revive a dead player.
+- Added `PlayerInventory`:
+  - Exactly five carried-item slots.
+  - Dedicated flashlight slot, initialized with one flashlight.
+  - Five separate equipment slots: head, body, hands, feet, and accessory.
+  - Equipment items and flashlight cannot be inserted into ordinary carried slots.
+  - Compatible equipment types are validated per slot.
+  - Matching carried items stack; add/remove operations validate capacity and quantities.
+- Added `Project1.Tests/PlayerSurvivalAndInventoryTests.cs` for slot count, stacking, capacity, equipment compatibility, item removal, hunger drain, starvation damage, clamping, dead state, and invalid time values.
+
+### Verification
+- Source and tests were committed to `feature/cinematic-intro-menu-audio`.
+- CI for the final source commit must be checked before claiming a build or test pass.
+- This stage does not yet integrate survival state into `GameTLS.Update`, render inventory/HP/hunger in the HUD, or persist these values in checkpoints.
+- Desktop gameplay balancing is not yet performed.
+
+### Outstanding issues
+- Wire `PlayerSurvivalState` into the gameplay lifecycle and decide the exact pause/menu behavior for hunger simulation.
+- Add item use rules (food, medical kit, batteries, fuses, keys, tapes) and interactions with world objects.
+- Add validated TLS_SAVE_3 persistence for survival, carried items, flashlight slot, and equipment while retaining TLS_SAVE_1/TLS_SAVE_2 loading.
+- Add HUD and inventory overlay, including equipment presentation and input navigation.
+- Generator fuel and bunker-wide lighting remain unimplemented.
+- Player atlas still needs an actual multi-frame art pass and animation integration.
+- Ukrainian localization is currently limited to title/settings.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check .NET CI and lighting tests for the latest branch head; inspect any failed job logs and fix regressions before continuing.
+2. Inspect the full `GameTLS.cs` update/save/load flow, `GameHud.cs`, pause menu, interaction system, and checkpoint call sites.
+3. Integrate a single `PlayerSurvivalState` and `PlayerInventory` instance into the gameplay session. Pause hunger drain while menus, radio tuning, cutscenes, or other non-gameplay states are active unless design explicitly requires otherwise.
+4. Implement item consumption/use semantics with clear effects and tests. Avoid granting effects for items that are absent.
+5. Extend checkpoint format to TLS_SAVE_3 with strict validation and backward-compatible defaults for TLS_SAVE_1/TLS_SAVE_2. Add round-trip and malformed-file tests before wiring load application.
+6. Add a compact inventory/health/hunger HUD and keyboard inventory overlay; ensure UI language comes from persistent settings.
+7. After these foundations are stable, implement generator fuel and bunker-wide powered light state together, with tests proving the powered room light works without the flashlight and shuts off at zero fuel.
+8. Do not claim gameplay integration, visual verification, or feature completion until those behaviors have tests and desktop runtime validation where possible.
