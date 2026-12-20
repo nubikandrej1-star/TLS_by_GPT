@@ -55,9 +55,9 @@ namespace TLS.UI
                     state.PowerRestored, state.TerminalRead, state.SignalHeard, state.GameCompleted),
                 new Vector2(22, 21), new Color(220, 226, 214));
             batch.DrawString(_font, state.Room.Name.ToUpperInvariant(),
-                new Vector2(width - 380, 15), new Color(150, 174, 169));
+                new Vector2(width - 570, 15), new Color(150, 174, 169));
             batch.DrawString(_font, state.PowerRestored ? "POWER  ONLINE" : "POWER  OFFLINE",
-                new Vector2(width - 235, 15),
+                new Vector2(width - 405, 15),
                 state.PowerRestored ? new Color(126, 194, 145) : new Color(190, 126, 105));
             DrawMenuShortcut(batch, width);
             DrawFlashlightStatus(batch, width, state);
@@ -66,7 +66,7 @@ namespace TLS.UI
 
         private void DrawFlashlightStatus(SpriteBatch batch, int width, GameHudState state)
         {
-            int x = width - 350;
+            int x = width - 250;
             batch.DrawString(_font, "LIGHT " + (int)MathF.Round(state.FlashlightBattery) + "%",
                 new Vector2(x, 5), state.FlashlightOn
                     ? new Color(192, 205, 174)
