@@ -67,6 +67,17 @@ public sealed class PlayerFacingTests
         AssertVectorApproximately(new Vector2(0.6f, 0.8f), actual);
     }
 
+    [Theory]
+    [InlineData(1f, 0f, 15, 11)]
+    [InlineData(-1f, 0f, 4, 11)]
+    [InlineData(0f, -1f, 9, 5)]
+    [InlineData(0f, 1f, 9, 15)]
+    public void FacingMarker_IsPlacedOnTheVisibleSideOfTheHood(float x, float y, int expectedX, int expectedY)
+    {
+        Rectangle marker = Player.GetFacingMarkerBounds(new Rectangle(0, 0, 22, 64), new Vector2(x, y));
+        Assert.Equal(new Rectangle(expectedX, expectedY, 3, 2), marker);
+    }
+
     private static void AssertVectorApproximately(Vector2 expected, Vector2 actual)
     {
         Assert.InRange(Vector2.Distance(expected, actual), 0f, 0.0001f);

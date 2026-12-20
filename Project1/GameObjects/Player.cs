@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -8,9 +9,11 @@ namespace TLS.GameObjects
     {
         private static Player? _elum;
         private readonly AnimatedCollisionObject _collisionSprite;
+        private readonly Texture2D _texture;
 
         private Player(Texture2D texture2D)
         {
+            _texture = texture2D;
             _collisionSprite = new AnimatedCollisionObject(texture2D, new Rectangle(1, 0, 22, 64));
         }
 
@@ -30,7 +33,23 @@ namespace TLS.GameObjects
         public Vector2 Position => _collisionSprite.Position;
         public Vector2 FacingDirection { get; private set; } = Vector2.UnitX;
 
-        public void Draw(SpriteBatch spriteBatch) => _collisionSprite.Draw(spriteBatch);
+        public void Draw(SpriteBatch spriteBatch)
+        {
+            _collisionSprite.Draw(spriteBatch);
+            Rectangle marker = GetFacingMarkerBounds(Bounds, FacingDirection);
+            spriteBatch.Draw(_texture, marker, new Rectangle(9, 10, 1, 1), new Color(205, 226, 194));
+            if (Math.Abs(FacingDirection.X) > Math.Abs(FacingDirection.Y))
+                spriteBatch.Draw(_texture, new Rectangle(marker.X, marker.Y + 2, marker.Width, 1),
+                    new Rectangle(9, 10, 1, 1), new Color(119, 167, 145));
+        }
+
+        public static Rectangle GetFacingMarkerBounds(Rectangle bounds, Vector2 facing)
+        {
+            if (Math.Abs(facing.X) > Math.Abs(facing.Y))
+                return new Rectangle(facing.X < 0 ? bounds.Left + 4 : bounds.Right - 7, bounds.Top + 11, 3, 2);
+            return new Rectangle(bounds.Left + (bounds.Width - 3) / 2,
+                facing.Y < 0 ? bounds.Top + 5 : bounds.Top + 15, 3, 2);
+        }
 
         public void Update(GameTime gameTime, KeyboardState state, StationRoom room)
         {
