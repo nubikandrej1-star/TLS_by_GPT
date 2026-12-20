@@ -5,17 +5,17 @@ using TLS.Systems;
 
 namespace TLS.UI
 {
-    /// <summary>42-second, multi-scene prologue. All audio is generated sound design; no music is played.</summary>
+    /// <summary>26-second, multi-scene prologue. All audio is generated sound design; no music is played.</summary>
     public sealed class IntroCutscene
     {
-        public const float Duration = 42f;
+        public const float Duration = 26f;
         private readonly Texture2D _pixel;
         private readonly SpriteFont _font;
         private readonly CinematicAudioSystem _audio;
         private float _time;
         private static readonly (float Time, int Cue)[] Cues =
         {
-            (1.2f, 0), (8.4f, 1), (17.2f, 2), (27.0f, 3), (36.0f, 1)
+            (0.8f, 0), (5.6f, 1), (11.0f, 2), (16.0f, 3), (22.0f, 1)
         };
 
         public IntroCutscene(Texture2D pixel, SpriteFont font)
@@ -50,13 +50,13 @@ namespace TLS.UI
 
             float camera = MathF.Sin(_time * 0.19f) * 22f;
             DrawSkyline(batch, width, height, camera);
-            if (_time < 8.5f)
+            if (_time < 5.5f)
                 DrawStation(batch, width, height, camera);
-            else if (_time < 17f)
+            else if (_time < 10.5f)
                 DrawControlRoom(batch, width, height);
-            else if (_time < 25.5f)
+            else if (_time < 15.5f)
                 DrawBlackout(batch, width, height, camera);
-            else if (_time < 34f)
+            else if (_time < 20.5f)
                 DrawSignal(batch, width, height);
             else
                 DrawSilhouette(batch, width, height);
@@ -167,7 +167,7 @@ namespace TLS.UI
 
         private void DrawSilhouette(SpriteBatch batch, int width, int height)
         {
-            float reveal = Math.Clamp((_time - 34f) / 3f, 0f, 1f);
+            float reveal = Math.Clamp((_time - 20.5f) / 2.2f, 0f, 1f);
             int x = width / 2 - 14;
             int y = height - 195;
             Color shadow = new Color(2, 5, 9, (int)(235 * reveal));
@@ -214,17 +214,17 @@ namespace TLS.UI
         private void DrawNarrative(SpriteBatch batch, int width, int height)
         {
             string header = "THE LAST SIGNAL  /  ARCHIVE FRAGMENT 04";
-            string subtitle = _time < 8.5f
-                ? "NORTH ATLANTIC  //  COMMUNICATION STATION 04"
-                : _time < 17f
-                    ? "THE LAST ROUTINE TRANSMISSION ENDED. THE RECEIVER DID NOT."
-                    : _time < 25.5f
-                        ? "EVACUATION WAS CANCELLED. NO PERSONNEL RECORDS FOLLOWED."
-                        : _time < 34f
-                            ? "97.3 MHz  //  A CARRIER APPEARED AFTER THE STATION WENT SILENT."
-                            : "THE SIGNAL IS STILL REPEATING. SOMETIMES, IT SOUNDS LIKE YOU.";
+            string subtitle = _time < 5.5f
+                ? "NORTH ATLANTIC  //  STATION 04  //  LAST LOG: 02:17"
+                : _time < 10.5f
+                    ? "THE EVACUATION ORDER WAS SIGNED. NO ONE REMEMBERS SIGNING IT."
+                    : _time < 15.5f
+                        ? "AT 02:17, EVERY CLOCK STOPPED. THE RECEIVER KEPT COUNTING."
+                        : _time < 20.5f
+                            ? "97.3 MHz  //  THE VOICE ON THE TAPE HAS NOT BEEN RECORDED YET."
+                            : "THE FINAL ENTRY IS IN YOUR HANDWRITING. YOU HAVE NEVER BEEN HERE.";
 
-            int alpha = (int)(150 + 90 * Math.Min(1f, Math.Min(_time % 8.5f, 8.5f - _time % 8.5f) / 0.7f));
+            int alpha = (int)(150 + 90 * Math.Min(1f, Math.Min(_time % 5.5f, 5.5f - _time % 5.5f) / 0.7f));
             batch.DrawString(_font, header, new Vector2(34, 28), new Color(124, 161, 150, 170));
             batch.Draw(_pixel, new Rectangle(34, height - 100, width - 68, 1), new Color(99, 140, 130, 95));
             batch.Draw(_pixel, new Rectangle(34, height - 98, 3, 54), new Color(112, 171, 148, 190));
