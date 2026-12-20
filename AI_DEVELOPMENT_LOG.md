@@ -1170,3 +1170,15 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 5. Add tests for valid/invalid item definitions, pickup success, repeated pickup prevention, and inventory overflow.
 6. Integrate equipment transfer controls into the inventory overlay only after its layout and selection model are inspected; preserve save serialization and compatibility.
 7. Keep every change on `TLS/gpt` and update this log after verified work.
+
+
+## World item interaction port (2026-12-20)
+
+- Ported the world-item pickup mechanics from `feature/world-item-interactions` into the existing `TLS/gpt` survival and inventory architecture; the branch was not merged wholesale because its inventory model is incompatible.
+- Added typed room item definitions with stable room/object identifiers, loader validation, in-world rendering, and E-key pickup interactions.
+- Pickups now use the existing `PlayerInventory`. A pickup is removed from the room only after the inventory accepts it; full inventory and duplicate pickup identifiers leave the world state unchanged.
+- Added five sample pickups across the station rooms: Battery, Food, MedicalKit, Fuse, and Tape.
+- Added persistent collected-pickup identifiers to save format `TLS_SAVE_4`; loading remains compatible with `TLS_SAVE_1`, `TLS_SAVE_2`, and `TLS_SAVE_3`. Loaded pickup IDs are checked against the current map before applying the snapshot.
+- Equipment items are now permitted in carried inventory so the existing transactional equip/unequip operations can actually be used. Flashlight remains in its dedicated slot.
+- Added pickup state tests and updated lighting integration object counts for the five new room objects.
+- CI observations during this port: the game Release build succeeded with 0 warnings and 0 errors. The first test run exposed outdated room object-count assertions and two pre-existing inventory test/implementation inconsistencies; these were corrected in subsequent commits. A fresh CI run is still required to confirm the final head.
