@@ -207,7 +207,7 @@ namespace The_Last_Signal
 
                 float battery = 100f;
                 bool flashlightOn = false;
-                if (v2 || v3)
+                if (v2 || v3 || v4)
                 {
                     if (!float.TryParse(lines[8], NumberStyles.Float, CultureInfo.InvariantCulture, out battery) ||
                         !bool.TryParse(lines[9], out flashlightOn))
