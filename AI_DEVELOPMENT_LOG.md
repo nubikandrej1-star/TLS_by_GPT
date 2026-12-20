@@ -1390,3 +1390,35 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - Extended the new five-note signal motif across all three 16-second phrases of the 48-second arrangement, rather than leaving the latter half as pads only.
 - Latest soundtrack refinement commit: `4f33a3d3871fd9acfdc92916e7a4a177a4d2f3f1`.
 - Verify the newest CI runs for this head before marking the stage build-verified.
+
+
+## Stage: separate original menu and prologue soundtracks plus title-screen visual polish (2026-12-20)
+
+### Pre-development analysis
+- Re-read the complete project rules and game concept; checked the current development log and the actual TLS/gpt repository head.
+- Inspected MainMenuMusic.cs, CinematicAudioSystem.cs, IntroCutscene.cs, MainMenuScreen.cs, GameTLS.cs, MonoGame project configuration, and lighting renderer.
+- Existing title music was a single 48-second procedural ambient loop shared by menu and gameplay. The 26-second intro had short sound-design cues but no composed music.
+- The title screen used a pixel-art skyline and radio tower, but had limited depth and minimal framing around menu text. Existing controls and localization must remain intact.
+
+### Implemented
+- Replaced the title score with an original 60-second D-minor ambient composition: restrained low pulse, evolving suspended harmony, sparse high-register signal phrase, filtered radio texture, stereo drift, and loop fades. MainMenuMusic lifecycle and public API remain unchanged.
+- Added Systems/CutsceneMusic.cs with a distinct original 26-second one-shot score. Its arrangement rises through sustained tones and dissonant signal intervals, then falls into a quiet final carrier tone.
+- Integrated the cutscene score into IntroCutscene. It starts with the prologue and stops on completion or skip; existing timed cinematic sound effects remain separate and are disposed correctly.
+- Improved the title screen with layered horizon haze, a beacon focal point, subtle scanlines, a framed translucent text area, and a title shadow. Preserved menu navigation and localization.
+- Corrected the displayed menu-loop duration from 32 seconds to 60 seconds.
+
+### Verification
+- Source changes were reviewed for API compatibility and lifecycle behavior. New audio uses only MonoGame SoundEffect and existing dependencies.
+- Build, automated tests, and listening checks have not yet been run. Desktop audio balance and visual presentation still require runtime verification.
+
+### Known limitations
+- Both scores are generated procedurally at startup; they are not standalone WAV files.
+- Gameplay continues to use the existing shared MainMenuMusic instance. This stage adds a dedicated intro score, not a complete adaptive gameplay soundtrack system.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Confirm the branch remains TLS/gpt and inspect CI for this exact head.
+2. Run dotnet build Project1/TLS.csproj --configuration Release and the existing test projects.
+3. Launch the desktop game where possible. Listen to the 60-second menu loop across its boundary; verify volume, pause, and resume. Listen to the full 26-second prologue score with all timed cues.
+4. Inspect the title screen at 960x540 and a wide viewport; check panel bounds, localization, option visibility, and beacon layering.
+5. Fix any automated or runtime failure before considering this stage verified.
+6. Preserve all changes on TLS/gpt only.
