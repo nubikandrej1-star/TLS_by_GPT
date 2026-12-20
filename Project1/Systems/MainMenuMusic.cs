@@ -14,6 +14,7 @@ namespace TLS.Systems
         private readonly SoundEffect _composition;
         private SoundEffectInstance? _instance;
         private bool _disposed;
+        private float _volume = 0.34f;
 
         public MainMenuMusic()
         {
@@ -30,8 +31,15 @@ namespace TLS.Systems
             _instance?.Dispose();
             _instance = _composition.CreateInstance();
             _instance.IsLooped = true;
-            _instance.Volume = 0.34f;
+            _instance.Volume = _volume;
             _instance.Play();
+        }
+
+        public void SetVolume(float volume)
+        {
+            _volume = Math.Clamp(volume, 0f, 1f);
+            if (_instance != null)
+                _instance.Volume = _volume;
         }
 
         public void Stop()
