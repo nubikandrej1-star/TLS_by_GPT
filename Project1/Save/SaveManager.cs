@@ -24,6 +24,7 @@ namespace The_Last_Signal
         public IReadOnlyList<string?> InventoryItems { get; }
         public string? EquippedFlashlight { get; }
         public string? EquippedRadio { get; }
+        public IReadOnlyList<string> CollectedWorldItemIds { get; }
 
         public SaveData(
             int roomIndex,
@@ -34,7 +35,8 @@ namespace The_Last_Signal
             bool gameCompleted,
             IReadOnlyList<string?>? inventoryItems = null,
             string? equippedFlashlight = null,
-            string? equippedRadio = null)
+            string? equippedRadio = null,
+            IReadOnlyList<string>? collectedWorldItemIds = null)
         {
             RoomIndex = roomIndex;
             PlayerPosition = playerPosition;
@@ -47,6 +49,7 @@ namespace The_Last_Signal
                 : Array.AsReadOnly(inventoryItems.ToArray());
             EquippedFlashlight = equippedFlashlight;
             EquippedRadio = equippedRadio;
+            CollectedWorldItemIds = Array.AsReadOnly((collectedWorldItemIds ?? Array.Empty<string>()).ToArray());
         }
     }
 
@@ -57,9 +60,12 @@ namespace The_Last_Signal
     public static class SaveManager
     {
         private const string LegacySaveHeader = "TLS_SAVE_1";
-        private const string SaveHeader = "TLS_SAVE_2";
+        private const string VersionTwoHeader = "TLS_SAVE_2";
+        private const string SaveHeader = "TLS_SAVE_3";
         private const int LegacyLineCount = 8;
-        private const int ExpectedLineCount = 8 + InventoryComponent.Capacity + 2;
+        private const int VersionTwoLineCount = 8 + InventoryComponent.Capacity + 2;
+        private const int WorldItemCountLine = VersionTwoLineCount;
+        private const int MaximumWorldItems = 256;
 
         public static bool TrySave(
             string path,
@@ -109,6 +115,9 @@ namespace The_Last_Signal
                         writer.WriteLine(itemId ?? "-");
                     writer.WriteLine(data.EquippedFlashlight ?? "-");
                     writer.WriteLine(data.EquippedRadio ?? "-");
+                    writer.WriteLine(data.CollectedWorldItemIds.Count.ToString(CultureInfo.InvariantCulture));
+                    foreach (string worldItemId in data.CollectedWorldItemIds)
+                        writer.WriteLine(worldItemId);
 
                     writer.Flush();
                     stream.Flush(true);
@@ -171,8 +180,14 @@ namespace The_Last_Signal
 
                 string[] lines = File.ReadAllLines(path);
                 bool isLegacy = lines.Length == LegacyLineCount && lines[0] == LegacySaveHeader;
-                bool isCurrent = lines.Length == ExpectedLineCount && lines[0] == SaveHeader;
-                if (!isLegacy && !isCurrent)
+                bool isVersionTwo = lines.Length == VersionTwoLineCount && lines[0] == VersionTwoHeader;
+                bool isCurrent = lines.Length > WorldItemCountLine &&
+                                 lines[0] == SaveHeader &&
+                                 int.TryParse(lines[WorldItemCountLine], NumberStyles.None,
+                                     CultureInfo.InvariantCulture, out int worldItemCount) &&
+                                 worldItemCount >= 0 && worldItemCount <= MaximumWorldItems &&
+                                 lines.Length == WorldItemCountLine + 1 + worldItemCount;
+                if (!isLegacy && !isVersionTwo && !isCurrent)
                 {
                     errorMessage = "Save file is invalid or incompatible.";
                     return false;
@@ -197,11 +212,12 @@ namespace The_Last_Signal
                     terminalRead,
                     signalHeard,
                     gameCompleted,
-                    isCurrent
+                    isCurrent || isVersionTwo
                         ? lines.Skip(8).Take(InventoryComponent.Capacity).Select(ParseItemId).ToArray()
                         : null,
-                    isCurrent ? ParseItemId(lines[16]) : isLegacy ? "flashlight" : null,
-                    isCurrent ? ParseItemId(lines[17]) : isLegacy ? "radio" : null);
+                    isCurrent || isVersionTwo ? ParseItemId(lines[16]) : isLegacy ? "flashlight" : null,
+                    isCurrent || isVersionTwo ? ParseItemId(lines[17]) : isLegacy ? "radio" : null,
+                    isCurrent ? lines.Skip(WorldItemCountLine + 1).ToArray() : null);
 
                 if (!IsValid(candidate, roomCount, playerWidth, playerHeight))
                 {
@@ -238,6 +254,12 @@ namespace The_Last_Signal
             foreach (string? itemId in data.InventoryItems)
                 if (itemId != null && !ItemCatalog.TryGet(itemId, out _))
                     return false;
+
+            if (data.CollectedWorldItemIds.Count > MaximumWorldItems ||
+                data.CollectedWorldItemIds.Any(id => !WorldPickupState.IsValidId(id)) ||
+                data.CollectedWorldItemIds.Distinct(StringComparer.Ordinal).Count() !=
+                    data.CollectedWorldItemIds.Count)
+                return false;
 
             if (data.EquippedFlashlight != null &&
                 (!ItemCatalog.TryGet(data.EquippedFlashlight, out ItemDefinition flashlight) ||
