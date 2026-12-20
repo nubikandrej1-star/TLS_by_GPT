@@ -1351,3 +1351,36 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - Added commits `5ea18df48ac7ccc9e33eb5d31b40dda39e6b8b17` and `a0b355d13d9b6062b8184040124c8f8b33348aea`.
 - The current branch head at this update is `a0b355d13d9b6062b8184040124c8f8b33348aea`. CI runs for earlier corrected heads are still running; the newest head's .NET and lighting workflows are queued. No successful build/test claim is made yet.
 - The obsolete inventory state noted above has now been removed. The equipment overlay remains a read-only status panel; interaction for equipping and unequipping items is a separate future task.
+
+
+## Stage: original ambient soundtrack replacement (2026-12-20)
+
+### Pre-development analysis
+- Re-read `TLS rules.txt`, the supplied technical requirements document, and `TLS concept.txt`.
+- Confirmed the game is a MonoGame 2D atmospheric survival/puzzle experience. Its audio direction calls for environmental atmosphere and radio texture rather than a conventional action-game song.
+- Checked branch `TLS/gpt`, recent development history, `GameTLS.cs`, `Systems/MainMenuMusic.cs`, `Content/Content.mgcb`, and the complete content tree.
+- Found that the old tracker asset was stored as `Project1/Content/Songs/Alone.mmpz` (not `.mpz`) with a matching backup. Neither file was referenced by the content build configuration or runtime code.
+- Confirmed the game already routes menu/gameplay music through `MainMenuMusic`, which synthesizes PCM at runtime and wraps it in a MonoGame `SoundEffect`. This avoids adding an external audio library or shipping a large binary audio file.
+
+### Implemented
+- Replaced the previous procedural composition in `Project1/Systems/MainMenuMusic.cs` with a newly composed 48-second ambient loop.
+- New score uses a distinct E-minor harmonic palette, suspended chord movement, a sparse high-register signal motif, soft low pulse, filtered shortwave-like texture, subtle stereo drift, and gentle loop fades.
+- Kept the existing `MainMenuMusic` public API unchanged (`Play`, `Pause`, `Resume`, `Stop`, `SetVolume`, `Dispose`) so menu, pause, progression, and settings integration remain compatible.
+- Deleted the obsolete `Project1/Content/Songs/Alone.mmpz` asset and its `.bak` copy. No remaining runtime or content-pipeline reference to the removed tracker asset was found during inspection.
+
+### Verification
+- Source inspection confirms the replacement uses only MonoGame's existing `SoundEffect` API and existing project dependencies.
+- GitHub Actions builds and tests are triggered by the commits. Their completion must be checked before claiming build/test success.
+- Audio has not been listened to in a running desktop build in this environment. Musical balance, perceived loudness, and seamless loop transition remain subject to runtime listening checks.
+
+### Known limitations
+- The new music is generated procedurally when `MainMenuMusic` is constructed; it is not supplied as a standalone WAV/MP3 file.
+- The current system uses the same soundtrack instance for menu and gameplay contexts. This stage replaces the theme globally but does not introduce separate region-specific tracks or adaptive music layers.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Confirm the branch remains `TLS/gpt` and inspect the latest Actions runs for the current head.
+2. Build the Release solution and run both gameplay/save tests and lighting integration tests.
+3. Inspect `MainMenuMusic.cs` for allocation/performance issues; preserve the existing lifecycle and volume API.
+4. If desktop audio output is available, listen to multiple loop cycles and check the 48-second boundary for clicks, abrupt level changes, or obvious harmonic discontinuity.
+5. Verify pause/resume, settings volume changes, new-game flow, continue flow, and disposal still behave correctly.
+6. Do not restore the removed `Alone.mmpz` or its backup. Keep all work on `TLS/gpt`.
