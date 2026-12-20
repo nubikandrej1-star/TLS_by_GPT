@@ -111,9 +111,8 @@ namespace TLS.Systems
 
             // A sparse, original five-note phrase. Rest positions are intentional.
             double[] motif = { 493.883, 440.000, 369.994, 329.628, 293.665, 369.994, 0.0, 246.942, 0.0, 329.628, 293.665, 220.000 };
-            double[] motifStarts = { 0.55, 1.72, 2.85, 4.55, 6.05, 7.42, 9.15, 10.45, 13.05, 14.22, 16.55, 18.15 };
+            double[] motifStarts = { 0.55, 1.72, 2.85, 4.55, 6.05, 7.42, 9.15, 10.45, 12.05, 13.22, 14.55, 15.8 };
             uint noiseState = 0x6D2B79F5u;
-            double lowPhase = 0.0;
             double previousNoise = 0.0;
 
             for (int i = 0; i < sampleCount; i++)
@@ -143,10 +142,11 @@ namespace TLS.Systems
                 double lowDrone = Math.Sin(2.0 * Math.PI * 30.868 * t + Math.Sin(t * 0.09) * 0.3) * 0.028;
 
                 double motifSignal = 0.0;
+                for (int phrase = 0; phrase < 3; phrase++)
                 for (int n = 0; n < motif.Length; n++)
                 {
                     if (motif[n] <= 0.0) continue;
-                    double start = motifStarts[n];
+                    double start = phrase * 16.0 + motifStarts[n];
                     double local = t - start;
                     if (local < 0.0 || local > 2.1) continue;
                     double attack = Math.Clamp(local / 0.035, 0.0, 1.0);
