@@ -176,9 +176,12 @@ public sealed class RoomDataLoaderTests : IDisposable
         Assert.Equal("Station-Entrance/ration-01", Assert.Single(room.GetWorldItemIds()));
         Assert.Equal("Station-Entrance/ration-01", Assert.Single(room.Objects).WorldItemId);
 
-        room.RemoveCollectedWorldItems(new[] { "Station-Entrance/ration-01" });
+        room.RestoreWorldItems(new[] { "Station-Entrance/ration-01" });
         Assert.Empty(room.Objects);
         Assert.Equal("Station-Entrance/ration-01", Assert.Single(room.GetWorldItemIds()));
+
+        room.RestoreWorldItems(Array.Empty<string>());
+        Assert.Single(room.Objects);
     }
 
     [Fact]
