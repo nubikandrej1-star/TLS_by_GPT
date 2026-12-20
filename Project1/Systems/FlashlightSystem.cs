@@ -90,6 +90,13 @@ public sealed class FlashlightSystem
 
     public float ConeHalfAngle => BaseConeHalfAngle;
 
+    public void Recharge(float amount)
+    {
+        if (!float.IsFinite(amount) || amount < 0f)
+            throw new ArgumentOutOfRangeException(nameof(amount));
+        Battery = MathF.Min(MaximumBattery, Battery + amount);
+    }
+
     public void Restore(float battery, bool isOn)
     {
         if (!float.IsFinite(battery) || battery < 0f || battery > MaximumBattery)
