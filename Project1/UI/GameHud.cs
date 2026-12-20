@@ -60,6 +60,31 @@ namespace TLS.UI
                 new Vector2(width - 235, 15),
                 state.PowerRestored ? new Color(126, 194, 145) : new Color(190, 126, 105));
             DrawMenuShortcut(batch, width);
+            DrawFlashlightStatus(batch, width, state);
+        }
+
+
+        private void DrawFlashlightStatus(SpriteBatch batch, int width, GameHudState state)
+        {
+            int x = width - 350;
+            batch.DrawString(_font, "LIGHT " + (int)MathF.Round(state.FlashlightBattery) + "%",
+                new Vector2(x, 5), state.FlashlightOn
+                    ? new Color(192, 205, 174)
+                    : new Color(112, 132, 130));
+
+            DrawPanel(batch, new Rectangle(x, 27, 104, 5), new Color(32, 43, 44));
+            int fill = (int)MathF.Round(104f * Math.Clamp(state.FlashlightBattery / 100f, 0f, 1f));
+            if (fill > 0)
+            {
+                Color fillColor = state.FlashlightBattery <= 5f
+                    ? new Color(190, 102, 82)
+                    : new Color(111, 164, 133);
+                DrawPanel(batch, new Rectangle(x, 27, fill, 5), fillColor);
+            }
+
+            batch.DrawString(_font, "T  " + (state.FlashlightOn ? "ON" : "OFF"),
+                new Vector2(x + 112, 18),
+                state.FlashlightIlluminating ? new Color(177, 198, 173) : new Color(112, 132, 130));
         }
 
         private void DrawBottomHud(SpriteBatch batch, int width, int height, GameHudState state)
@@ -215,5 +240,8 @@ namespace TLS.UI
         bool GameCompleted,
         string Message,
         float MessageTime,
-        float VisualTime);
+        float VisualTime,
+        float FlashlightBattery,
+        bool FlashlightOn,
+        bool FlashlightIlluminating);
 }
