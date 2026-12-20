@@ -34,6 +34,8 @@ namespace TheLastSignal.Tests
             Assert.NotNull(data);
             Assert.Equal(2, data!.RoomIndex);
             Assert.Equal(new Vector2(100.5f, 80.25f), data.PlayerPosition);
+            Assert.Equal(100f, data.FlashlightBattery);
+            Assert.False(data.FlashlightOn);
             Assert.True(data.PowerRestored);
             Assert.True(data.TerminalRead);
             Assert.False(data.SignalHeard);
@@ -44,15 +46,15 @@ namespace TheLastSignal.Tests
         public void TrySave_WritesCompatibleEightLineCheckpointAndRoundTrips()
         {
             SaveData expected = new SaveData(
-                2, new Vector2(100.5f, 80.25f), true, true, true, true);
+                2, new Vector2(100.5f, 80.25f), true, true, true, true, 42.5f, true);
 
             bool saved = SaveManager.TrySave(
                 SavePath, expected, 5, 22, 64, out string saveError);
 
             Assert.True(saved, saveError);
             string[] lines = File.ReadAllLines(SavePath);
-            Assert.Equal(8, lines.Length);
-            Assert.Equal("TLS_SAVE_1", lines[0]);
+            Assert.Equal(10, lines.Length);
+            Assert.Equal("TLS_SAVE_2", lines[0]);
 
             bool loaded = SaveManager.TryLoad(
                 SavePath, 5, 22, 64, out SaveData? actual, out string loadError);
@@ -65,6 +67,8 @@ namespace TheLastSignal.Tests
             Assert.Equal(expected.TerminalRead, actual.TerminalRead);
             Assert.Equal(expected.SignalHeard, actual.SignalHeard);
             Assert.Equal(expected.GameCompleted, actual.GameCompleted);
+            Assert.Equal(expected.FlashlightBattery, actual.FlashlightBattery);
+            Assert.Equal(expected.FlashlightOn, actual.FlashlightOn);
         }
 
         [Theory]
