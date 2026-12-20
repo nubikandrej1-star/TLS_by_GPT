@@ -112,6 +112,20 @@ namespace TheLastSignal.Tests
         }
 
         [Fact]
+        public void TrySave_RejectsDuplicateWorldPickupIdentities()
+        {
+            SaveData invalid = new SaveData(
+                0, new Vector2(100, 100), false, false, false, false,
+                null, "flashlight", "radio",
+                new[] { "Station-Entrance/ration-01", "Station-Entrance/ration-01" });
+
+            bool saved = SaveManager.TrySave(SavePath, invalid, 5, 22, 64, out _);
+
+            Assert.False(saved);
+            Assert.False(File.Exists(SavePath));
+        }
+
+        [Fact]
         public void TryLoad_RejectsMalformedWorldPickupSnapshot()
         {
             string[] lines =
