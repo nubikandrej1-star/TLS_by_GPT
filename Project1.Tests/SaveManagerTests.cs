@@ -41,7 +41,7 @@ namespace TheLastSignal.Tests
         }
 
         [Fact]
-        public void TrySave_WritesCompatibleEightLineCheckpointAndRoundTrips()
+        public void TrySave_WritesVersionTwoCheckpointAndRoundTrips()
         {
             SaveData expected = new SaveData(
                 2, new Vector2(100.5f, 80.25f), true, true, true, true,
@@ -71,6 +71,21 @@ namespace TheLastSignal.Tests
             Assert.Equal(expected.InventoryItems, actual.InventoryItems);
             Assert.Equal(expected.EquippedFlashlight, actual.EquippedFlashlight);
             Assert.Equal(expected.EquippedRadio, actual.EquippedRadio);
+        }
+
+        [Fact]
+        public void TrySave_RejectsUnknownInventoryAndIncompatibleEquipment()
+        {
+            SaveData invalid = new SaveData(
+                0, new Vector2(100, 100), false, false, false, false,
+                new string?[] { "unknown_item", null, null, null, null, null, null, null },
+                "medkit",
+                "radio");
+
+            bool saved = SaveManager.TrySave(SavePath, invalid, 5, 22, 64, out _);
+
+            Assert.False(saved);
+            Assert.False(File.Exists(SavePath));
         }
 
         [Fact]
