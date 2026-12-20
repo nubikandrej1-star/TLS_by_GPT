@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - feature/lighting-geometry-foundation
+      - TLS/gpt
   pull_request:
     branches:
       - master
