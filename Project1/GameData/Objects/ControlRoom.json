@@ -125,6 +125,7 @@
     "colorR": 164,
     "colorG": 112,
     "colorB": 105,
-    "itemId": "medkit"
+    "itemId": "medkit",
+    "objectId": "medkit-pickup-01"
   }
 ]
