@@ -13,6 +13,7 @@ namespace TLS.GameObjects
     public sealed class StationRoom
     {
         private readonly List<RoomObject> _objects = new();
+        private readonly List<RoomObject> _allObjects = new();
         private readonly List<string> _worldItemIds = new();
         private readonly Texture2D _pixel;
 
@@ -35,7 +36,7 @@ namespace TLS.GameObjects
                     !Enum.IsDefined(typeof(RoomObjectType), type))
                     throw new InvalidDataException($"Room '{Name}' contains unknown object type '{item.Type}'.");
 
-                _objects.Add(new RoomObject(
+                var roomObject = new RoomObject(
                     type,
                     new Rectangle(item.X, item.Y, item.Width, item.Height),
                     new Color(item.ColorR, item.ColorG, item.ColorB, item.ColorA),
@@ -48,7 +49,10 @@ namespace TLS.GameObjects
                     item.ItemId,
                     item.Type.Equals(nameof(RoomObjectType.Item), StringComparison.OrdinalIgnoreCase)
                         ? Name.Replace(' ', '-') + "/" + item.ObjectId
-                        : null));
+                        : null);
+
+                _objects.Add(roomObject);
+                _allObjects.Add(roomObject);
 
                 if (item.Type.Equals(nameof(RoomObjectType.Item), StringComparison.OrdinalIgnoreCase))
                     _worldItemIds.Add(Name.Replace(' ', '-') + "/" + item.ObjectId);
@@ -82,15 +86,17 @@ namespace TLS.GameObjects
 
         public IReadOnlyList<string> GetWorldItemIds() => _worldItemIds;
 
-        public void RemoveCollectedWorldItems(IReadOnlyCollection<string> collectedIds)
+        public void RestoreWorldItems(IReadOnlyCollection<string> collectedIds)
         {
-            if (collectedIds == null || collectedIds.Count == 0)
-                return;
-
-            _objects.RemoveAll(obj =>
-                obj.Type == RoomObjectType.Item &&
-                obj.WorldItemId != null &&
-                collectedIds.Contains(obj.WorldItemId));
+            var collected = new HashSet<string>(collectedIds ?? Array.Empty<string>(), StringComparer.Ordinal);
+            _objects.Clear();
+            foreach (RoomObject obj in _allObjects)
+            {
+                if (obj.Type != RoomObjectType.Item ||
+                    obj.WorldItemId == null ||
+                    !collected.Contains(obj.WorldItemId))
+                    _objects.Add(obj);
+            }
         }
 
         public bool Intersects(Rectangle rectangle)
