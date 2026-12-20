@@ -1570,3 +1570,27 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Inspect the journal overlay at 960x540 and fullscreen. Confirm panel bounds, readable text, key handling, and that movement/time stop while the journal is open.
 5. Verify generator, terminal, radio, and room-transition entries are each recorded once and that journal save failures do not interrupt gameplay.
 6. Keep all work on TLS/gpt; do not modify any other branch.
+
+
+## Stage: character readability, room identity, and interface contrast (2026-12-20)
+
+### Analysis
+- Read the full TLS rules and game concept, plus the technical requirements document.
+- Confirmed the game uses a 640x360 world presented at 1.5x, a runtime-generated 24x64 player texture, JSON room object data, and separate title/cutscene UI rendering.
+- The player already tracks normalized facing and the flashlight cone follows it. The sprite itself did not communicate vertical facing, so a directional visor marker is added independently of movement and lighting.
+- Latest CI logs show the Release build and Project1.Tests passed (112 tests), but the second test project failed because the corridor object count assertion expected 10 while the actual data contained 12.
+
+### Implemented
+- Added a directional visor marker to the player, positioned according to the current facing direction, and added cardinal-direction placement tests.
+- Reworked the title menu text plate into a nearly opaque dark panel to improve foreground/background contrast.
+- Added dark upper and lower-third plates to the intro cutscene and increased header/skip prompt contrast.
+- Rebuilt the starting Station Entrance as a dormitory/bedroom using bed, nightstand, locker, and desk-shaped decoration objects. Furniture blocks movement but does not automatically block light.
+- Removed the misplaced food pickup from Main Corridor. Other progression-relevant resources remain.
+- Updated stale room-object count expectations.
+
+### Verification and next stage
+- CI must confirm the build and both test projects after this commit.
+- Desktop visual inspection remains required for player marker, bedroom composition, title menu, and cutscene. No runtime visual verification is claimed.
+- The player still needs full four-direction sprite animation.
+- Day/date progression is not implemented yet. Next inspect save schema and gameplay timing, then add a persisted in-game calendar driven by game time rather than real-world clock.
+- Continue dressing radio, generator, and control rooms; review remaining pickups for intentional placement; redesign remaining room compositions.

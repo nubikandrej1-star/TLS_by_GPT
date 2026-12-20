@@ -77,6 +77,8 @@ namespace TLS.UI
 
             DrawRainAndDust(batch, width, height);
             DrawInterference(batch, width, height);
+            batch.Draw(_pixel, new Rectangle(0, 0, width, 54), new Color(1, 4, 8, 205));
+            batch.Draw(_pixel, new Rectangle(0, height - 112, width, 112), new Color(1, 4, 8, 232));
             DrawNarrative(batch, width, height);
             batch.End();
         }
@@ -239,12 +241,12 @@ namespace TLS.UI
                             : "THE FINAL ENTRY IS IN YOUR HANDWRITING. YOU HAVE NEVER BEEN HERE.";
 
             int alpha = (int)(150 + 90 * Math.Min(1f, Math.Min(_time % 5.5f, 5.5f - _time % 5.5f) / 0.7f));
-            batch.DrawString(_font, header, new Vector2(34, 28), new Color(124, 161, 150, 170));
+            batch.DrawString(_font, header, new Vector2(34, 28), new Color(176, 207, 190, 235));
             batch.Draw(_pixel, new Rectangle(34, height - 100, width - 68, 1), new Color(99, 140, 130, 95));
             batch.Draw(_pixel, new Rectangle(34, height - 98, 3, 54), new Color(112, 171, 148, 190));
             batch.DrawString(_font, subtitle, new Vector2(48, height - 88), new Color(223, 227, 214, alpha));
             batch.DrawString(_font, "PRESS ENTER TO SKIP", new Vector2(width - 230, height - 27),
-                new Color(155, 173, 166, 175));
+                new Color(202, 216, 205, 235));
             batch.Draw(_pixel, new Rectangle(34, height - 36, width - 68, 1), new Color(66, 90, 91, 90));
         }
     }

@@ -147,11 +147,12 @@ namespace TLS.UI
                 batch.Draw(_pixel, new Rectangle(x, y, 1, 1), new Color(132, 159, 150, 55));
             }
 
-            batch.Draw(_pixel, new Rectangle(42, 58, 430, height - 112), new Color(2, 7, 11, 150));
-            batch.Draw(_pixel, new Rectangle(42, 58, 2, height - 112), new Color(80, 133, 112, 155));
-            batch.Draw(_pixel, new Rectangle(42, 58, 430, 1), new Color(80, 133, 112, 90));
+            // Near-opaque text plate keeps typography readable over the animated skyline.
+            batch.Draw(_pixel, new Rectangle(34, 48, 448, height - 92), new Color(1, 5, 9, 242));
+            batch.Draw(_pixel, new Rectangle(34, 48, 3, height - 92), new Color(80, 133, 112, 220));
+            batch.Draw(_pixel, new Rectangle(34, 48, 448, 2), new Color(80, 133, 112, 150));
             for (int scan = 0; scan < height; scan += 5)
-                batch.Draw(_pixel, new Rectangle(0, scan, width, 1), new Color(125, 157, 150, 7));
+                batch.Draw(_pixel, new Rectangle(0, scan, width, 1), new Color(125, 157, 150, 4));
 
             bool uk = settings.Language == GameLanguage.Ukrainian;
             batch.Draw(_pixel, new Rectangle(54, 76, 3, 245), new Color(103, 160, 137, 190));
