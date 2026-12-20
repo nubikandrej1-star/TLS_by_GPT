@@ -13,6 +13,7 @@ namespace TLS.GameObjects
     {
         private readonly List<RoomObject> _objects = new();
         private readonly Texture2D _pixel;
+        private readonly IReadOnlyList<PolygonBlocker> _lightBlockers;
 
         public const int RoomWidth = 640;
         public const int RoomHeight = 360;
@@ -44,12 +45,18 @@ namespace TLS.GameObjects
                     item.InteractionText ?? string.Empty,
                     item.BlocksLight));
             }
+
+            // Room geometry is immutable after construction; build blocker polygons once
+            // instead of allocating and validating them on every rendered frame.
+            _lightBlockers = BuildLightBlockers();
         }
 
         public void SetPower(bool restored) => PowerRestored = restored;
 
         /// <summary>Returns polygons for world objects explicitly marked as light blockers.</summary>
-        public IReadOnlyList<PolygonBlocker> GetLightBlockers()
+        public IReadOnlyList<PolygonBlocker> GetLightBlockers() => _lightBlockers;
+
+        private IReadOnlyList<PolygonBlocker> BuildLightBlockers()
         {
             var blockers = new List<PolygonBlocker>();
             foreach (RoomObject obj in _objects)
@@ -66,7 +73,7 @@ namespace TLS.GameObjects
                     new NumericsVector2(bounds.Left, bounds.Bottom)
                 }));
             }
-            return blockers;
+            return blockers.AsReadOnly();
         }
 
         public bool Intersects(Rectangle rectangle)
