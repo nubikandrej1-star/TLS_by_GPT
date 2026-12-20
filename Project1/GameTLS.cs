@@ -306,7 +306,10 @@ namespace The_Last_Signal
                 _progression.PowerRestored,
                 _progression.TerminalRead,
                 _progression.SignalHeard,
-                _progression.GameCompleted);
+                _progression.GameCompleted,
+                _inventory.Items,
+                _inventory.GetEquipped(EquipmentSlot.Flashlight),
+                _inventory.GetEquipped(EquipmentSlot.Radio));
 
             if (SaveManager.TrySave(
                 _savePath,
@@ -338,8 +341,17 @@ namespace The_Last_Signal
                 return;
             }
 
-            // Apply the snapshot only after every field and coordinate has been validated.
-            _progression.CurrentRoomIndex = data!.RoomIndex;
+            // Restore inventory atomically before applying the remaining validated snapshot.
+            if (!_inventory.TryRestoreSnapshot(
+                data!.InventoryItems,
+                data.EquippedFlashlight,
+                data.EquippedRadio))
+            {
+                SetMessage("Save file contains invalid inventory data.");
+                return;
+            }
+
+            _progression.CurrentRoomIndex = data.RoomIndex;
             _player.TeleportTo(data.PlayerPosition);
             _progression.PowerRestored = data.PowerRestored;
             _progression.TerminalRead = data.TerminalRead;
