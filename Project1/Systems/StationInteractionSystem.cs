@@ -75,6 +75,7 @@ namespace TLS.Systems
 
                     bool firstStart = !_state.PowerRestored;
                     _state.PowerRestored = true;
+                    _radio.SetProgression(true, _state.TerminalRead);
                     _radioAudio?.PlayPowerRestored();
                     foreach (StationRoom stationRoom in _rooms)
                         stationRoom.SetPower(true);
