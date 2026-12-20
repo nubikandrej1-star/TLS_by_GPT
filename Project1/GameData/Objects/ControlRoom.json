@@ -115,5 +115,20 @@
     "targetX": 505,
     "targetY": 270,
     "interactionText": "Press E to open the door"
+  },
+  {
+    "type": "Item",
+    "x": 410,
+    "y": 250,
+    "width": 18,
+    "height": 18,
+    "colorR": 184,
+    "colorG": 157,
+    "colorB": 103,
+    "blocksMovement": false,
+    "blocksLight": false,
+    "itemId": "Fuse",
+    "objectId": "fuse_control",
+    "interactionText": "Press E to collect"
   }
 ]
