@@ -161,6 +161,37 @@ public sealed class RoomDataLoaderTests : IDisposable
         Assert.Single(warnings);
     }
 
+    [Fact]
+    public void LoadMap_ItemRequiresStableUniqueObjectId()
+    {
+        File.WriteAllText(Path.Combine(Rooms, "RoomA.json"),
+            """{"name":"Room A","objectsFile":"RoomA.json"}""");
+        File.WriteAllText(Path.Combine(Objects, "RoomA.json"),
+            """[{"type":"Item","x":10,"y":10,"width":20,"height":20,"itemId":"food"}]""");
+        WriteMap("RoomA.json");
+
+        var warnings = new System.Collections.Generic.List<string>();
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
+        Assert.Single(warnings);
+    }
+
+    [Fact]
+    public void LoadMap_RejectsDuplicateStablePickupObjectIds()
+    {
+        File.WriteAllText(Path.Combine(Rooms, "RoomA.json"),
+            """{"name":"Room A","objectsFile":"RoomA.json"}""");
+        File.WriteAllText(Path.Combine(Objects, "RoomA.json"),
+            """[
+                {"type":"Item","x":10,"y":10,"width":20,"height":20,"itemId":"food","objectId":"ration-01"},
+                {"type":"Item","x":40,"y":10,"width":20,"height":20,"itemId":"food","objectId":"ration-01"}
+            ]""");
+        WriteMap("RoomA.json");
+
+        var warnings = new System.Collections.Generic.List<string>();
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
+        Assert.Single(warnings);
+    }
+
     private void WriteMap(params string[] roomFiles)
     {
         string roomsJson = string.Join(", ", roomFiles.Select(file => $"\"{file}\""));
