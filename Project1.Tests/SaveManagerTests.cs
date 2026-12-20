@@ -48,7 +48,7 @@ namespace TheLastSignal.Tests
                 new string?[] { "food", null, "medkit", "battery", null, "tape", null, "key" },
                 "flashlight",
                 "radio",
-                new[] { "StationEntrance/flashlight-pickup-01", "MainCorridor/food-pickup-01" });
+                new[] { "Station-Entrance/flashlight-pickup-01", "Main-Corridor/food-pickup-01" });
 
             bool saved = SaveManager.TrySave(
                 SavePath, expected, 5, 22, 64, out string saveError);
@@ -118,7 +118,7 @@ namespace TheLastSignal.Tests
             {
                 "TLS_SAVE_3", "1", "100", "100", "False", "False", "False", "False",
                 "-", "-", "-", "-", "-", "-", "-", "-", "flashlight", "radio",
-                "2", "StationEntrance/flashlight-pickup-01", "invalid-id"
+                "2", "Station-Entrance/flashlight-pickup-01", "invalid-id"
             };
             File.WriteAllLines(SavePath, lines);
 
