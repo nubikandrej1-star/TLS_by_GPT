@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -324,55 +325,53 @@ public static class LightProfileMaskBuilder
         if (baseRayCount < 3)
             throw new ArgumentOutOfRangeException(nameof(baseRayCount), "At least three base rays are required.");
 
-        if (blockers.Any(b => b is null))
-            throw new ArgumentException("Blocker collection cannot contain null entries.", nameof(blockers));
-
-        if (blockers.Any(b => LightingGeometry.IsPointBlocked(lightPosition, b)))
-            return Array.Empty<Vector2>();
-
-        var angles = new SortedSet<float>();
-        for (int i = 0; i < baseRayCount; i++)
-            angles.Add(MathF.Tau * i / baseRayCount);
-
+        int vertexCount = ValidateAndCountVertices(blockers);
         foreach (PolygonBlocker blocker in blockers)
+            if (LightingGeometry.IsPointBlocked(lightPosition, blocker))
+                return Array.Empty<Vector2>();
+
+        float[] angles = ArrayPool<float>.Shared.Rent(checked(baseRayCount + vertexCount * 2));
+        try
         {
+            int angleCount = 0;
+            for (int i = 0; i < baseRayCount; i++)
+                angles[angleCount++] = MathF.Tau * i / baseRayCount;
+
+            foreach (PolygonBlocker blocker in blockers)
             foreach (Vector2 vertex in blocker.Vertices)
             {
                 Vector2 offset = vertex - lightPosition;
-                if (offset.LengthSquared() <= 1e-10f || offset.LengthSquared() > radius * radius)
+                float distanceSquared = offset.LengthSquared();
+                if (distanceSquared <= 1e-10f || distanceSquared > radius * radius)
                     continue;
 
                 float angle = MathF.Atan2(offset.Y, offset.X);
-                angles.Add(NormalizeAngle(angle - AngularEpsilon));
-                angles.Add(NormalizeAngle(angle + AngularEpsilon));
+                angles[angleCount++] = NormalizeAngle(angle - AngularEpsilon);
+                angles[angleCount++] = NormalizeAngle(angle + AngularEpsilon);
             }
-        }
 
-        var points = new List<Vector2>(angles.Count);
-        foreach (float angle in angles)
-        {
-            Vector2 direction = new(MathF.Cos(angle), MathF.Sin(angle));
-            float nearestDistance = radius;
-
-            foreach (PolygonBlocker blocker in blockers)
+            angleCount = SortAndDeduplicate(angles, angleCount);
+            var points = new List<Vector2>(angleCount);
+            for (int i = 0; i < angleCount; i++)
             {
-                if (LightingGeometry.TryGetNearestRayIntersection(
-                    lightPosition, direction, radius, blocker, out float hitDistance))
-                {
-                    nearestDistance = MathF.Min(nearestDistance, hitDistance);
-                }
+                Vector2 direction = new(MathF.Cos(angles[i]), MathF.Sin(angles[i]));
+                float nearestDistance = radius;
+                foreach (PolygonBlocker blocker in blockers)
+                    if (LightingGeometry.TryGetNearestRayIntersection(
+                        lightPosition, direction, radius, blocker, out float hitDistance))
+                        nearestDistance = MathF.Min(nearestDistance, hitDistance);
+
+                points.Add(lightPosition + direction * nearestDistance);
             }
 
-            points.Add(lightPosition + direction * nearestDistance);
+            return points;
         }
-
-        return points;
+        finally
+        {
+            ArrayPool<float>.Shared.Return(angles);
+        }
     }
 
-    /// <summary>
-    /// Builds a visibility polygon constrained to a directional flashlight cone.
-    /// The direction is measured in radians from +X; the half-angle is in (0, PI].
-    /// </summary>
     public static IReadOnlyList<Vector2> BuildCone(
         Vector2 lightPosition, float radius, IReadOnlyList<PolygonBlocker> blockers,
         float directionRadians, float halfAngleRadians, int baseRayCount = 64)
@@ -383,47 +382,93 @@ public static class LightProfileMaskBuilder
         if (!float.IsFinite(radius) || radius <= 0f)
             throw new ArgumentOutOfRangeException(nameof(radius), "Radius must be finite and greater than zero.");
         if (!float.IsFinite(directionRadians))
-            throw new ArgumentOutOfRangeException(nameof(directionRadians), "Cone direction must be finite.");
+            throw new ArgumentOutOfRangeException(nameof(directionRadians), nameof(directionRadians));
         if (!float.IsFinite(halfAngleRadians) || halfAngleRadians <= 0f || halfAngleRadians > MathF.PI)
             throw new ArgumentOutOfRangeException(nameof(halfAngleRadians), "Cone half-angle must be in (0, PI].");
         if (baseRayCount < 2)
             throw new ArgumentOutOfRangeException(nameof(baseRayCount), "At least two cone rays are required.");
         if (halfAngleRadians >= MathF.PI - AngularEpsilon)
             return Build(lightPosition, radius, blockers, Math.Max(3, baseRayCount));
-        if (blockers.Any(b => b is null))
-            throw new ArgumentException("Blocker collection cannot contain null entries.", nameof(blockers));
-        if (blockers.Any(b => LightingGeometry.IsPointBlocked(lightPosition, b)))
-            return Array.Empty<Vector2>();
 
-        var offsets = new SortedSet<float>();
-        for (int i = 0; i <= baseRayCount; i++)
-            offsets.Add(-halfAngleRadians + 2f * halfAngleRadians * i / baseRayCount);
-
+        int vertexCount = ValidateAndCountVertices(blockers);
         foreach (PolygonBlocker blocker in blockers)
-        foreach (Vector2 vertex in blocker.Vertices)
+            if (LightingGeometry.IsPointBlocked(lightPosition, blocker))
+                return Array.Empty<Vector2>();
+
+        float[] offsets = ArrayPool<float>.Shared.Rent(checked(baseRayCount + 1 + vertexCount * 2));
+        try
         {
-            Vector2 offset = vertex - lightPosition;
-            if (offset.LengthSquared() <= 1e-10f || offset.LengthSquared() > radius * radius)
-                continue;
-            float relativeAngle = NormalizeSignedAngle(MathF.Atan2(offset.Y, offset.X) - directionRadians);
-            if (relativeAngle < -halfAngleRadians || relativeAngle > halfAngleRadians)
-                continue;
-            offsets.Add(Math.Clamp(relativeAngle - AngularEpsilon, -halfAngleRadians, halfAngleRadians));
-            offsets.Add(Math.Clamp(relativeAngle + AngularEpsilon, -halfAngleRadians, halfAngleRadians));
+            int offsetCount = 0;
+            for (int i = 0; i <= baseRayCount; i++)
+                offsets[offsetCount++] = -halfAngleRadians + 2f * halfAngleRadians * i / baseRayCount;
+
+            foreach (PolygonBlocker blocker in blockers)
+            foreach (Vector2 vertex in blocker.Vertices)
+            {
+                Vector2 offset = vertex - lightPosition;
+                float distanceSquared = offset.LengthSquared();
+                if (distanceSquared <= 1e-10f || distanceSquared > radius * radius)
+                    continue;
+
+                float relativeAngle = NormalizeSignedAngle(MathF.Atan2(offset.Y, offset.X) - directionRadians);
+                if (relativeAngle < -halfAngleRadians || relativeAngle > halfAngleRadians)
+                    continue;
+
+                offsets[offsetCount++] = Math.Clamp(relativeAngle - AngularEpsilon, -halfAngleRadians, halfAngleRadians);
+                offsets[offsetCount++] = Math.Clamp(relativeAngle + AngularEpsilon, -halfAngleRadians, halfAngleRadians);
+            }
+
+            offsetCount = SortAndDeduplicate(offsets, offsetCount);
+            var points = new List<Vector2>(offsetCount);
+            for (int i = 0; i < offsetCount; i++)
+            {
+                float angle = directionRadians + offsets[i];
+                Vector2 rayDirection = new(MathF.Cos(angle), MathF.Sin(angle));
+                float nearestDistance = radius;
+                foreach (PolygonBlocker blocker in blockers)
+                    if (LightingGeometry.TryGetNearestRayIntersection(
+                        lightPosition, rayDirection, radius, blocker, out float hitDistance))
+                        nearestDistance = MathF.Min(nearestDistance, hitDistance);
+
+                points.Add(lightPosition + rayDirection * nearestDistance);
+            }
+
+            return points;
+        }
+        finally
+        {
+            ArrayPool<float>.Shared.Return(offsets);
+        }
+    }
+
+    private static int ValidateAndCountVertices(IReadOnlyList<PolygonBlocker> blockers)
+    {
+        int count = 0;
+        foreach (PolygonBlocker? blocker in blockers)
+        {
+            if (blocker is null)
+                throw new ArgumentException("Blocker collection cannot contain null entries.", nameof(blockers));
+            count = checked(count + blocker.Vertices.Count);
         }
 
-        var points = new List<Vector2>(offsets.Count);
-        foreach (float offset in offsets)
+        return count;
+    }
+
+    private static int SortAndDeduplicate(float[] values, int count)
+    {
+        Array.Sort(values, 0, count);
+        if (count < 2)
+            return count;
+
+        int uniqueCount = 1;
+        for (int i = 1; i < count; i++)
         {
-            float angle = directionRadians + offset;
-            Vector2 rayDirection = new(MathF.Cos(angle), MathF.Sin(angle));
-            float nearestDistance = radius;
-            foreach (PolygonBlocker blocker in blockers)
-                if (LightingGeometry.TryGetNearestRayIntersection(lightPosition, rayDirection, radius, blocker, out float hitDistance))
-                    nearestDistance = MathF.Min(nearestDistance, hitDistance);
-            points.Add(lightPosition + rayDirection * nearestDistance);
+            if (values[i] <= values[uniqueCount - 1])
+                continue;
+            values[uniqueCount++] = values[i];
         }
-        return points;
+
+        return uniqueCount;
     }
 
     private static float NormalizeSignedAngle(float angle)
