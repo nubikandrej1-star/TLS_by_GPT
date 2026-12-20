@@ -330,13 +330,14 @@ namespace TLS.GameObjects
                     batch.Draw(_pixel, new Rectangle(b.X + 4, b.Bottom - 3, b.Width - 8, 2), new Color(20, 29, 25));
                     break;
                 case RoomObjectType.GrowLamp:
+                    bool lampPowered = obj.IsPoweredByStation(PowerRestored);
                     batch.Draw(_pixel, new Rectangle(b.X, b.Y + b.Height / 2, b.Width, Math.Max(3, b.Height / 3)), new Color(22, 29, 30));
                     batch.Draw(_pixel, new Rectangle(b.X + 5, b.Y + 2, b.Width - 10, 3), new Color(108, 119, 104));
                     batch.Draw(_pixel, new Rectangle(b.X + 8, b.Bottom - 4, b.Width - 16, 2),
-                        PowerRestored ? new Color(170, 190, 126, 210) : new Color(91, 74, 59, 180));
+                        lampPowered ? new Color(170, 190, 126, 210) : new Color(91, 74, 59, 180));
                     for (int lamp = b.X + 18; lamp < b.Right - 12; lamp += 32)
                         batch.Draw(_pixel, new Rectangle(lamp, b.Bottom - 5, 5, 3),
-                            PowerRestored ? new Color(198, 214, 151) : new Color(105, 78, 59));
+                            lampPowered ? new Color(198, 214, 151) : new Color(105, 78, 59));
                     break;
                 case RoomObjectType.Decoration:
                     batch.Draw(_pixel, new Rectangle(b.X, b.Y, b.Width, 2), new Color(122, 127, 130, 70));

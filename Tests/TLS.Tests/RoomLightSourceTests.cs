@@ -9,6 +9,23 @@ namespace TheLastSignal.Tests;
 
 public sealed class RoomLightSourceTests
 {
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    public void RoomObject_IsPoweredByStation_RespectsBothPowerRequirements(
+        bool requiresPower, bool stationPowerRestored, bool expected)
+    {
+        var roomObject = new RoomObject(
+            RoomObjectType.GrowLamp,
+            new Microsoft.Xna.Framework.Rectangle(0, 0, 100, 16),
+            Microsoft.Xna.Framework.Color.White,
+            requiresPower: requiresPower);
+
+        Assert.Equal(expected, roomObject.IsPoweredByStation(stationPowerRestored));
+    }
+
     [Fact]
     public void GrowLampLights_AreInactiveUntilStationPowerIsRestored()
     {

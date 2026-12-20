@@ -80,5 +80,8 @@ namespace TLS.GameObjects
             LightRadius = lightRadius;
             LightIntensity = lightIntensity;
         }
+
+        /// <summary>Returns true only when this object explicitly requires restored station power.</summary>
+        public bool IsPoweredByStation(bool stationPowerRestored) => RequiresPower && stationPowerRestored;
     }
 }

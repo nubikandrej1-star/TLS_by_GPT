@@ -1884,3 +1884,32 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 3. Inspect the menu/cutscene at 16:9 and 4:3 and the player/journal visuals in live gameplay when a desktop runtime is available.
 4. If debug overlay behavior is correct, continue environmental art and room-composition improvements without adding decorative lights that contradict room storytelling.
 5. Keep all changes on TLS/gpt; never modify another branch.
+
+
+## Stage: grow-lamp visual power-state consistency (2026-12-20)
+
+### Pre-development analysis
+- Confirmed TLS/gpt was clean at 4cb11282c6d72188dd9ddcb06193650b2300b5e5 and both workflows from that commit passed.
+- Re-read TLS rules.txt and TLS concept.txt and inspected RoomObject, StationRoom rendering, Growroom.json, and RoomLightSourceTests.
+- Found a concrete visual inconsistency: the Growroom JSON intentionally configures only the first GrowLamp as requiring station power. The second fixture's interaction text says it was switched off at the breaker, and it contributes no RoomLightSource. However, the renderer used only the room-wide PowerRestored flag for both fixtures' emissive strips, making the unpowered fixture appear lit after generator restoration.
+
+### Implemented
+- Added RoomObject.IsPoweredByStation(bool) as a small reusable power-state predicate that requires both the object's RequiresPower flag and restored station power.
+- Updated GrowLamp rendering to use the object's own power requirement plus station power instead of the global power flag alone.
+- Added four theory cases covering powered/unpowered configuration crossed with station power off/on.
+- The first emergency lamp still illuminates when station power is restored; the second fixture remains visibly off, consistent with its story text and light-source metadata.
+
+### Verification
+- Added focused unit coverage for the power-state predicate. GitHub Actions must verify compilation and tests on this commit.
+- Source inspection confirms only the GrowLamp emissive-state decision changed; lighting source generation and other room object rendering are untouched.
+- Local .NET SDK and desktop runtime remain unavailable, so no local build or screenshot-based visual confirmation is claimed.
+
+### Known limitations
+- Visual confirmation in the actual Growroom remains outstanding.
+- Other power-dependent prop rendering still uses existing room-level state where appropriate; this stage intentionally limits the correction to GrowLamp fixtures.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Verify both GitHub Actions workflows for this commit.
+2. In a desktop runtime, inspect Growroom before and after generator restoration: only the first grow lamp should appear emissive, and only it should contribute a room light.
+3. Continue the environment pass by reviewing room prop silhouettes and the consistency between interaction text, power state, and rendered appearance.
+4. Keep all changes on TLS/gpt and do not alter other branches.
