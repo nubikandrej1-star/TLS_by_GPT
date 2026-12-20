@@ -44,15 +44,18 @@ namespace TheLastSignal.Tests
         public void TrySave_WritesCompatibleEightLineCheckpointAndRoundTrips()
         {
             SaveData expected = new SaveData(
-                2, new Vector2(100.5f, 80.25f), true, true, true, true);
+                2, new Vector2(100.5f, 80.25f), true, true, true, true,
+                new string?[] { "food", null, "medkit", "battery", null, "tape", null, "key" },
+                "flashlight",
+                "radio");
 
             bool saved = SaveManager.TrySave(
                 SavePath, expected, 5, 22, 64, out string saveError);
 
             Assert.True(saved, saveError);
             string[] lines = File.ReadAllLines(SavePath);
-            Assert.Equal(8, lines.Length);
-            Assert.Equal("TLS_SAVE_1", lines[0]);
+            Assert.Equal(18, lines.Length);
+            Assert.Equal("TLS_SAVE_2", lines[0]);
 
             bool loaded = SaveManager.TryLoad(
                 SavePath, 5, 22, 64, out SaveData? actual, out string loadError);
@@ -65,6 +68,45 @@ namespace TheLastSignal.Tests
             Assert.Equal(expected.TerminalRead, actual.TerminalRead);
             Assert.Equal(expected.SignalHeard, actual.SignalHeard);
             Assert.Equal(expected.GameCompleted, actual.GameCompleted);
+            Assert.Equal(expected.InventoryItems, actual.InventoryItems);
+            Assert.Equal(expected.EquippedFlashlight, actual.EquippedFlashlight);
+            Assert.Equal(expected.EquippedRadio, actual.EquippedRadio);
+        }
+
+        [Fact]
+        public void TryLoad_AcceptsLegacySaveAndDefaultsInventoryToEmpty()
+        {
+            File.WriteAllLines(SavePath, new[]
+            {
+                "TLS_SAVE_1", "1", "100", "100", "False", "False", "False", "False"
+            });
+
+            bool loaded = SaveManager.TryLoad(
+                SavePath, 5, 22, 64, out SaveData? data, out string error);
+
+            Assert.True(loaded, error);
+            Assert.NotNull(data);
+            Assert.Equal(8, data!.InventoryItems.Count);
+            Assert.All(data.InventoryItems, Assert.Null);
+            Assert.Null(data.EquippedFlashlight);
+            Assert.Null(data.EquippedRadio);
+        }
+
+        [Fact]
+        public void TryLoad_RejectsUnknownInventoryItemAndWrongEquipmentType()
+        {
+            string[] lines =
+            {
+                "TLS_SAVE_2", "1", "100", "100", "False", "False", "False", "False",
+                "unknown_item", "-", "-", "-", "-", "-", "-", "-", "medkit", "-"
+            };
+            File.WriteAllLines(SavePath, lines);
+
+            bool loaded = SaveManager.TryLoad(
+                SavePath, 5, 22, 64, out SaveData? data, out _);
+
+            Assert.False(loaded);
+            Assert.Null(data);
         }
 
         [Theory]
