@@ -134,14 +134,16 @@ public sealed class StationInteractionSystemTests
             Type = "Item", ItemId = "battery", ObjectId = "battery-pickup-01", X = 20, Y = 20, Width = 20, Height = 20
         });
         var inventory = new InventoryComponent();
+        var worldPickups = new WorldPickupState();
         var messages = new List<string>();
         var system = new StationInteractionSystem(
             new[] { room }, new RadioSystem(), null, new StationProgressionState(),
-            (message, _) => messages.Add(message), _ => { }, inventory);
+            (message, _) => messages.Add(message), _ => { }, inventory, worldPickups);
 
         system.Interact(new Rectangle(22, 22, 10, 10), _ => { });
 
         Assert.Equal("battery", inventory.GetItem(0));
+        Assert.True(worldPickups.IsCollected("Entrance/battery-pickup-01"));
         Assert.DoesNotContain(room.Objects, item => item.Type == RoomObjectType.Item);
         Assert.Contains("Battery added", messages[^1]);
     }
