@@ -1537,3 +1537,36 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Improve station room art with deliberate, room-specific environment dressing rather than randomly placed generic rectangles. Preserve collision and light-blocker metadata.
 5. Add tests for room-map references, door targets, localization selection, and radio starting frequency.
 6. Run the full .NET build and test suite; launch the game for visual and audio checks when a supported runtime is available.
+
+## Stage: investigation journal and CI regression repair (2026-12-20)
+
+### Pre-development analysis
+- Re-read the project rules, game concept, and technical requirements document.
+- Confirmed the permitted branch is TLS/gpt and inspected the current branch head, MonoGame project, GameTLS input/render flow, GameHud, station progression, radio, save system, room data, and test projects.
+- Existing gameplay already includes flashlight, radio tuning, generator power, survival, inventory, data-driven rooms, checkpoint saves, and a pause/equipment interface. Those systems were not duplicated.
+- Inspected the latest .NET and lighting CI failures. The game compiled and all 104 gameplay/save tests passed, but the lighting integration suite had seven stale assertions after intentional removal of generic decorations and addition of three room placeholders/door links. The failures were test expectations, not lighting renderer failures.
+
+### Implemented
+- Added Systems/InvestigationJournal.cs, an append-only field-notes system with stable entry IDs, validation, a 128-entry cap, JSON persistence, atomic temp-file replacement, and safe handling of malformed or unsupported journal data.
+- Integrated the journal into GameTLS: the opening mystery, generator restoration, terminal discovery, radio signal lock, and newly visited rooms are recorded automatically.
+- Added the J key journal overlay. It pauses gameplay while open and shows the latest five discoveries without obscuring normal play when closed.
+- Added journal tests for trimming, duplicate rejection, required fields, persistence round-trip, corrupt-file recovery, and invalid paths.
+- Updated the lighting integration tests to reflect the current station object counts and door graph. Replaced a stale dependency on removed decorative geometry with a focused test that verifies movement collision remains independent from light blocking.
+
+### Verification
+- Source-level review completed for the new journal and its GameTLS/GameHud integration.
+- GitHub Actions will be used for the Release build and both test suites after the commit. No successful build or test claim should be made until those workflows complete.
+- Desktop runtime inspection of the journal panel and persistence across relaunch remains unavailable in this environment.
+
+### Known limitations
+- Journal entries are stored independently from checkpoint saves so loading an older checkpoint does not erase discoveries. The journal is shared across save slots because the game currently has one checkpoint file.
+- The panel displays the five most recent entries; older entries remain stored but do not yet have paging or filtering controls.
+- Journal copy is currently English, consistent with the current in-game interaction text. Localization should be integrated through the existing language setting in a separate stage.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Confirm the branch remains TLS/gpt and inspect the newest .NET and lighting workflow runs for this exact commit.
+2. Fix any compiler/test failures using the actual CI logs, then rerun both workflows.
+3. Verify journal persistence by adding entries, restarting the game, and checking that IDs prevent duplicates.
+4. Inspect the journal overlay at 960x540 and fullscreen. Confirm panel bounds, readable text, key handling, and that movement/time stop while the journal is open.
+5. Verify generator, terminal, radio, and room-transition entries are each recorded once and that journal save failures do not interrupt gameplay.
+6. Keep all work on TLS/gpt; do not modify any other branch.

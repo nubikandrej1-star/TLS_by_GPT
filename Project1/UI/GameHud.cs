@@ -35,6 +35,7 @@ namespace TLS.UI
             if (state.IsRadioTuning) DrawRadioOverlay(batch, width, height, state.Radio);
             DrawHotbar(batch, width, height, state);
             if (state.EquipmentOpen) DrawEquipmentOverlay(batch, width, height, state);
+            if (state.JournalOpen) DrawJournalOverlay(batch, width, height, state.JournalEntries);
             batch.End();
         }
 
@@ -148,6 +149,59 @@ namespace TLS.UI
             }
         }
 
+        private void DrawJournalOverlay(
+            SpriteBatch batch, int width, int height, IReadOnlyList<JournalEntry> entries)
+        {
+            int panelWidth = Math.Min(760, Math.Max(280, width - 32));
+            int panelHeight = Math.Min(390, Math.Max(220, height - 100));
+            int left = (width - panelWidth) / 2;
+            int top = (height - panelHeight) / 2;
+
+            DrawPanel(batch, new Rectangle(left, top, panelWidth, panelHeight), new Color(3, 9, 14, 247));
+            DrawPanel(batch, new Rectangle(left, top, 3, panelHeight), new Color(108, 157, 145));
+            DrawPanel(batch, new Rectangle(left + 18, top + 43, panelWidth - 36, 1), new Color(75, 105, 103, 180));
+            batch.DrawString(_font, "FIELD NOTES / INVESTIGATION JOURNAL",
+                new Vector2(left + 20, top + 15), new Color(181, 207, 190));
+            batch.DrawString(_font, "J / ESC CLOSE",
+                new Vector2(left + panelWidth - 145, top + 17), new Color(119, 145, 140));
+
+            if (entries.Count == 0)
+            {
+                batch.DrawString(_font, "No discoveries recorded.",
+                    new Vector2(left + 22, top + 68), new Color(150, 166, 158));
+                return;
+            }
+
+            int visibleCount = Math.Min(5, entries.Count);
+            float y = top + 57;
+            for (int i = 0; i < visibleCount; i++)
+            {
+                JournalEntry entry = entries[entries.Count - 1 - i];
+                string heading = entry.Title.ToUpperInvariant() + "  /  " + entry.Location.ToUpperInvariant();
+                batch.DrawString(_font, FitText(heading, panelWidth - 44),
+                    new Vector2(left + 22, y), new Color(164, 194, 177));
+                batch.DrawString(_font, FitText(entry.Body, panelWidth - 44),
+                    new Vector2(left + 22, y + 17), new Color(211, 218, 207));
+                y += 58;
+            }
+
+            if (entries.Count > visibleCount)
+            {
+                string count = (entries.Count - visibleCount) + " OLDER NOTES";
+                batch.DrawString(_font, count,
+                    new Vector2(left + panelWidth - _font.MeasureString(count).X - 20, top + panelHeight - 24),
+                    new Color(117, 140, 134));
+            }
+        }
+
+        private string FitText(string value, float maxWidth)
+        {
+            string result = value;
+            while (result.Length > 4 && _font.MeasureString(result).X > maxWidth)
+                result = result.Substring(0, result.Length - 4) + "...";
+            return result;
+        }
+
         private void DrawRadioOverlay(SpriteBatch batch, int width, int height, RadioSystem radio)
         {
             int top = height - 112;
@@ -184,5 +238,6 @@ namespace TLS.UI
         bool IsRadioTuning, bool PowerRestored, bool TerminalRead, bool SignalHeard, bool GameCompleted,
         string Message, float MessageTime, float VisualTime, float FlashlightBattery, bool FlashlightOn,
         bool FlashlightIlluminating, bool GeneratorPowered, float GeneratorFuelFraction, float Health, float Hunger,
-        PlayerInventory Inventory, bool EquipmentOpen, int SelectedInventorySlot);
+        PlayerInventory Inventory, bool EquipmentOpen, int SelectedInventorySlot,
+        bool JournalOpen, IReadOnlyList<JournalEntry> JournalEntries);
 }

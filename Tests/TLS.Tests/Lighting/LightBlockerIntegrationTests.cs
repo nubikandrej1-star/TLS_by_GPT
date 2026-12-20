@@ -62,11 +62,11 @@ public sealed class LightBlockerIntegrationTests
     }
 
     [Theory]
-    [InlineData("Station Entrance", 5, 9)]
-    [InlineData("Main Corridor", 7, 11)]
-    [InlineData("Generator Room", 6, 9)]
-    [InlineData("Control Room", 7, 10)]
-    [InlineData("Radio Room", 6, 9)]
+    [InlineData("Station Entrance", 5, 7)]
+    [InlineData("Main Corridor", 10, 10)]
+    [InlineData("Generator Room", 6, 8)]
+    [InlineData("Control Room", 7, 9)]
+    [InlineData("Radio Room", 6, 8)]
     public void JsonRoomDefinitions_IncludePickupObjectsWithoutChangingBlockerCounts(
         string roomName, int expectedBlockers, int expectedObjects)
     {
@@ -93,10 +93,30 @@ public sealed class LightBlockerIntegrationTests
     [Fact]
     public void MovementObstacleCanRemainTransparentToLight()
     {
-        StationRoom room = LoadRoom("Control Room");
-        var decoration = Assert.Single(room.Objects, obj => obj.Type == RoomObjectType.Decoration);
+        var room = new StationRoom(
+            new RoomDefinition
+            {
+                Name = "Metadata Test",
+                Objects = new System.Collections.Generic.List<RoomObjectDefinition>
+                {
+                    new()
+                    {
+                        Type = "Decoration",
+                        X = 40,
+                        Y = 40,
+                        Width = 24,
+                        Height = 24,
+                        BlocksMovement = true,
+                        BlocksLight = false
+                    }
+                }
+            },
+            null!);
+
+        RoomObject decoration = Assert.Single(room.Objects, obj => obj.Type == RoomObjectType.Decoration);
         Assert.True(decoration.BlocksMovement);
         Assert.False(decoration.BlocksLight);
+        Assert.Empty(room.GetLightBlockers());
     }
 
     [Fact]
@@ -104,7 +124,8 @@ public sealed class LightBlockerIntegrationTests
     {
         StationRoom corridor = LoadRoom("Main Corridor");
         RoomObject[] doors = corridor.Objects.Where(obj => obj.Type == RoomObjectType.Door).ToArray();
-        Assert.Equal(new[] { 0, 2, 3 }, doors.Select(obj => obj.TargetRoom));
+        Assert.Equal(new[] { 0, 2, 3, 5, 6, 7 }, doors.Select(obj => obj.TargetRoom));
+        Assert.Equal(6, doors.Length);
         Assert.Equal(new Vector2(570, 180), doors[0].TargetPosition);
         Assert.Equal(new Vector2(335, 270), doors[1].TargetPosition);
         Assert.Equal(new Vector2(505, 45), doors[2].TargetPosition);

@@ -41,6 +41,9 @@ namespace The_Last_Signal
         private GameHud _hud = default!;
         private bool _menuOpen;
         private bool _equipmentOpen;
+        private bool _journalOpen;
+        private InvestigationJournal _journal = new();
+        private string _journalPath = string.Empty;
         private bool _gameOver;
         private int _selectedInventorySlot;
         private enum StartupState { Intro, MainMenu, Gameplay }
@@ -83,6 +86,14 @@ namespace The_Last_Signal
             Directory.CreateDirectory(settingsDirectory);
             _settingsPath = Path.Combine(settingsDirectory, "settings.json");
             _settings = GameSettingsStore.Load(_settingsPath);
+            _journalPath = Path.Combine(settingsDirectory, "journal.json");
+            _journal = InvestigationJournal.Load(
+                _journalPath, warning => Serilog.Log.Warning("{JournalWarning}", warning));
+            RecordJournalEntry(
+                "opening.station-silent",
+                "The station went silent",
+                "The communication station is abandoned. I need to find out why its transmissions stopped.",
+                "COMMUNICATION STATION");
             _menuMusic = new MainMenuMusic();
             _menuMusic.SetVolume(0.34f * _settings.MasterVolume);
             ApplyDisplaySettings(_settings.Fullscreen);
@@ -227,6 +238,25 @@ namespace The_Last_Signal
                 return;
             }
 
+            if (_journalOpen)
+            {
+                if (Pressed(keyboard, Keys.J) || Pressed(keyboard, Keys.Escape))
+                    _journalOpen = false;
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
+            if (Pressed(keyboard, Keys.J))
+            {
+                _journalOpen = true;
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
             if (_equipmentOpen)
             {
                 if (Pressed(keyboard, Keys.H) || Pressed(keyboard, Keys.Escape))
@@ -292,6 +322,11 @@ namespace The_Last_Signal
                             _progression.IsRadioTuning = false;
                             _radioAudio?.Stop();
                             _progression.SignalHeard = true;
+                            RecordJournalEntry(
+                                "radio.unknown-signal",
+                                "The unknown signal",
+                                "The receiver locked onto 97.3 MHz. The voice warned anyone listening not to go outside.",
+                                "RADIO ROOM");
                             _radioAudio?.PlaySignalLock();
                             SetMessage("SIGNAL FOUND: \"...if anyone can hear this, do not come outside...\"", 9f);
                             _menuMusic.SetVolume(0.5f * _settings.MasterVolume);
@@ -363,7 +398,40 @@ namespace The_Last_Signal
             _player.Update(gameTime, keyboard, room);
 
             if (Pressed(keyboard, Keys.E))
+            {
+                int previousRoomIndex = _progression.CurrentRoomIndex;
+                bool powerWasRestored = _progression.PowerRestored;
+                bool terminalWasRead = _progression.TerminalRead;
                 _interactionSystem.Interact(_player.Bounds, _player.TeleportTo, _inventory, _worldPickups);
+
+                if (!powerWasRestored && _progression.PowerRestored)
+                {
+                    RecordJournalEntry(
+                        "station.generator-restored",
+                        "The generator is running",
+                        "The generator restarted and power returned to the bunker. The relay clicked somewhere beyond the walls.",
+                        "GENERATOR ROOM");
+                }
+
+                if (!terminalWasRead && _progression.TerminalRead)
+                {
+                    RecordJournalEntry(
+                        "station.terminal-log",
+                        "Log 04: evacuation cancelled",
+                        "The terminal identifies an emergency beacon carrier at 97.3 MHz. It also reports a signal received after the last broadcast ended.",
+                        "CONTROL ROOM");
+                }
+
+                if (previousRoomIndex != _progression.CurrentRoomIndex)
+                {
+                    StationRoom discoveredRoom = _rooms[_progression.CurrentRoomIndex];
+                    RecordJournalEntry(
+                        "room." + _progression.CurrentRoomIndex,
+                        "Location discovered: " + discoveredRoom.Name,
+                        "I reached " + discoveredRoom.Name + ". I should inspect the room before moving on.",
+                        discoveredRoom.Name.ToUpperInvariant());
+                }
+            }
 
             _previousKeyboard = keyboard;
             _previousMouse = mouse;
@@ -382,6 +450,7 @@ namespace The_Last_Signal
         {
             _menuOpen = false;
             _equipmentOpen = false;
+            _journalOpen = false;
             _progression.IsRadioTuning = false;
             _radioAudio?.Stop();
             _startupState = StartupState.MainMenu;
@@ -466,6 +535,15 @@ namespace The_Last_Signal
 
         private bool Pressed(KeyboardState state, Keys key) =>
             state.IsKeyDown(key) && !_previousKeyboard.IsKeyDown(key);
+
+        private void RecordJournalEntry(string id, string title, string body, string location)
+        {
+            if (!_journal.Add(id, title, body, location))
+                return;
+
+            if (!_journal.TrySave(_journalPath))
+                Serilog.Log.Warning("Could not save investigation journal to {JournalPath}.", _journalPath);
+        }
 
         private void SetMessage(string message, float seconds = 5f)
         {
@@ -650,7 +728,9 @@ namespace The_Last_Signal
                     _survival.Hunger,
                     _inventory,
                     _equipmentOpen,
-                    _selectedInventorySlot));
+                    _selectedInventorySlot,
+                    _journalOpen,
+                    _journal.Entries));
 
             if (_gameOver)
             {
