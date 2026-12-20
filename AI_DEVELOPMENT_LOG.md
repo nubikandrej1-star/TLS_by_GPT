@@ -1769,3 +1769,45 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 3. Add actual grow-lamp light sources to the existing lighting renderer, with room data providing light metadata and no GPU objects stored in JSON definitions.
 4. Launch the desktop game and visually inspect the four-direction character, station rooms, journal overlay, menu, and cutscene. Do not claim visual validation without a real runtime capture.
 5. Keep all changes on `TLS/gpt`.
+
+
+
+## Stage: resolution-independent title menu and intro cutscene layout (2026-12-20)
+
+### Pre-development analysis
+- Read TLS rules.txt, the full TLS concept.txt, the technical requirements document, and the current development log before modifying the repository.
+- Confirmed the only authorized working branch is TLS/gpt, at 13e22cb2f7796c10207461d74ff4459e5c2a78ee. The latest .NET CI and lighting workflows both passed on that exact commit.
+- Inspected MainMenuScreen.cs, IntroCutscene.cs, GameTLS.Draw(), ApplyDisplaySettings(), both test project configurations, and the MonoGame SpriteBatch rendering path.
+- The menu typography/options use fixed 960x540 design coordinates while parts of its background use physical viewport dimensions. The cutscene similarly mixes fixed pixel offsets with viewport-sized scene geometry. This causes inconsistent composition and can clip the menu settings/footer at 4:3 aspect ratios.
+- The game switches between 960x540 windowed mode and the display native fullscreen resolution. The 640x360 world rendering and gameplay coordinate system must remain unchanged.
+- No dedicated UI layout test suite existed. The game is not launchable from this connected GitHub-only environment, so visual runtime verification is unavailable here.
+
+### Implemented
+- Added UiViewportLayout, a pure layout helper with a 960x540 design canvas, uniform fit scaling, and centered offsets.
+- Both the main menu and intro cutscene now clear the physical viewport, then draw their complete composition in the same 960x540 logical canvas using a scale/translation matrix.
+- Letterbox regions retain the scene dark background color. The authored pixel-art composition is never stretched and its aspect ratio remains 16:9.
+- The menu and cutscene now use the same layout policy, so typography, background geometry, narrative plates, and animated effects remain aligned through windowed/fullscreen changes.
+- The existing 960x540 presentation remains pixel-identical in coordinate placement; gameplay rendering, world scale, lighting render targets, and room coordinates were not modified.
+- Added deterministic tests for native 16:9, 1920x1080, 1024x768 4:3, 800x600 4:3, transform corner mapping, viewport bounds, and invalid dimensions.
+
+### Verification
+- Existing .NET CI and lighting CI passed on the parent commit 13e22cb2f7796c10207461d74ff4459e5c2a78ee.
+- The new viewport-layout tests are committed with this stage and require fresh CI confirmation.
+- Source-level inspection confirms both UI draw methods use the shared transform and logical design dimensions. Actual GPU rendering, text readability, and visual balance at multiple physical resolutions remain unverified because no desktop MonoGame runtime is available.
+- Local .NET build/test execution is unavailable in the current environment; do not claim local build or runtime success.
+
+### Known limitations
+- The UI canvas intentionally remains 960x540, matching the existing design and windowed mode. It is not yet converted to the technical document proposed 320x180 internal resolution.
+- On aspect ratios wider or taller than 16:9, the unused area is letterboxed rather than filled by cropping. This preserves all narrative text and menu controls.
+- The menu/cutscene visual treatment still requires screenshot review on a desktop runtime at 16:9 and 4:3.
+- The player animation and journal integration have CI coverage but have not been inspected in live gameplay.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check both GitHub Actions workflows for this exact TLS/gpt head and inspect failure logs if either is red.
+2. Inspect RoomObjectDefinition, RoomObject, RoomDataLoader, StationRoom, LightingRenderer, LightProfileMaskBuilder, and GameTLS.Draw() before adding grow-lamp illumination.
+3. Add optional data-driven light-source metadata to room objects (stable ID/type, local position, radius, intensity, and color only if supported by the existing color pipeline); validate finite values, positive radius, and sensible intensity bounds during map loading.
+4. Keep GPU resources out of JSON and room-definition classes. Convert validated room metadata into runtime light descriptors and feed them into the existing renderer.
+5. Preserve the player flashlight cone, blocker geometry, radial falloff, darkness alpha composition, post-lighting atmosphere, and UI ordering. Grow lamps must add local illumination without making their decorative sprite itself block light unless explicitly configured.
+6. Add pure tests for metadata validation, world-position conversion, power-state activation, and multiple light sources. Add renderer-level tests only where the existing GPU test harness can exercise them reliably.
+7. Confirm both .NET and lighting workflows pass. Desktop visual inspection of menu, cutscene, grow lamps, player, and journal remains a separate required verification; do not claim it from CI.
+8. Keep all work on TLS/gpt; never modify another branch.

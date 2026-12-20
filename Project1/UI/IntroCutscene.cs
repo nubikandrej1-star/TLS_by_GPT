@@ -59,28 +59,44 @@ namespace TLS.UI
 
         public void Draw(SpriteBatch batch, int width, int height)
         {
+            // Clear the full physical viewport first; the authored composition is
+            // then fitted into a centered 16:9 canvas with undistorted pixel art.
             batch.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
             batch.Draw(_pixel, new Rectangle(0, 0, width, height), new Color(2, 5, 10));
+            batch.End();
+
+            UiViewportLayout layout = UiViewportLayout.Create(width, height);
+            const int canvasWidth = UiViewportLayout.DesignWidth;
+            const int canvasHeight = UiViewportLayout.DesignHeight;
+            batch.Begin(
+                samplerState: SamplerState.PointClamp,
+                blendState: BlendState.AlphaBlend,
+                transformMatrix: layout.Transform);
+            batch.Draw(_pixel, new Rectangle(0, 0, canvasWidth, canvasHeight), new Color(2, 5, 10));
+
+
+
 
             float camera = MathF.Sin(_time * 0.19f) * 22f;
-            DrawSkyline(batch, width, height, camera);
+            DrawSkyline(batch, canvasWidth, canvasHeight, camera);
             if (_time < 5.5f)
-                DrawStation(batch, width, height, camera);
+                DrawStation(batch, canvasWidth, canvasHeight, camera);
             else if (_time < 10.5f)
-                DrawControlRoom(batch, width, height);
+                DrawControlRoom(batch, canvasWidth, canvasHeight);
             else if (_time < 15.5f)
-                DrawBlackout(batch, width, height, camera);
+                DrawBlackout(batch, canvasWidth, canvasHeight, camera);
             else if (_time < 20.5f)
-                DrawSignal(batch, width, height);
+                DrawSignal(batch, canvasWidth, canvasHeight);
             else
-                DrawSilhouette(batch, width, height);
+                DrawSilhouette(batch, canvasWidth, canvasHeight);
 
-            DrawRainAndDust(batch, width, height);
-            DrawInterference(batch, width, height);
-            batch.Draw(_pixel, new Rectangle(0, 0, width, 54), new Color(1, 4, 8, 205));
-            batch.Draw(_pixel, new Rectangle(0, height - 112, width, 112), new Color(1, 4, 8, 232));
-            DrawNarrative(batch, width, height);
+            DrawRainAndDust(batch, canvasWidth, canvasHeight);
+            DrawInterference(batch, canvasWidth, canvasHeight);
+            batch.Draw(_pixel, new Rectangle(0, 0, canvasWidth, 54), new Color(1, 4, 8, 205));
+            batch.Draw(_pixel, new Rectangle(0, canvasHeight - 112, canvasWidth, 112), new Color(1, 4, 8, 232));
+            DrawNarrative(batch, canvasWidth, canvasHeight);
             batch.End();
+        
         }
 
         private void DrawSkyline(SpriteBatch batch, int width, int height, float camera)

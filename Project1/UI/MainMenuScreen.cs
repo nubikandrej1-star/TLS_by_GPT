@@ -90,42 +90,57 @@ namespace TLS.UI
 
         public void Draw(SpriteBatch batch, int width, int height, GameSettings settings)
         {
+            // Clear the full physical viewport first; the authored composition is
+            // then fitted into a centered 16:9 canvas with undistorted pixel art.
             batch.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
             batch.Draw(_pixel, new Rectangle(0, 0, width, height), new Color(3, 7, 12));
-            batch.Draw(_pixel, new Rectangle(0, height / 3, width, height / 3), new Color(10, 23, 29, 75));
-            int horizonY = height * 3 / 4;
-            batch.Draw(_pixel, new Rectangle(0, horizonY, width, 2), new Color(55, 83, 78, 65));
+            batch.End();
+
+            UiViewportLayout layout = UiViewportLayout.Create(width, height);
+            const int canvasWidth = UiViewportLayout.DesignWidth;
+            const int canvasHeight = UiViewportLayout.DesignHeight;
+            batch.Begin(
+                samplerState: SamplerState.PointClamp,
+                blendState: BlendState.AlphaBlend,
+                transformMatrix: layout.Transform);
+            batch.Draw(_pixel, new Rectangle(0, 0, canvasWidth, canvasHeight), new Color(3, 7, 12));
+
+
+
+            batch.Draw(_pixel, new Rectangle(0, canvasHeight / 3, canvasWidth, canvasHeight / 3), new Color(10, 23, 29, 75));
+            int horizonY = canvasHeight * 3 / 4;
+            batch.Draw(_pixel, new Rectangle(0, horizonY, canvasWidth, 2), new Color(55, 83, 78, 65));
             for (int band = 0; band < 7; band++)
             {
-                int bandWidth = width - band * width / 10;
-                batch.Draw(_pixel, new Rectangle((width - bandWidth) / 2, horizonY - 18 + band * 5,
+                int bandWidth = canvasWidth - band * canvasWidth / 10;
+                batch.Draw(_pixel, new Rectangle((canvasWidth - bandWidth) / 2, horizonY - 18 + band * 5,
                     bandWidth, 1), new Color(61, 105, 91, 28 - band * 3));
             }
             for (int i = 0; i < 18; i++)
             {
-                int x = i * width / 15 - 55;
+                int x = i * canvasWidth / 15 - 55;
                 int h = 80 + (i * 43 % 180);
-                batch.Draw(_pixel, new Rectangle(x, height - h, 40 + i % 4 * 16, h), new Color(7, 14, 21));
+                batch.Draw(_pixel, new Rectangle(x, canvasHeight - h, 40 + i % 4 * 16, h), new Color(7, 14, 21));
                 for (int j = 0; j < 5; j++)
                     if ((i + j * 3) % 4 == 0)
-                        batch.Draw(_pixel, new Rectangle(x + 8 + j % 3 * 12, height - h + 17 + j * 19, 4, 5),
+                        batch.Draw(_pixel, new Rectangle(x + 8 + j % 3 * 12, canvasHeight - h + 17 + j * 19, 4, 5),
                             new Color(49, 83, 77, 90));
             }
 
-            int towerX = width * 3 / 4;
-            batch.Draw(_pixel, new Rectangle(towerX, height / 2 - 145, 4, 235), new Color(31, 47, 53));
-            batch.Draw(_pixel, new Rectangle(towerX - 62, height / 2 - 120, 128, 3), new Color(47, 68, 70));
-            batch.Draw(_pixel, new Rectangle(towerX - 2, height / 2 - 167, 8, 22), new Color(87, 129, 116));
+            int towerX = canvasWidth * 3 / 4;
+            batch.Draw(_pixel, new Rectangle(towerX, canvasHeight / 2 - 145, 4, 235), new Color(31, 47, 53));
+            batch.Draw(_pixel, new Rectangle(towerX - 62, canvasHeight / 2 - 120, 128, 3), new Color(47, 68, 70));
+            batch.Draw(_pixel, new Rectangle(towerX - 2, canvasHeight / 2 - 167, 8, 22), new Color(87, 129, 116));
             float beacon = 0.5f + 0.5f * MathF.Sin(_time * 1.8f);
-            batch.Draw(_pixel, new Rectangle(towerX - 1, height / 2 - 176, 6, 6),
+            batch.Draw(_pixel, new Rectangle(towerX - 1, canvasHeight / 2 - 176, 6, 6),
                 new Color(154, 190, 160, (int)(120 + beacon * 110)));
             for (int ray = 0; ray < 3; ray++)
             {
                 int rayWidth = 150 + ray * 90;
-                batch.Draw(_pixel, new Rectangle(towerX - rayWidth / 2, height / 2 - 173 + ray * 3,
+                batch.Draw(_pixel, new Rectangle(towerX - rayWidth / 2, canvasHeight / 2 - 173 + ray * 3,
                     rayWidth, 1), new Color(102, 158, 133, (int)(18 + beacon * 18 - ray * 4)));
             }
-            batch.Draw(_pixel, new Rectangle(towerX - 170, height / 2 + 85, 350, 5), new Color(13, 24, 29));
+            batch.Draw(_pixel, new Rectangle(towerX - 170, canvasHeight / 2 + 85, 350, 5), new Color(13, 24, 29));
 
             float pulse = 0.5f + 0.5f * MathF.Sin(_time * 1.35f);
             for (int ring = 0; ring < 6; ring++)
@@ -136,23 +151,23 @@ namespace TLS.UI
                     if ((segment + ring * 5) % 9 == 0) continue;
                     double angle = segment * Math.PI * 2 / 48.0;
                     int x = towerX + (int)(Math.Cos(angle) * radius);
-                    int y = height / 2 - 155 + (int)(Math.Sin(angle) * radius * 0.58);
+                    int y = canvasHeight / 2 - 155 + (int)(Math.Sin(angle) * radius * 0.58);
                     batch.Draw(_pixel, new Rectangle(x, y, 2, 2), new Color(76, 139, 122, 24 + ring * 12));
                 }
             }
             for (int i = 0; i < 24; i++)
             {
-                int y = (int)((i * 31 + _time * (7 + i % 3 * 3)) % height);
-                int x = (i * 83 + (int)(Math.Sin(_time * 0.22f + i) * 14)) % width;
+                int y = (int)((i * 31 + _time * (7 + i % 3 * 3)) % canvasHeight);
+                int x = (i * 83 + (int)(Math.Sin(_time * 0.22f + i) * 14)) % canvasWidth;
                 batch.Draw(_pixel, new Rectangle(x, y, 1, 1), new Color(132, 159, 150, 55));
             }
 
             // Near-opaque text plate keeps typography readable over the animated skyline.
-            batch.Draw(_pixel, new Rectangle(34, 48, 448, height - 64), new Color(1, 5, 9, 242));
-            batch.Draw(_pixel, new Rectangle(34, 48, 3, height - 64), new Color(80, 133, 112, 220));
+            batch.Draw(_pixel, new Rectangle(34, 48, 448, canvasHeight - 64), new Color(1, 5, 9, 242));
+            batch.Draw(_pixel, new Rectangle(34, 48, 3, canvasHeight - 64), new Color(80, 133, 112, 220));
             batch.Draw(_pixel, new Rectangle(34, 48, 448, 2), new Color(80, 133, 112, 150));
-            for (int scan = 0; scan < height; scan += 5)
-                batch.Draw(_pixel, new Rectangle(0, scan, width, 1), new Color(125, 157, 150, 4));
+            for (int scan = 0; scan < canvasHeight; scan += 5)
+                batch.Draw(_pixel, new Rectangle(0, scan, canvasWidth, 1), new Color(125, 157, 150, 4));
 
             bool uk = settings.Language == GameLanguage.Ukrainian;
             batch.Draw(_pixel, new Rectangle(54, 76, 3, 245), new Color(103, 160, 137, 190));
@@ -200,9 +215,10 @@ namespace TLS.UI
             }
 
             batch.DrawString(_font, uk ? "АВТОРСЬКА МУЗИКА МЕНЮ  //  ЦИКЛ 60 СЕК" :
-                "ORIGINAL MENU SCORE  //  60 SEC LOOP", new Vector2(72, height - 38),
+                "ORIGINAL MENU SCORE  //  60 SEC LOOP", new Vector2(72, canvasHeight - 38),
                 new Color(81, 109, 105, 170));
             batch.End();
+        
         }
 
         private void DrawOption(SpriteBatch batch, int index, int y, string label, string value, bool uk)
