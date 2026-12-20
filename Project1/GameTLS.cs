@@ -36,6 +36,11 @@ namespace The_Last_Signal
         private PauseMenu _pauseMenu = default!;
         private GameHud _hud = default!;
         private bool _menuOpen;
+        private enum StartupState { Intro, MainMenu, Gameplay }
+        private StartupState _startupState = StartupState.Intro;
+        private IntroCutscene _intro = default!;
+        private MainMenuScreen _mainMenu = default!;
+        private MainMenuMusic _menuMusic = default!;
         private MouseState _previousMouse;
         private float _visualTime;
 
@@ -65,6 +70,9 @@ namespace The_Last_Signal
             _pixel.SetData(new[] { Color.White });
             _hudFont = Content.Load<SpriteFont>("Fonts/Hud");
             _pauseMenu = new PauseMenu(_pixel, _hudFont);
+            _intro = new IntroCutscene(_pixel, _hudFont);
+            _mainMenu = new MainMenuScreen(_pixel, _hudFont);
+            _menuMusic = new MainMenuMusic();
             _hud = new GameHud(_pixel, _hudFont);
             _player = Player.CreatePlayer(Content.Load<Texture2D>("Textures/PlayerAtlas"));
             _theme = Content.Load<Song>("Songs/Alone");
@@ -92,7 +100,7 @@ namespace The_Last_Signal
 
             MediaPlayer.IsRepeating = true;
             MediaPlayer.Volume = 0.25f;
-            MediaPlayer.Play(_theme);
+            MediaPlayer.Stop(); // The opening cinematic is deliberately music-free.
 
             _progression.CurrentRoomIndex = 0;
             _player.TeleportTo(new Vector2(520, 180));
@@ -103,6 +111,41 @@ namespace The_Last_Signal
             KeyboardState keyboard = Keyboard.GetState();
             MouseState mouse = Mouse.GetState();
             _visualTime += (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+            if (_startupState == StartupState.Intro)
+            {
+                if (Pressed(keyboard, Keys.Enter))
+                {
+                    _intro.StopAudio();
+                    EnterMainMenu();
+                }
+                else
+                {
+                    _intro.Update(gameTime);
+                    if (_intro.IsComplete)
+                        EnterMainMenu();
+                }
+
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
+            if (_startupState == StartupState.MainMenu)
+            {
+                _mainMenu.Update(gameTime);
+                if (Pressed(keyboard, Keys.Enter))
+                    StartGameplay();
+
+                if (Pressed(keyboard, Keys.Escape))
+                    Exit();
+
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
 
             if (_menuOpen)
             {
@@ -228,6 +271,28 @@ namespace The_Last_Signal
             base.Update(gameTime);
         }
 
+        private void EnterMainMenu()
+        {
+            if (_startupState != StartupState.Intro)
+                return;
+
+            _intro.StopAudio();
+            _startupState = StartupState.MainMenu;
+            _menuMusic.Play();
+        }
+
+        private void StartGameplay()
+        {
+            if (_startupState != StartupState.MainMenu)
+                return;
+
+            _menuMusic.Stop();
+            _startupState = StartupState.Gameplay;
+            MediaPlayer.Volume = 0.25f;
+            MediaPlayer.Play(_theme);
+            SetMessage("You are alone. Find out why the station went silent.", 8f);
+        }
+
         private bool Pressed(KeyboardState state, Keys key) =>
             state.IsKeyDown(key) && !_previousKeyboard.IsKeyDown(key);
 
@@ -295,6 +360,22 @@ namespace The_Last_Signal
 
         protected override void Draw(GameTime gameTime)
         {
+            if (_startupState == StartupState.Intro)
+            {
+                GraphicsDevice.Clear(new Color(2, 5, 10));
+                _intro.Draw(_spriteBatch, GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+                base.Draw(gameTime);
+                return;
+            }
+
+            if (_startupState == StartupState.MainMenu)
+            {
+                GraphicsDevice.Clear(new Color(3, 7, 12));
+                _mainMenu.Draw(_spriteBatch, GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+                base.Draw(gameTime);
+                return;
+            }
+
             StationRoom room = _rooms[_progression.CurrentRoomIndex];
             Rectangle gameViewport = GetGameViewport();
             float worldScale = gameViewport.Width / (float)StationRoom.RoomWidth;
@@ -377,6 +458,8 @@ namespace The_Last_Signal
             if (disposing)
             {
                 _radioAudio?.Dispose();
+                _intro?.Dispose();
+                _menuMusic?.Dispose();
                 _lightingRenderer?.Dispose();
                 _spriteBatch?.Dispose();
                 _pixel?.Dispose();
