@@ -321,7 +321,9 @@ namespace The_Last_Signal
                 _progression.PowerRestored,
                 _progression.TerminalRead,
                 _progression.SignalHeard,
-                _progression.GameCompleted);
+                _progression.GameCompleted,
+                _flashlight.Battery,
+                _flashlight.IsOn);
 
             if (SaveManager.TrySave(
                 _savePath,
@@ -360,6 +362,7 @@ namespace The_Last_Signal
             _progression.TerminalRead = data.TerminalRead;
             _progression.SignalHeard = data.SignalHeard;
             _progression.GameCompleted = data.GameCompleted;
+            _flashlight.Restore(data.FlashlightBattery, data.FlashlightOn);
             _interactionSystem.RefreshRadioState();
 
             foreach (StationRoom stationRoom in _rooms)
