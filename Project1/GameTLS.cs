@@ -465,7 +465,8 @@ namespace The_Last_Signal
                 _survival.Health,
                 _survival.Hunger,
                 _generator.RemainingFuelSeconds,
-                _inventory);
+                _inventory,
+                _worldPickups.CollectedIds);
 
             if (SaveManager.TrySave(
                 _savePath,
@@ -497,8 +498,15 @@ namespace The_Last_Signal
                 return;
             }
 
+            var knownWorldItemIds = _rooms.SelectMany(room => room.GetWorldItemIds()).ToArray();
+            if (!_worldPickups.TryRestoreSnapshot(data!.CollectedWorldItemIds, knownWorldItemIds))
+            {
+                SetMessage("Checkpoint contains world items that do not exist in this map.");
+                return;
+            }
+
             // Apply the snapshot only after every field and coordinate has been validated.
-            _progression.CurrentRoomIndex = data!.RoomIndex;
+            _progression.CurrentRoomIndex = data.RoomIndex;
             _player.TeleportTo(data.PlayerPosition);
             _progression.PowerRestored = data.PowerRestored;
             _progression.TerminalRead = data.TerminalRead;
@@ -516,7 +524,10 @@ namespace The_Last_Signal
             _interactionSystem.RefreshRadioState();
 
             foreach (StationRoom stationRoom in _rooms)
+            {
+                stationRoom.RestoreWorldItems(_worldPickups.CollectedIds);
                 stationRoom.SetPower(_generator.IsPowered);
+            }
 
             MediaPlayer.Volume = (_progression.SignalHeard ? 0.5f : _progression.PowerRestored ? 0.38f : 0.25f) * _settings.MasterVolume;
             SetMessage("Checkpoint loaded.");
