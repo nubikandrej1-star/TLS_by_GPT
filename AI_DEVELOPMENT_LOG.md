@@ -667,3 +667,15 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Verify F5/F9 round-trip for flashlight battery and on/off state; confirm TLS_SAVE_1 compatibility.
 5. Do not add recharge mechanics without first inspecting the inventory/item system and identifying a concept-consistent recharge source.
 6. Next gameplay task: inspect the existing station/world item data model and implement the smallest concept-consistent battery pickup/recharge interaction only if a suitable item architecture exists; add tests and preserve old saves.
+
+
+## Audit: world-item and inventory architecture (2026-12-20)
+
+- Confirmed latest flashlight-stage CI on `979380f24849cbd9dd058af572d8929ed697a5bb`: .NET CI passed and Lighting geometry/rendering tests passed.
+- Inspected `RoomObject`, `RoomObjectType`, `RoomObjectDefinition`, `StationRoom`, `RoomDataLoader`, `StationInteractionSystem`, station JSON object files, and interaction tests.
+- Existing world data is JSON-driven and supports static room objects, collision, light blocking, doors, generator, terminal, and radio. The interaction system currently dispatches only those fixed object types.
+- There is no implemented inventory, item component, pickup lifecycle, stable object identifier, collected-item persistence, or inventory HUD. The concept describes a very small inventory containing flashlight and radio, and separately lists battery as a resource. Do not pretend that a battery pickup can be added safely by only adding an enum value.
+- A battery pickup requires a small but coherent item lifecycle: stable IDs in room JSON, a collectable object state, interaction routing, battery recharge rules, HUD feedback, and checkpoint persistence so collected batteries do not respawn after loading.
+- Decision: defer battery pickup implementation until that lifecycle is designed. Prefer a minimal item/pickup model over introducing a generic, oversized inventory framework. Do not add an infinitely reusable charger as a shortcut; it would undermine battery scarcity.
+- Next implementation proposal: add stable pickup IDs and a small persistent collected-ID set to SaveData (new save format with TLS_SAVE_1/TLS_SAVE_2 backward compatibility), then add a battery pickup type with a fixed recharge amount and tests. Preserve the current room JSON loader validation and ensure malformed/duplicate IDs fail safely.
+- Desktop runtime testing is still required for flashlight feel, HUD overlap, and pause behavior.
