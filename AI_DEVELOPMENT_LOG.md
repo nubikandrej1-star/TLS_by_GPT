@@ -1462,3 +1462,10 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 5. Verify T behavior for flashlight, food, medical kit, battery, empty slots, and unsupported items. Confirm a failed use never consumes an item.
 6. Consider adding contextual interactions for fuse/key/tape only after inspecting the existing station interaction API and preserving E's world-interaction behavior.
 7. Keep all changes on `TLS/gpt`; do not modify other branches.
+
+
+### CI follow-up
+- The .NET workflow for an intermediate commit reported a missing argument in the pause-menu draw call; this was corrected in the subsequent `GameTLS.cs` integration commit.
+- The same workflow exposed a pre-existing ambiguous MonoGame `Color` overload in `MainMenuScreen.cs`. Replaced the mixed integer/byte alpha arguments with an all-integer overload call.
+- Latest branch commit after the correction: `33c2a64f561e8fce97ec4938a09eabe6011aac4f`.
+- Fresh .NET and lighting workflows for that exact commit are queued. Their results must be checked before reporting a verified build.
