@@ -139,7 +139,7 @@ namespace TLS.UI
             DrawLine(batch, "E", "Interact", left + 24, top + 86);
             DrawLine(batch, "F5", "Save checkpoint", left + 24, top + 108);
             DrawLine(batch, "F9", "Load checkpoint", left + 24, top + 130);
-            DrawLine(batch, "H / ESC", "Open / close menu", left + 24, top + 152);
+            DrawLine(batch, "H", "Equipment", left + 24, top + 152);\n            DrawLine(batch, "ESC", "Pause / close menu", left + 24, top + 174);
         }
 
         private void DrawFieldNotes(SpriteBatch batch, int left, int top)
