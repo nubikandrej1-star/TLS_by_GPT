@@ -1735,3 +1735,37 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Implement stable-ID journal discovery for environmental props with non-empty inspection text, ensuring repeated inspection never duplicates an entry.
 5. Add lighting contributions for grow lamps through the existing lighting renderer without coupling room JSON parsing to GPU resources.
 6. Continue to keep all work on `TLS/gpt`.
+
+
+## Stage: environmental discoveries integrated with the investigation journal (2026-12-20)
+
+### Pre-development analysis
+- Confirmed player animation commit `cb5191a2676f674571e0cc0045bcecd6a154fbe5` is the current `TLS/gpt` head and both CI workflows passed on that commit.
+- Inspected `RoomDefinition`, `RoomDataLoader`, `RoomObject`, `StationRoom`, `StationInteractionSystem`, `InvestigationJournal`, `GameTLS`, room JSON data, and existing room-loader/interaction/journal tests.
+- The journal already deduplicates by stable entry ID and persists discoveries independently from checkpoint saves. Ordinary inspectable props only displayed a temporary message and were not connected to the journal.
+- Room objects had no authored journal metadata. Reusing `ObjectId` would conflict with its existing world-pickup validation, so separate journal fields are used.
+
+### Implemented
+- Added optional `JournalEntryId`, `JournalTitle`, and `JournalBody` fields to room-object JSON definitions and runtime room objects.
+- Added map-loader validation: journal metadata must be complete, attached to an inspectable prop, within journal field length limits, and globally unique across all rooms in the loaded map.
+- Added an optional discovery callback to `StationInteractionSystem`. The system reports authored discoveries only when the player inspects a prop with a stable journal ID; progression-critical interactions retain their existing dedicated behavior.
+- Connected the callback in `GameTLS` to the existing append-only `InvestigationJournal`. Entries use the authored ID/title/body and containing room name as location. Repeated inspections are harmless because journal IDs are deduplicated before saving.
+- Authored six persistent discoveries across Storage Room, Computer Room, and Growroom: missing crates, lower-relay warning, repeating server timestamp, future-dated manual, Batch 04 label, and unexplained footprints.
+- Added interaction tests for stable-ID deduplication and room-loader tests for metadata preservation, incomplete metadata rejection, and duplicate IDs across rooms.
+
+### Verification
+- Fresh Release build, gameplay/save tests, and lighting integration tests must pass on this commit.
+- The loader tests validate the JSON metadata path; interaction tests validate that repeat inspection produces one journal entry.
+- Desktop runtime verification of the journal overlay and actual room-prop inspection remains outstanding. No runtime capture is claimed.
+
+### Known limitations
+- Only six selected environmental props are journal discoveries; other inspectable props continue to show contextual messages without adding permanent notes.
+- Journal entries remain English, consistent with current station interaction text. Full in-game localization is a separate task.
+- The journal overlay currently shows the latest five entries; paging/filtering remains unimplemented.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Confirm both GitHub Actions workflows pass on the latest `TLS/gpt` head.
+2. Inspect the title menu and intro cutscene at multiple aspect ratios; add deterministic viewport-layout tests for 16:9 and 4:3 while retaining the established world coordinate system.
+3. Add actual grow-lamp light sources to the existing lighting renderer, with room data providing light metadata and no GPU objects stored in JSON definitions.
+4. Launch the desktop game and visually inspect the four-direction character, station rooms, journal overlay, menu, and cutscene. Do not claim visual validation without a real runtime capture.
+5. Keep all changes on `TLS/gpt`.

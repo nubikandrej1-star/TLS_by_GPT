@@ -50,7 +50,10 @@ namespace TLS.GameObjects
                     item.InteractionText ?? string.Empty,
                     item.BlocksLight,
                     item.ItemId,
-                    worldItemId);
+                    worldItemId,
+                    item.JournalEntryId,
+                    item.JournalTitle,
+                    item.JournalBody);
                 _objects.Add(roomObject);
                 _allObjects.Add(roomObject);
                 if (worldItemId != null)

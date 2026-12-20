@@ -45,6 +45,7 @@ namespace TLS.GameData
                 var rooms = new List<StationRoom>(map.Rooms.Count);
                 var roomNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var roomFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var journalEntryIds = new HashSet<string>(StringComparer.Ordinal);
 
                 foreach (string roomFileName in map.Rooms)
                 {
@@ -68,7 +69,7 @@ namespace TLS.GameData
                     List<RoomObjectDefinition>? objects =
                         ReadJson<List<RoomObjectDefinition>>(objectsPath);
                     if (objects == null || objects.Count == 0 ||
-                        !AreValidObjects(objects, map.Rooms.Count))
+                        !AreValidObjects(objects, map.Rooms.Count, journalEntryIds))
                     {
                         warning?.Invoke($"Invalid or missing object data for room '{room.Name}': {objectsPath}");
                         return Array.Empty<StationRoom>();
@@ -105,7 +106,8 @@ namespace TLS.GameData
 
         private static bool AreValidObjects(
             IReadOnlyList<RoomObjectDefinition> objects,
-            int roomCount) =>
+            int roomCount,
+            HashSet<string> journalEntryIds) =>
             objects.All(item =>
             {
                 if (item == null || string.IsNullOrWhiteSpace(item.Type) ||
@@ -141,6 +143,21 @@ namespace TLS.GameData
                          !string.IsNullOrWhiteSpace(item.ObjectId))
                 {
                     return false;
+                }
+
+                bool hasJournalMetadata =
+                    !string.IsNullOrWhiteSpace(item.JournalEntryId) ||
+                    !string.IsNullOrWhiteSpace(item.JournalTitle) ||
+                    !string.IsNullOrWhiteSpace(item.JournalBody);
+                if (hasJournalMetadata)
+                {
+                    string journalId = item.JournalEntryId?.Trim() ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(item.InteractionText) ||
+                        string.IsNullOrWhiteSpace(journalId) || journalId.Length > 80 ||
+                        string.IsNullOrWhiteSpace(item.JournalTitle) || item.JournalTitle.Trim().Length > 100 ||
+                        string.IsNullOrWhiteSpace(item.JournalBody) || item.JournalBody.Trim().Length > 400 ||
+                        !journalEntryIds.Add(journalId))
+                        return false;
                 }
 
                 return true;

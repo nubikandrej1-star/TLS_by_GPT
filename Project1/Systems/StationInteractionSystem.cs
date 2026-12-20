@@ -29,6 +29,7 @@ namespace TLS.Systems
         private readonly Action<string, float> _setMessage;
         private readonly Action<float> _setMusicVolume;
         private readonly GeneratorPowerSystem _generator;
+        private readonly Action<RoomObject, StationRoom>? _recordDiscovery;
 
         public StationInteractionSystem(
             IReadOnlyList<StationRoom> rooms,
@@ -37,7 +38,8 @@ namespace TLS.Systems
             StationProgressionState state,
             Action<string, float> setMessage,
             Action<float> setMusicVolume,
-            GeneratorPowerSystem? generator = null)
+            GeneratorPowerSystem? generator = null,
+            Action<RoomObject, StationRoom>? recordDiscovery = null)
         {
             _rooms = rooms ?? throw new ArgumentNullException(nameof(rooms));
             _radio = radio ?? throw new ArgumentNullException(nameof(radio));
@@ -46,6 +48,7 @@ namespace TLS.Systems
             _setMessage = setMessage ?? throw new ArgumentNullException(nameof(setMessage));
             _setMusicVolume = setMusicVolume ?? throw new ArgumentNullException(nameof(setMusicVolume));
             _generator = generator ?? new GeneratorPowerSystem();
+            _recordDiscovery = recordDiscovery;
         }
 
         public void Interact(
@@ -187,9 +190,15 @@ namespace TLS.Systems
 
                 default:
                     if (!string.IsNullOrWhiteSpace(target.InteractionText))
+                    {
+                        if (!string.IsNullOrWhiteSpace(target.JournalEntryId))
+                            _recordDiscovery?.Invoke(target, room);
                         _setMessage(target.InteractionText, 6f);
+                    }
                     else
+                    {
                         _setMessage("There is nothing useful to inspect here.", 3f);
+                    }
                     break;
             }
         }

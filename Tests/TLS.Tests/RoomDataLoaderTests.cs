@@ -146,6 +146,55 @@ public sealed class RoomDataLoaderTests : IDisposable
         Assert.Single(warnings);
     }
 
+    [Fact]
+    public void LoadMap_PreservesValidEnvironmentalJournalMetadata()
+    {
+        File.WriteAllText(Path.Combine(Rooms, "RoomA.json"),
+            """{"name":"Storage","objectsFile":"RoomA.json"}""");
+        File.WriteAllText(Path.Combine(Objects, "RoomA.json"),
+            """[{"type":"Shelf","x":10,"y":10,"width":80,"height":30,"interactionText":"Two crates are missing.","journalEntryId":"station.storage.missing-crates","journalTitle":"Missing crates","journalBody":"Two crates were signed out at 02:11."}]""");
+        WriteMap("RoomA.json");
+
+        var rooms = RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!);
+
+        var discoveredObject = Assert.Single(Assert.Single(rooms).Objects);
+        Assert.Equal("station.storage.missing-crates", discoveredObject.JournalEntryId);
+        Assert.Equal("Missing crates", discoveredObject.JournalTitle);
+        Assert.Equal("Two crates were signed out at 02:11.", discoveredObject.JournalBody);
+    }
+
+    [Fact]
+    public void LoadMap_RejectsDuplicateJournalEntryIdsAcrossRooms()
+    {
+        File.WriteAllText(Path.Combine(Rooms, "RoomA.json"),
+            """{"name":"Storage","objectsFile":"RoomA.json"}""");
+        File.WriteAllText(Path.Combine(Rooms, "RoomB.json"),
+            """{"name":"Computer","objectsFile":"RoomB.json"}""");
+        const string objectJson =
+            """[{"type":"Shelf","x":10,"y":10,"width":80,"height":30,"interactionText":"A clue.","journalEntryId":"station.duplicate-clue","journalTitle":"Clue","journalBody":"A stable clue body."}]""";
+        File.WriteAllText(Path.Combine(Objects, "RoomA.json"), objectJson);
+        File.WriteAllText(Path.Combine(Objects, "RoomB.json"), objectJson);
+        WriteMap("RoomA.json", "RoomB.json");
+        var warnings = new System.Collections.Generic.List<string>();
+
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
+        Assert.Single(warnings);
+    }
+
+    [Fact]
+    public void LoadMap_RejectsIncompleteJournalMetadata()
+    {
+        File.WriteAllText(Path.Combine(Rooms, "RoomA.json"),
+            """{"name":"Storage","objectsFile":"RoomA.json"}""");
+        File.WriteAllText(Path.Combine(Objects, "RoomA.json"),
+            """[{"type":"Shelf","x":10,"y":10,"width":80,"height":30,"interactionText":"A clue.","journalEntryId":"station.storage.incomplete"}]""");
+        WriteMap("RoomA.json");
+        var warnings = new System.Collections.Generic.List<string>();
+
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
+        Assert.Single(warnings);
+    }
+
     private void WriteMap(params string[] roomFiles)
     {
         string roomsJson = string.Join(", ", roomFiles.Select(file => $"\"{file}\""));

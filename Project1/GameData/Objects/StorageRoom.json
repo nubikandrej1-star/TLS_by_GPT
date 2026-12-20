@@ -95,7 +95,10 @@
     "colorG": 68,
     "colorB": 51,
     "blocksMovement": true,
-    "interactionText": "A paper inventory card lists six crates. Only four remain. The last two were signed out at 02:11."
+    "interactionText": "A paper inventory card lists six crates. Only four remain. The last two were signed out at 02:11.",
+    "journalEntryId": "station.storage.missing-crates",
+    "journalTitle": "Two crates were signed out",
+    "journalBody": "The inventory card lists six crates, but only four remain. The missing crates were signed out at 02:11."
   },
   {
     "type": "Cabinet",
@@ -131,7 +134,10 @@
     "colorG": 81,
     "colorB": 79,
     "blocksMovement": true,
-    "interactionText": "A maintenance note is pinned under a wrench: 'Do not send anyone to the lower relay alone.'"
+    "interactionText": "A maintenance note is pinned under a wrench: 'Do not send anyone to the lower relay alone.'",
+    "journalEntryId": "station.storage.lower-relay-warning",
+    "journalTitle": "Do not go to the lower relay alone",
+    "journalBody": "A maintenance note warns staff not to send anyone to the lower relay alone. No author or date is recorded."
   },
   {
     "type": "Cabinet",

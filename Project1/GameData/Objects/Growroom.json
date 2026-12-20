@@ -117,7 +117,10 @@
     "colorG": 83,
     "colorB": 63,
     "blocksMovement": true,
-    "interactionText": "The soil is dry. A small label reads: 'Batch 04. Do not harvest until the signal returns.'"
+    "interactionText": "The soil is dry. A small label reads: 'Batch 04. Do not harvest until the signal returns.'",
+    "journalEntryId": "station.growroom.batch-04",
+    "journalTitle": "Batch 04 must wait for the signal",
+    "journalBody": "The soil is dry. A label on Batch 04 says not to harvest until the signal returns."
   },
   {
     "type": "Planter",
@@ -153,7 +156,10 @@
     "colorG": 83,
     "colorB": 63,
     "blocksMovement": true,
-    "interactionText": "There are fresh footprints between the rows, but the dust around the door is undisturbed."
+    "interactionText": "There are fresh footprints between the rows, but the dust around the door is undisturbed.",
+    "journalEntryId": "station.growroom.footprints",
+    "journalTitle": "Footprints without an entrance",
+    "journalBody": "Fresh footprints cross the growroom rows, but the dust around the only door is undisturbed."
   },
   {
     "type": "Cabinet",

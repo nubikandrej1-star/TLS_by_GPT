@@ -95,7 +95,10 @@
     "colorG": 48,
     "colorB": 55,
     "blocksMovement": true,
-    "interactionText": "Rack A: most drives are missing. The remaining status display repeats the same timestamp: 02:17."
+    "interactionText": "Rack A: most drives are missing. The remaining status display repeats the same timestamp: 02:17.",
+    "journalEntryId": "station.computer.timestamp-loop",
+    "journalTitle": "The server repeats 02:17",
+    "journalBody": "Most drives are missing from Rack A. Its remaining status display repeats the same timestamp: 02:17."
   },
   {
     "type": "ServerRack",
@@ -131,7 +134,10 @@
     "colorG": 68,
     "colorB": 51,
     "blocksMovement": true,
-    "interactionText": "Manuals for the station network are arranged by date. The newest manual is dated three years in the future."
+    "interactionText": "Manuals for the station network are arranged by date. The newest manual is dated three years in the future.",
+    "journalEntryId": "station.computer.future-manual",
+    "journalTitle": "A manual dated three years ahead",
+    "journalBody": "The newest network manual is dated three years in the future. Its pages are clean, as if it was printed recently."
   },
   {
     "type": "Cabinet",

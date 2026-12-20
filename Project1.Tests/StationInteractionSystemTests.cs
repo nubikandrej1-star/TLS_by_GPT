@@ -158,6 +158,42 @@ public sealed class StationInteractionSystemTests
         Assert.Null(room.GetInteractable(new Rectangle(25, 25, 10, 10)));
     }
 
+    [Fact]
+    public void InspectableRoomProp_RecordsItsStableJournalEntryOnlyOnce()
+    {
+        StationRoom room = CreateRoom("Storage", new RoomObjectDefinition
+        {
+            Type = "Shelf", X = 20, Y = 20, Width = 80, Height = 30,
+            BlocksMovement = true,
+            InteractionText = "The inventory card lists six crates, but only four remain.",
+            JournalEntryId = "station.storage.missing-crates",
+            JournalTitle = "Two crates were signed out",
+            JournalBody = "The missing crates were signed out at 02:11."
+        });
+        var journal = new InvestigationJournal();
+        var messages = new List<string>();
+        var system = new StationInteractionSystem(
+            new[] { room },
+            new RadioSystem(),
+            null,
+            new StationProgressionState(),
+            (message, _) => messages.Add(message),
+            _ => { },
+            recordDiscovery: (target, inspectedRoom) =>
+                journal.Add(target.JournalEntryId!, target.JournalTitle!,
+                    target.JournalBody!, inspectedRoom.Name));
+
+        system.Interact(new Rectangle(25, 25, 10, 10), _ => { });
+        system.Interact(new Rectangle(25, 25, 10, 10), _ => { });
+
+        JournalEntry entry = Assert.Single(journal.Entries);
+        Assert.Equal("station.storage.missing-crates", entry.Id);
+        Assert.Equal("Two crates were signed out", entry.Title);
+        Assert.Equal("The missing crates were signed out at 02:11.", entry.Body);
+        Assert.Equal("Storage", entry.Location);
+        Assert.Equal(2, messages.Count);
+    }
+
     private static StationRoom CreateRoom(string name, params RoomObjectDefinition[] objects) =>
         new(new RoomDefinition { Name = name, Objects = new List<RoomObjectDefinition>(objects) }, null!);
 

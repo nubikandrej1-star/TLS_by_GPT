@@ -120,7 +120,8 @@ namespace The_Last_Signal
             _interactionSystem = new StationInteractionSystem(
                 _rooms, _radio, _radioAudio, _progression, SetMessage,
                 volume => _menuMusic.SetVolume(volume * _settings.MasterVolume),
-                _generator);
+                _generator,
+                RecordRoomObjectDiscovery);
 
             string saveDirectory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -551,6 +552,18 @@ namespace The_Last_Signal
 
             if (!_journal.TrySave(_journalPath))
                 Serilog.Log.Warning("Could not save investigation journal to {JournalPath}.", _journalPath);
+        }
+
+        private void RecordRoomObjectDiscovery(RoomObject roomObject, StationRoom room)
+        {
+            if (string.IsNullOrWhiteSpace(roomObject.JournalEntryId))
+                return;
+
+            RecordJournalEntry(
+                roomObject.JournalEntryId,
+                roomObject.JournalTitle ?? string.Empty,
+                roomObject.JournalBody ?? roomObject.InteractionText,
+                room.Name.ToUpperInvariant());
         }
 
         private void SetMessage(string message, float seconds = 5f)

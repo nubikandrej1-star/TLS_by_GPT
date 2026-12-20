@@ -37,6 +37,9 @@ namespace TLS.GameObjects
         public int TargetRoom { get; }
         public Vector2 TargetPosition { get; }
         public string InteractionText { get; }
+        public string? JournalEntryId { get; }
+        public string? JournalTitle { get; }
+        public string? JournalBody { get; }
         public string? ItemId { get; }
         public string? WorldItemId { get; }
 
@@ -51,7 +54,10 @@ namespace TLS.GameObjects
             string interactionText = "",
             bool blocksLight = false,
             string? itemId = null,
-            string? worldItemId = null)
+            string? worldItemId = null,
+            string? journalEntryId = null,
+            string? journalTitle = null,
+            string? journalBody = null)
         {
             Type = type;
             Bounds = bounds;
@@ -61,6 +67,9 @@ namespace TLS.GameObjects
             TargetRoom = targetRoom;
             TargetPosition = targetPosition;
             InteractionText = interactionText;
+            JournalEntryId = journalEntryId?.Trim();
+            JournalTitle = journalTitle?.Trim();
+            JournalBody = journalBody?.Trim();
             BlocksLight = blocksLight;
             ItemId = itemId;
             WorldItemId = worldItemId;
