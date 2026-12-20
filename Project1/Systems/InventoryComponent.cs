@@ -96,6 +96,35 @@ namespace TLS.Systems
             return true;
         }
 
+        public bool TryRestoreSnapshot(
+            IReadOnlyList<string?> items,
+            string? flashlight,
+            string? radio)
+        {
+            if (items == null || items.Count != Capacity ||
+                !IsValidEquipment(flashlight, EquipmentSlot.Flashlight) ||
+                !IsValidEquipment(radio, EquipmentSlot.Radio))
+                return false;
+
+            var candidate = new string?[Capacity];
+            for (int i = 0; i < Capacity; i++)
+            {
+                string? itemId = items[i];
+                if (itemId != null && !ItemCatalog.TryGet(itemId, out ItemDefinition definition))
+                    return false;
+                candidate[i] = itemId == null ? null : definition.Id;
+            }
+
+            Array.Copy(candidate, _items, Capacity);
+            _equipment[EquipmentSlot.Flashlight] = flashlight;
+            _equipment[EquipmentSlot.Radio] = radio;
+            return true;
+        }
+
+        private static bool IsValidEquipment(string? itemId, EquipmentSlot slot) =>
+            itemId == null ||
+            (ItemCatalog.TryGet(itemId, out ItemDefinition definition) && definition.EquipmentSlot == slot);
+
         public bool TryUnequip(EquipmentSlot slot)
         {
             if (!_equipment.TryGetValue(slot, out string? itemId) || itemId == null) return false;
