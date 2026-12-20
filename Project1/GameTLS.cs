@@ -102,7 +102,7 @@ namespace The_Last_Signal
 
             _interactionSystem = new StationInteractionSystem(
                 _rooms, _radio, _radioAudio, _progression, SetMessage,
-                volume => MediaPlayer.Volume = volume);
+                volume => MediaPlayer.Volume = volume * _settings.MasterVolume);
 
             string saveDirectory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -111,7 +111,7 @@ namespace The_Last_Signal
             _savePath = Path.Combine(saveDirectory, "save.dat");
 
             MediaPlayer.IsRepeating = true;
-            MediaPlayer.Volume = 0.25f;
+            MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
             MediaPlayer.Stop(); // The opening cinematic is deliberately music-free.
 
             _progression.CurrentRoomIndex = 0;
@@ -156,7 +156,7 @@ namespace The_Last_Signal
                     if (!GameSettingsStore.TrySave(_settingsPath, _settings))
                         Serilog.Log.Warning("Could not persist title-screen settings to {SettingsPath}.", _settingsPath);
                     _menuMusic.SetVolume(_settings.MasterVolume);
-                    MediaPlayer.Volume = _settings.MasterVolume;
+                    MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
                     if (_graphics.IsFullScreen != _settings.Fullscreen)
                     {
                         _graphics.IsFullScreen = _settings.Fullscreen;
@@ -259,7 +259,7 @@ namespace The_Last_Signal
                             _progression.SignalHeard = true;
                             _radioAudio?.PlaySignalLock();
                             SetMessage("SIGNAL FOUND: \"...if anyone can hear this, do not come outside...\"", 9f);
-                            MediaPlayer.Volume = 0.5f;
+                            MediaPlayer.Volume = 0.5f * _settings.MasterVolume;
                         }
                         else
                         {
@@ -390,7 +390,7 @@ namespace The_Last_Signal
             foreach (StationRoom stationRoom in _rooms)
                 stationRoom.SetPower(_progression.PowerRestored);
 
-            MediaPlayer.Volume = _progression.SignalHeard ? 0.5f : _progression.PowerRestored ? 0.38f : 0.25f;
+            MediaPlayer.Volume = (_progression.SignalHeard ? 0.5f : _progression.PowerRestored ? 0.38f : 0.25f) * _settings.MasterVolume;
             SetMessage("Checkpoint loaded.");
         }
 
