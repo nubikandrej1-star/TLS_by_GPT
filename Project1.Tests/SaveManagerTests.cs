@@ -103,8 +103,8 @@ namespace TheLastSignal.Tests
             Assert.NotNull(data);
             Assert.Equal(8, data!.InventoryItems.Count);
             Assert.All(data.InventoryItems, Assert.Null);
-            Assert.Null(data.EquippedFlashlight);
-            Assert.Null(data.EquippedRadio);
+            Assert.Equal("flashlight", data.EquippedFlashlight);
+            Assert.Equal("radio", data.EquippedRadio);
         }
 
         [Fact]
