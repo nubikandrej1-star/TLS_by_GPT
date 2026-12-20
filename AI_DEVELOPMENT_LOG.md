@@ -943,7 +943,7 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 - Added tests for successful item use, exact item consumption, full-meter refusal, unsupported/empty slot refusal, and dead-player refusal.
 
 ### Verification
-- Changes pushed to `feature/cinematic-intro-menu-audio` in commit `NEXT_COMMIT`.
+- Changes pushed to `feature/cinematic-intro-menu-audio` in commit `fb86e09f0eab38d0ade39dc94b27c4656e456fa1`.
 - CI status for the new commit is pending. Previous TLS_SAVE_3 revision had a successful lighting workflow; .NET CI was still running at last check.
 - Native desktop MonoGame visual verification remains unavailable.
 
