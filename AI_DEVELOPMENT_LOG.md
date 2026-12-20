@@ -890,3 +890,42 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 6. Add tests for TLS_SAVE_3 round-trip, legacy migration, malformed enums, slot incompatibility, invalid quantities, and fuel boundaries.
 7. After persistence is stable, add inventory overlay and HP/hunger HUD with keyboard navigation and localization.
 8. Do not claim per-fixture lamp pools, remaining-fuel persistence, or desktop visual verification until implemented and verified.
+
+
+## Stage: TLS_SAVE_3 persistence and gameplay state integration (2026-12-20)
+
+### Pre-development analysis
+- Re-read TLS development rules and the game concept.
+- Verified branch head `81fabcdf8eb80c3b2e65c310245a50c0f081fd2a`.
+- Confirmed both workflows passed on that exact head: .NET CI run 50632825960 and lighting tests run 50632825903.
+- Inspected `SaveManager.cs`, `GameTLS.cs`, `PlayerSurvivalAndInventory.cs`, `GeneratorPowerSystem.cs`, and existing save, inventory, and generator tests.
+- Existing TLS_SAVE_2 persisted position, chapter progression, and flashlight state only. Health, hunger, inventory/equipment, and remaining generator fuel were not checkpointed.
+
+### Implemented
+- Introduced TLS_SAVE_3 with validated persistence for health, hunger, remaining generator fuel, the dedicated flashlight inventory slot, five carried-item slots, and five equipment slots.
+- Kept TLS_SAVE_1 and TLS_SAVE_2 loading compatible. Legacy saves receive safe defaults: full health/hunger, a default flashlight item, empty carried/equipment slots, and the standard generator fuel reserve.
+- Validates enum values, item quantities, slot compatibility, numeric bounds, progression ordering, and player coordinates before returning a snapshot.
+- Retained atomic same-directory temporary-file replacement so a failed save does not truncate the previous checkpoint.
+- Integrated survival simulation into the active gameplay update loop. The existing early returns for title menu, pause menu, and radio tuning mean hunger does not drain in those states.
+- Save/load now captures and restores survival state, inventory/equipment, flashlight state, and exact remaining generator fuel.
+
+### Verification
+- Added save tests for TLS_SAVE_3 round-trip, TLS_SAVE_2 migration defaults, inventory/equipment/fuel preservation, and invalid field rejection.
+- The changes have been prepared for commit. CI for this new revision must complete before build/test success can be claimed.
+- Native MonoGame runtime and visual UI checks remain unavailable in this environment.
+
+### Known limitations
+- Health and hunger are persisted and simulated but are not yet displayed in the HUD.
+- Inventory/equipment are persisted but no in-game inventory overlay or item-use interactions are wired yet.
+- Player death is represented by the survival state but does not yet transition to a game-over screen.
+- The generator ambient illumination remains global bunker brightness rather than individual fixture light pools.
+- Gameplay UI localization and player sprite animation/art remain outstanding.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check both GitHub Actions workflows for the TLS_SAVE_3 commit and inspect any failed job logs.
+2. Add a compact HP/hunger display to GameHud and a keyboard-driven inventory/equipment overlay with five carried slots, a dedicated flashlight slot, and five equipment slots.
+3. Implement item-use actions for food and medical kits; consume inventory quantities only after the corresponding state operation succeeds. Add tests for absent-item and empty-stack behavior.
+4. Add a game-over state for zero health without allowing invalid save/load transitions.
+5. Add full gameplay localization for HUD, pause menu, interaction messages, and inventory labels.
+6. Continue player animation work only after inspecting the complete atlas layout and animation update pipeline.
+7. Verify all gameplay systems in a desktop MonoGame runtime when available; do not claim visual behavior from compile/test results alone.

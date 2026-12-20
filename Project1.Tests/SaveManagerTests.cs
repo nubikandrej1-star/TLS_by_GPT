@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Microsoft.Xna.Framework;
 using The_Last_Signal;
+using TLS.Systems;
 using Xunit;
 
 namespace TheLastSignal.Tests
@@ -43,7 +44,7 @@ namespace TheLastSignal.Tests
         }
 
         [Fact]
-        public void TrySave_WritesCompatibleEightLineCheckpointAndRoundTrips()
+        public void TrySave_WritesTlsSave3CheckpointAndRoundTrips()
         {
             SaveData expected = new SaveData(
                 2, new Vector2(100.5f, 80.25f), true, true, true, true, 42.5f, true);
@@ -53,8 +54,8 @@ namespace TheLastSignal.Tests
 
             Assert.True(saved, saveError);
             string[] lines = File.ReadAllLines(SavePath);
-            Assert.Equal(10, lines.Length);
-            Assert.Equal("TLS_SAVE_2", lines[0]);
+            Assert.Equal(30, lines.Length);
+            Assert.Equal("TLS_SAVE_3", lines[0]);
 
             bool loaded = SaveManager.TryLoad(
                 SavePath, 5, 22, 64, out SaveData? actual, out string loadError);
@@ -69,6 +70,9 @@ namespace TheLastSignal.Tests
             Assert.Equal(expected.GameCompleted, actual.GameCompleted);
             Assert.Equal(expected.FlashlightBattery, actual.FlashlightBattery);
             Assert.Equal(expected.FlashlightOn, actual.FlashlightOn);
+            Assert.Equal(expected.Health, actual.Health);
+            Assert.Equal(expected.Hunger, actual.Hunger);
+            Assert.Equal(expected.GeneratorFuelSeconds, actual.GeneratorFuelSeconds);
         }
 
         [Theory]
@@ -184,6 +188,80 @@ namespace TheLastSignal.Tests
 
             bool loaded = SaveManager.TryLoad(
                 SavePath, 5, 22, 64, out SaveData? data, out _);
+
+            Assert.False(loaded);
+            Assert.Null(data);
+        }
+
+
+        [Fact]
+        public void TryLoad_AcceptsTlsSave2AndSuppliesSafeNewStateDefaults()
+        {
+            File.WriteAllLines(SavePath, new[]
+            {
+                "TLS_SAVE_2", "1", "100", "100",
+                "true", "false", "false", "false", "35", "true"
+            });
+
+            bool loaded = SaveManager.TryLoad(SavePath, 5, 22, 64,
+                out SaveData? data, out string error);
+
+            Assert.True(loaded, error);
+            Assert.NotNull(data);
+            Assert.Equal(100f, data!.Health);
+            Assert.Equal(100f, data.Hunger);
+            Assert.Equal(GeneratorPowerSystem.DefaultFuelSeconds, data.GeneratorFuelSeconds);
+            Assert.Equal(InventoryItemKind.Flashlight, data.FlashlightItem.Kind);
+            Assert.Equal(ItemStack.Empty, data.CarriedItems[0]);
+        }
+
+        [Fact]
+        public void TrySave_AndTryLoadPreserveInventoryEquipmentSurvivalAndFuel()
+        {
+            PlayerInventory inventory = new PlayerInventory();
+            Assert.True(inventory.TryAdd(InventoryItemKind.Food, 4));
+            Assert.True(inventory.TryAdd(InventoryItemKind.Battery, 2));
+            Assert.True(inventory.TrySetFlashlight(ItemStack.Empty));
+            Assert.True(inventory.TryEquip(EquipmentSlot.Body, InventoryItemKind.Jacket));
+            SaveData expected = new SaveData(1, new Vector2(100, 100),
+                true, false, false, false, 60f, false, 72.5f, 41.25f, 321.5f, inventory);
+
+            Assert.True(SaveManager.TrySave(SavePath, expected, 5, 22, 64, out string saveError), saveError);
+            Assert.True(SaveManager.TryLoad(SavePath, 5, 22, 64,
+                out SaveData? actual, out string loadError), loadError);
+
+            Assert.NotNull(actual);
+            Assert.Equal(72.5f, actual!.Health);
+            Assert.Equal(41.25f, actual.Hunger);
+            Assert.Equal(321.5f, actual.GeneratorFuelSeconds);
+            Assert.Equal(ItemStack.Empty, actual.FlashlightItem);
+            Assert.Equal(new ItemStack(InventoryItemKind.Food, 4), actual.CarriedItems[0]);
+            Assert.Equal(new ItemStack(InventoryItemKind.Battery, 2), actual.CarriedItems[1]);
+            Assert.Equal(InventoryItemKind.Jacket, actual.Equipment[(int)EquipmentSlot.Body]);
+        }
+
+        [Theory]
+        [InlineData(10, "NaN")]
+        [InlineData(11, "101")]
+        [InlineData(12, "900.1")]
+        [InlineData(13, "999")]
+        [InlineData(14, "-1")]
+        [InlineData(15, "999")]
+        [InlineData(25, "999")]
+        public void TryLoad_RejectsInvalidTlsSave3Fields(int lineIndex, string value)
+        {
+            string[] lines =
+            {
+                "TLS_SAVE_3", "0", "100", "100", "false", "false", "false", "false",
+                "100", "false", "100", "100", "900", "1", "1",
+                "0", "0", "0", "0", "0", "0", "0", "0", "0", "0",
+                "0", "0", "0", "0", "0"
+            };
+            lines[lineIndex] = value;
+            File.WriteAllLines(SavePath, lines);
+
+            bool loaded = SaveManager.TryLoad(SavePath, 5, 22, 64,
+                out SaveData? data, out _);
 
             Assert.False(loaded);
             Assert.Null(data);

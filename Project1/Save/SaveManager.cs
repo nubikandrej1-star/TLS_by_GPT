@@ -4,14 +4,16 @@ using System.IO;
 using System.Text;
 using Microsoft.Xna.Framework;
 using TLS.GameObjects;
+using TLS.Systems;
 
 namespace The_Last_Signal
 {
-    /// <summary>
-    /// Immutable snapshot of the persistent gameplay state.
-    /// </summary>
+    /// <summary>Immutable snapshot of all persistent chapter-one gameplay state.</summary>
     public sealed class SaveData
     {
+        private readonly ItemStack[] _carriedItems;
+        private readonly InventoryItemKind[] _equipment;
+
         public int RoomIndex { get; }
         public Vector2 PlayerPosition { get; }
         public bool PowerRestored { get; }
@@ -20,16 +22,21 @@ namespace The_Last_Signal
         public bool GameCompleted { get; }
         public float FlashlightBattery { get; }
         public bool FlashlightOn { get; }
+        public float Health { get; }
+        public float Hunger { get; }
+        public float GeneratorFuelSeconds { get; }
+        public ItemStack FlashlightItem { get; }
+        public ItemStack[] CarriedItems => (ItemStack[])_carriedItems.Clone();
+        public InventoryItemKind[] Equipment => (InventoryItemKind[])_equipment.Clone();
 
         public SaveData(
-            int roomIndex,
-            Vector2 playerPosition,
-            bool powerRestored,
-            bool terminalRead,
-            bool signalHeard,
-            bool gameCompleted,
-            float flashlightBattery = 100f,
-            bool flashlightOn = false)
+            int roomIndex, Vector2 playerPosition, bool powerRestored,
+            bool terminalRead, bool signalHeard, bool gameCompleted,
+            float flashlightBattery = 100f, bool flashlightOn = false,
+            float health = PlayerSurvivalState.MaximumHealth,
+            float hunger = PlayerSurvivalState.MaximumHunger,
+            float generatorFuelSeconds = GeneratorPowerSystem.DefaultFuelSeconds,
+            PlayerInventory? inventory = null)
         {
             RoomIndex = roomIndex;
             PlayerPosition = playerPosition;
@@ -39,29 +46,37 @@ namespace The_Last_Signal
             GameCompleted = gameCompleted;
             FlashlightBattery = flashlightBattery;
             FlashlightOn = flashlightOn;
+            Health = health;
+            Hunger = hunger;
+            GeneratorFuelSeconds = generatorFuelSeconds;
+
+            PlayerInventory source = inventory ?? new PlayerInventory();
+            FlashlightItem = source.Flashlight;
+            _carriedItems = new ItemStack[PlayerInventory.CarriedSlotCount];
+            for (int i = 0; i < _carriedItems.Length; i++)
+                _carriedItems[i] = source.CarriedItems[i];
+            _equipment = new InventoryItemKind[Enum.GetValues<EquipmentSlot>().Length];
+            foreach (EquipmentSlot slot in Enum.GetValues<EquipmentSlot>())
+                _equipment[(int)slot] = source.Equipment[slot];
         }
     }
 
     /// <summary>
-    /// Reads and writes TLS_SAVE_2 checkpoints while retaining TLS_SAVE_1 compatibility and without partially applying invalid data
-    /// or overwriting a valid checkpoint until a complete replacement is ready.
+    /// Writes TLS_SAVE_3 checkpoints and loads TLS_SAVE_1/2 with safe defaults.
+    /// Validation completes before a snapshot is returned; writes replace atomically.
     /// </summary>
     public static class SaveManager
     {
-        private const string SaveHeader = "TLS_SAVE_2";
-        private const string LegacySaveHeader = "TLS_SAVE_1";
-        private const int ExpectedLineCount = 10;
+        private const string SaveHeader = "TLS_SAVE_3";
+        private const string LegacySaveHeader2 = "TLS_SAVE_2";
+        private const string LegacySaveHeader1 = "TLS_SAVE_1";
+        private const int Version2LineCount = 10;
+        private const int Version3LineCount = 30;
 
-        public static bool TrySave(
-            string path,
-            SaveData data,
-            int roomCount,
-            int playerWidth,
-            int playerHeight,
-            out string errorMessage)
+        public static bool TrySave(string path, SaveData data, int roomCount,
+            int playerWidth, int playerHeight, out string errorMessage)
         {
             errorMessage = string.Empty;
-
             if (string.IsNullOrWhiteSpace(path) || data == null ||
                 !IsValid(data, roomCount, playerWidth, playerHeight))
             {
@@ -70,7 +85,6 @@ namespace The_Last_Signal
             }
 
             string? temporaryPath = null;
-
             try
             {
                 string fullPath = Path.GetFullPath(path);
@@ -83,36 +97,44 @@ namespace The_Last_Signal
 
                 Directory.CreateDirectory(directory);
                 temporaryPath = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-
-                using (FileStream stream = new FileStream(
-                    temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (FileStream stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (StreamWriter writer = new StreamWriter(stream, new UTF8Encoding(false)))
                 {
                     writer.WriteLine(SaveHeader);
                     writer.WriteLine(data.RoomIndex.ToString(CultureInfo.InvariantCulture));
                     writer.WriteLine(data.PlayerPosition.X.ToString("R", CultureInfo.InvariantCulture));
                     writer.WriteLine(data.PlayerPosition.Y.ToString("R", CultureInfo.InvariantCulture));
-                    writer.WriteLine(data.PowerRestored.ToString());
-                    writer.WriteLine(data.TerminalRead.ToString());
-                    writer.WriteLine(data.SignalHeard.ToString());
-                    writer.WriteLine(data.GameCompleted.ToString());
+                    writer.WriteLine(data.PowerRestored);
+                    writer.WriteLine(data.TerminalRead);
+                    writer.WriteLine(data.SignalHeard);
+                    writer.WriteLine(data.GameCompleted);
                     writer.WriteLine(data.FlashlightBattery.ToString("R", CultureInfo.InvariantCulture));
-                    writer.WriteLine(data.FlashlightOn.ToString());
+                    writer.WriteLine(data.FlashlightOn);
+                    writer.WriteLine(data.Health.ToString("R", CultureInfo.InvariantCulture));
+                    writer.WriteLine(data.Hunger.ToString("R", CultureInfo.InvariantCulture));
+                    writer.WriteLine(data.GeneratorFuelSeconds.ToString("R", CultureInfo.InvariantCulture));
+                    writer.WriteLine(((int)data.FlashlightItem.Kind).ToString(CultureInfo.InvariantCulture));
+                    writer.WriteLine(data.FlashlightItem.Quantity.ToString(CultureInfo.InvariantCulture));
+
+                    foreach (ItemStack item in data.CarriedItems)
+                    {
+                        writer.WriteLine(((int)item.Kind).ToString(CultureInfo.InvariantCulture));
+                        writer.WriteLine(item.Quantity.ToString(CultureInfo.InvariantCulture));
+                    }
+
+                    foreach (InventoryItemKind item in data.Equipment)
+                        writer.WriteLine(((int)item).ToString(CultureInfo.InvariantCulture));
 
                     writer.Flush();
                     stream.Flush(true);
                 }
 
-                // The temporary file is in the same directory, so replacement stays
-                // on the same volume. The old checkpoint is not opened or truncated.
                 File.Move(temporaryPath, fullPath, true);
                 temporaryPath = null;
                 return true;
             }
-            catch (Exception exception) when (
-                exception is IOException ||
-                exception is UnauthorizedAccessException ||
-                exception is ArgumentException ||
+            catch (Exception exception) when (exception is IOException ||
+                exception is UnauthorizedAccessException || exception is ArgumentException ||
                 exception is NotSupportedException)
             {
                 errorMessage = "The checkpoint could not be written.";
@@ -122,28 +144,18 @@ namespace The_Last_Signal
             {
                 if (temporaryPath != null)
                 {
-                    try
-                    {
-                        if (File.Exists(temporaryPath))
-                            File.Delete(temporaryPath);
-                    }
+                    try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); }
                     catch (IOException) { }
                     catch (UnauthorizedAccessException) { }
                 }
             }
         }
 
-        public static bool TryLoad(
-            string path,
-            int roomCount,
-            int playerWidth,
-            int playerHeight,
-            out SaveData? data,
-            out string errorMessage)
+        public static bool TryLoad(string path, int roomCount, int playerWidth,
+            int playerHeight, out SaveData? data, out string errorMessage)
         {
             data = null;
             errorMessage = string.Empty;
-
             if (string.IsNullOrWhiteSpace(path))
             {
                 errorMessage = "The save path is invalid.";
@@ -159,59 +171,94 @@ namespace The_Last_Signal
                 }
 
                 string[] lines = File.ReadAllLines(path);
-                bool legacy = lines.Length == 8 && lines[0] == LegacySaveHeader;
-                bool current = lines.Length == ExpectedLineCount && lines[0] == SaveHeader;
-                if (!legacy && !current)
+                bool v1 = lines.Length == 8 && lines[0] == LegacySaveHeader1;
+                bool v2 = lines.Length == Version2LineCount && lines[0] == LegacySaveHeader2;
+                bool v3 = lines.Length == Version3LineCount && lines[0] == SaveHeader;
+                if (!v1 && !v2 && !v3)
                 {
                     errorMessage = "Save file is invalid or incompatible.";
                     return false;
                 }
 
-                if (!int.TryParse(lines[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int roomIndex) ||
+                if (!int.TryParse(lines[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int room) ||
                     !float.TryParse(lines[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) ||
                     !float.TryParse(lines[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) ||
-                    !bool.TryParse(lines[4], out bool powerRestored) ||
-                    !bool.TryParse(lines[5], out bool terminalRead) ||
-                    !bool.TryParse(lines[6], out bool signalHeard) ||
-                    !bool.TryParse(lines[7], out bool gameCompleted))
+                    !bool.TryParse(lines[4], out bool power) ||
+                    !bool.TryParse(lines[5], out bool terminal) ||
+                    !bool.TryParse(lines[6], out bool signal) ||
+                    !bool.TryParse(lines[7], out bool completed))
                 {
                     errorMessage = "Save file contains invalid data.";
                     return false;
                 }
 
-                float flashlightBattery = 100f;
+                float battery = 100f;
                 bool flashlightOn = false;
-                if (current &&
-                    (!float.TryParse(lines[8], NumberStyles.Float, CultureInfo.InvariantCulture, out flashlightBattery) ||
-                     !bool.TryParse(lines[9], out flashlightOn)))
+                if (v2 || v3)
                 {
-                    errorMessage = "Save file contains invalid flashlight data.";
-                    return false;
+                    if (!float.TryParse(lines[8], NumberStyles.Float, CultureInfo.InvariantCulture, out battery) ||
+                        !bool.TryParse(lines[9], out flashlightOn))
+                    {
+                        errorMessage = "Save file contains invalid flashlight data.";
+                        return false;
+                    }
                 }
 
-                SaveData candidate = new SaveData(
-                    roomIndex,
-                    new Vector2(x, y),
-                    powerRestored,
-                    terminalRead,
-                    signalHeard,
-                    gameCompleted,
-                    flashlightBattery,
-                    flashlightOn);
+                float health = PlayerSurvivalState.MaximumHealth;
+                float hunger = PlayerSurvivalState.MaximumHunger;
+                float fuel = power ? GeneratorPowerSystem.DefaultFuelSeconds : GeneratorPowerSystem.DefaultFuelSeconds;
+                PlayerInventory inventory = new PlayerInventory();
+
+                if (v3)
+                {
+                    if (!float.TryParse(lines[10], NumberStyles.Float, CultureInfo.InvariantCulture, out health) ||
+                        !float.TryParse(lines[11], NumberStyles.Float, CultureInfo.InvariantCulture, out hunger) ||
+                        !float.TryParse(lines[12], NumberStyles.Float, CultureInfo.InvariantCulture, out fuel) ||
+                        !TryParseItem(lines[13], lines[14], out ItemStack flashlight) ||
+                        !inventory.TrySetFlashlight(flashlight))
+                    {
+                        errorMessage = "Save file contains invalid survival, fuel, or flashlight-slot data.";
+                        return false;
+                    }
+
+                    for (int i = 0; i < PlayerInventory.CarriedSlotCount; i++)
+                    {
+                        int offset = 15 + i * 2;
+                        if (!TryParseItem(lines[offset], lines[offset + 1], out ItemStack item) ||
+                            !inventory.TrySetCarried(i, item))
+                        {
+                            errorMessage = "Save file contains invalid carried inventory data.";
+                            return false;
+                        }
+                    }
+
+                    for (int i = 0; i < Enum.GetValues<EquipmentSlot>().Length; i++)
+                    {
+                        if (!int.TryParse(lines[25 + i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int raw) ||
+                            !Enum.IsDefined(typeof(InventoryItemKind), raw) ||
+                            !inventory.TryEquip((EquipmentSlot)i, (InventoryItemKind)raw))
+                        {
+                            errorMessage = "Save file contains incompatible equipment data.";
+                            return false;
+                        }
+                    }
+                }
+
+                SaveData candidate = new SaveData(room, new Vector2(x, y), power,
+                    terminal, signal, completed, battery, flashlightOn,
+                    health, hunger, fuel, inventory);
 
                 if (!IsValid(candidate, roomCount, playerWidth, playerHeight))
                 {
-                    errorMessage = "Save file contains an invalid room or player position.";
+                    errorMessage = "Save file contains an invalid room or player state.";
                     return false;
                 }
 
                 data = candidate;
                 return true;
             }
-            catch (Exception exception) when (
-                exception is IOException ||
-                exception is UnauthorizedAccessException ||
-                exception is ArgumentException ||
+            catch (Exception exception) when (exception is IOException ||
+                exception is UnauthorizedAccessException || exception is ArgumentException ||
                 exception is NotSupportedException)
             {
                 errorMessage = "The save file could not be read.";
@@ -219,41 +266,62 @@ namespace The_Last_Signal
             }
         }
 
-        private static bool IsValid(
-            SaveData data,
-            int roomCount,
-            int playerWidth,
-            int playerHeight)
+        private static bool TryParseItem(string kindText, string quantityText, out ItemStack item)
         {
-            if (roomCount <= 0 || playerWidth <= 0 || playerHeight <= 0)
+            item = ItemStack.Empty;
+            if (!int.TryParse(kindText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int rawKind) ||
+                !int.TryParse(quantityText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int quantity) ||
+                !Enum.IsDefined(typeof(InventoryItemKind), rawKind))
                 return false;
 
-            if (data.RoomIndex < 0 || data.RoomIndex >= roomCount)
-                return false;
+            item = new ItemStack((InventoryItemKind)rawKind, quantity);
+            return item.IsValid;
+        }
 
-            if (!float.IsFinite(data.FlashlightBattery) || data.FlashlightBattery < 0f || data.FlashlightBattery > 100f || (data.FlashlightOn && data.FlashlightBattery <= 0f))
+        private static bool IsValid(SaveData data, int roomCount, int playerWidth, int playerHeight)
+        {
+            if (roomCount <= 0 || playerWidth <= 0 || playerHeight <= 0 ||
+                data.RoomIndex < 0 || data.RoomIndex >= roomCount)
                 return false;
-
-            // These progression flags are only reachable in this order in chapter one.
+            if (!float.IsFinite(data.FlashlightBattery) || data.FlashlightBattery < 0f ||
+                data.FlashlightBattery > 100f || (data.FlashlightOn && data.FlashlightBattery <= 0f))
+                return false;
+            if (!float.IsFinite(data.Health) || data.Health < 0f || data.Health > PlayerSurvivalState.MaximumHealth ||
+                !float.IsFinite(data.Hunger) || data.Hunger < 0f || data.Hunger > PlayerSurvivalState.MaximumHunger ||
+                !float.IsFinite(data.GeneratorFuelSeconds) || data.GeneratorFuelSeconds < 0f ||
+                data.GeneratorFuelSeconds > GeneratorPowerSystem.DefaultFuelSeconds)
+                return false;
             if ((data.TerminalRead && !data.PowerRestored) ||
                 (data.SignalHeard && !data.TerminalRead) ||
                 (data.GameCompleted && !data.SignalHeard))
                 return false;
 
             Vector2 position = data.PlayerPosition;
-            if (float.IsNaN(position.X) || float.IsInfinity(position.X) ||
-                float.IsNaN(position.Y) || float.IsInfinity(position.Y))
+            if (!float.IsFinite(position.X) || !float.IsFinite(position.Y))
+                return false;
+            double right = (double)position.X + playerWidth;
+            double bottom = (double)position.Y + playerHeight;
+            if (position.X < StationRoom.BoundaryThickness || position.Y < StationRoom.BoundaryThickness ||
+                right > StationRoom.RoomWidth - StationRoom.BoundaryThickness ||
+                bottom > StationRoom.RoomHeight - StationRoom.BoundaryThickness)
                 return false;
 
-            double left = position.X;
-            double top = position.Y;
-            double right = left + playerWidth;
-            double bottom = top + playerHeight;
-
-            return left >= StationRoom.BoundaryThickness &&
-                   top >= StationRoom.BoundaryThickness &&
-                   right <= StationRoom.RoomWidth - StationRoom.BoundaryThickness &&
-                   bottom <= StationRoom.RoomHeight - StationRoom.BoundaryThickness;
+            PlayerInventory validation = new PlayerInventory();
+            if (!validation.TrySetFlashlight(data.FlashlightItem))
+                return false;
+            ItemStack[] carried = data.CarriedItems;
+            if (carried.Length != PlayerInventory.CarriedSlotCount)
+                return false;
+            for (int i = 0; i < carried.Length; i++)
+                if (!validation.TrySetCarried(i, carried[i]))
+                    return false;
+            InventoryItemKind[] equipment = data.Equipment;
+            if (equipment.Length != Enum.GetValues<EquipmentSlot>().Length)
+                return false;
+            for (int i = 0; i < equipment.Length; i++)
+                if (!validation.TryEquip((EquipmentSlot)i, equipment[i]))
+                    return false;
+            return true;
         }
     }
 }

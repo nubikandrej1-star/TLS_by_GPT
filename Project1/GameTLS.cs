@@ -30,6 +30,8 @@ namespace The_Last_Signal
         private readonly RadioSystem _radio = new RadioSystem();
         private readonly FlashlightSystem _flashlight = new FlashlightSystem();
         private readonly GeneratorPowerSystem _generator = new GeneratorPowerSystem();
+        private PlayerSurvivalState _survival = new PlayerSurvivalState();
+        private PlayerInventory _inventory = new PlayerInventory();
         private RadioAudioSystem? _radioAudio;
         private KeyboardState _previousKeyboard;
         private string _message = "You are alone. Find out why the station went silent.";
@@ -290,6 +292,7 @@ namespace The_Last_Signal
             }
 
             _flashlight.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+            _survival.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
             _generator.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
             if (_progression.PowerRestored && !_generator.IsPowered)
             {
@@ -357,7 +360,11 @@ namespace The_Last_Signal
                 _progression.SignalHeard,
                 _progression.GameCompleted,
                 _flashlight.Battery,
-                _flashlight.IsOn);
+                _flashlight.IsOn,
+                _survival.Health,
+                _survival.Hunger,
+                _generator.RemainingFuelSeconds,
+                _inventory);
 
             if (SaveManager.TrySave(
                 _savePath,
@@ -397,7 +404,14 @@ namespace The_Last_Signal
             _progression.SignalHeard = data.SignalHeard;
             _progression.GameCompleted = data.GameCompleted;
             _flashlight.Restore(data.FlashlightBattery, data.FlashlightOn);
-            _generator.Restore(GeneratorPowerSystem.DefaultFuelSeconds, data.PowerRestored);
+            _survival = new PlayerSurvivalState(data.Health, data.Hunger);
+            _inventory = new PlayerInventory();
+            _inventory.TrySetFlashlight(data.FlashlightItem);
+            for (int i = 0; i < data.CarriedItems.Length; i++)
+                _inventory.TrySetCarried(i, data.CarriedItems[i]);
+            for (int i = 0; i < data.Equipment.Length; i++)
+                _inventory.TryEquip((EquipmentSlot)i, data.Equipment[i]);
+            _generator.Restore(data.GeneratorFuelSeconds, data.PowerRestored);
             _interactionSystem.RefreshRadioState();
 
             foreach (StationRoom stationRoom in _rooms)
