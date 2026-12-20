@@ -175,6 +175,30 @@ namespace TheLastSignal.Tests
         }
 
         [Fact]
+        public void SurvivalState_OnlyDamagesForTimeAfterHungerDepletes()
+        {
+            PlayerSurvivalState state = new PlayerSurvivalState(100f, 0.75f);
+
+            state.Update(40f);
+
+            // Hunger drains at 0.025 per second, so it lasts 30 seconds.
+            // Only the final 10 seconds cause starvation damage.
+            Assert.Equal(0f, state.Hunger);
+            Assert.Equal(80f, state.Health, 3);
+        }
+
+        [Fact]
+        public void SurvivalState_DoesNotDamageAtExactHungerDepletionBoundary()
+        {
+            PlayerSurvivalState state = new PlayerSurvivalState(100f, 0.75f);
+
+            state.Update(30f);
+
+            Assert.Equal(0f, state.Hunger, 3);
+            Assert.Equal(100f, state.Health);
+        }
+
+        [Fact]
         public void SurvivalState_HealingAndFoodRestorationAreClamped()
         {
             PlayerSurvivalState state = new PlayerSurvivalState(90f, 80f);
