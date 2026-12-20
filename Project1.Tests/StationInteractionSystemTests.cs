@@ -83,6 +83,33 @@ public sealed class StationInteractionSystemTests
         Assert.Equal("Second", messages[^1]);
     }
 
+
+    [Fact]
+    public void DoorInteraction_ResolvesSpawnAwayFromDestinationWall()
+    {
+        StationRoom first = CreateRoom("First", new RoomObjectDefinition
+        {
+            Type = "Door", X = 20, Y = 20, Width = 40, Height = 40,
+            BlocksMovement = true, TargetRoom = 1, TargetX = 320, TargetY = 320
+        });
+        StationRoom second = CreateRoom("Second", new RoomObjectDefinition
+        {
+            Type = "Wall", X = 0, Y = 348, Width = 640, Height = 12,
+            BlocksMovement = true
+        });
+        var state = new StationProgressionState();
+        var messages = new List<string>();
+        var system = CreateSystem(new[] { first, second }, new RadioSystem(), state, messages);
+        Vector2? destination = null;
+
+        system.Interact(new Rectangle(25, 25, 10, 10), position => destination = position);
+
+        Assert.Equal(1, state.CurrentRoomIndex);
+        Assert.NotNull(destination);
+        Assert.True(destination!.Value.Y + PlayerTextureFactory.FrameHeight <= 348);
+        Assert.DoesNotContain(messages, message => message.Contains("blocked", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public void InvalidDoorTarget_DoesNotChangeRoomOrTeleport()
     {

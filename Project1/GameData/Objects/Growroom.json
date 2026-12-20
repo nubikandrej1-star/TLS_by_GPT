@@ -71,7 +71,7 @@
     "requiresPower": false,
     "targetRoom": 1,
     "targetX": 320,
-    "targetY": 310,
+    "targetY": 270,
     "interactionText": "The door opens onto the station corridor."
   },
   {

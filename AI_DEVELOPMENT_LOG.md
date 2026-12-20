@@ -1938,3 +1938,36 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 3. Continue auditing power-dependent prop rendering against RequiresPower in room data.
 4. Avoid broad visual changes until a live screenshot pass is possible.
 5. Keep all repository changes on TLS/gpt only.
+
+
+## Stage: safe player spawning for Growroom, Computer Room, and Storage Room (2026-12-20)
+
+### Pre-development analysis
+- Confirmed the active branch is TLS/gpt at 11a9df180b9690a551714b2a12882feec0abd71c; no other branch was modified.
+- Inspected GameTLS room loading and update flow, Player collision dimensions, StationInteractionSystem door handling, StationRoom collision queries, and the three affected room object definitions.
+- The player sprite/collision frame is 22x64 world units. MainCorridor door definitions placed Storage Room and Computer Room arrivals at Y=320, so the player's bounds extended to Y=384 and overlapped the bottom boundary wall beginning at Y=348.
+- Growroom arrival was placed at (225,45), directly over the overhead irrigation pipe. The Growroom return door also sent the player to Y=310 in MainCorridor, again overlapping the lower boundary wall.
+- Existing door handling trusted authored target coordinates and changed the current room before checking whether the destination was physically enterable.
+
+### Implemented
+- Added PlayerSpawnResolver, which validates the player's complete 22x64 bounds against room boundaries and movement-blocking geometry. If the preferred point is obstructed or outside the safe interior, it searches for the nearest collision-free position. It fails safely when no valid position exists.
+- Updated StationInteractionSystem to resolve a safe destination before playing transition audio, changing CurrentRoomIndex, or teleporting. A fully blocked destination now leaves the player in the original room and displays a clear message.
+- Repositioned MainCorridor arrivals: Storage Room to (270,120), Computer Room to (490,110), and Growroom to (320,70), clear of their authored furniture and overhead pipe.
+- Repositioned the Growroom return-door destination in MainCorridor from Y=310 to Y=270 so the player's full height clears the bottom wall.
+- Added resolver tests for preserving valid points, bottom-wall overlap, furniture collisions, fully blocked rooms, and invalid input, plus a door-transition integration test.
+
+### Verification
+- Source and JSON edits were reviewed for consistency with the 640x360 room coordinate system and the player's 22x64 collision frame.
+- GitHub Actions must compile the new resolver and execute the added tests on this commit. Local .NET SDK and interactive MonoGame runtime are unavailable in this environment; no local build or visual gameplay verification is claimed.
+- Desktop verification should enter each of the three affected rooms from MainCorridor, confirm the character appears fully inside the room without overlapping props, and verify the Growroom exit returns to the corridor above its bottom wall.
+
+### Known limitations
+- The fallback resolver considers authored movement-blocking collision geometry. Decorative objects that intentionally do not block movement are handled by explicit door spawn placement rather than automatically treated as solid.
+- GPU rendering and player sprite overlap have not been visually inspected in a running desktop game.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check both .NET and lighting GitHub Actions workflows for this TLS/gpt commit and fix any failures.
+2. In a desktop runtime, enter Growroom, Computer Room, and Storage Room from MainCorridor; verify spawn placement and return-door transitions in both directions.
+3. Check that normal movement, object interactions, room progression, flashlight lighting, and save/load remain unchanged.
+4. If visual inspection finds additional authored spawn points overlapping non-blocking decorations, adjust those specific door target coordinates without globally converting decorations into collision.
+5. Keep all work on TLS/gpt only.

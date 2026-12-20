@@ -121,8 +121,8 @@
     "blocksLight": true,
     "requiresPower": false,
     "targetRoom": 5,
-    "targetX": 145,
-    "targetY": 320,
+    "targetX": 270,
+    "targetY": 120,
     "interactionText": "Press E to open the door"
   },
   {
@@ -139,7 +139,7 @@
     "requiresPower": false,
     "targetRoom": 6,
     "targetX": 490,
-    "targetY": 320,
+    "targetY": 110,
     "interactionText": "Press E to open the door"
   },
   {
@@ -155,8 +155,8 @@
     "blocksLight": true,
     "requiresPower": false,
     "targetRoom": 7,
-    "targetX": 225,
-    "targetY": 45,
+    "targetX": 320,
+    "targetY": 70,
     "interactionText": "Press E to open the door"
   }
 ]

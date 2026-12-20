@@ -182,10 +182,18 @@ namespace TLS.Systems
                         break;
                     }
 
+                    StationRoom destinationRoom = _rooms[target.TargetRoom];
+                    if (!PlayerSpawnResolver.TryResolve(
+                        destinationRoom, target.TargetPosition, out Vector2 safeSpawn))
+                    {
+                        _setMessage("The doorway is blocked. There is no safe place to enter.", 5f);
+                        break;
+                    }
+
                     _radioAudio?.PlayDoorTransition();
                     _state.CurrentRoomIndex = target.TargetRoom;
-                    teleport(target.TargetPosition);
-                    _setMessage(_rooms[_state.CurrentRoomIndex].Name, 2.5f);
+                    teleport(safeSpawn);
+                    _setMessage(destinationRoom.Name, 2.5f);
                     break;
 
                 default:
