@@ -10,6 +10,8 @@ namespace TLS.Systems
 
         public IReadOnlyCollection<string> CollectedIds => _collected;
 
+        public void Clear() => _collected.Clear();
+
         public bool IsCollected(string worldItemId) =>
             !string.IsNullOrWhiteSpace(worldItemId) && _collected.Contains(worldItemId);
 
