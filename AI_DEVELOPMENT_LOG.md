@@ -680,3 +680,44 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 
 - CI on commit e8f2e89a9ede757364cc61c9cc5b2c57e0d63c9c passed after splitting malformed-load coverage: Release build 0 warnings/0 errors; gameplay/save tests 48/48; lighting/data tests 88/88. The independent lighting workflow also passed its build and 88/88 tests.
 - The branch head after this verification contains only this development-log update; no gameplay source changed after the passing e8f2e89 CI run.
+
+
+## Stage: persistent world pickups and checkpoint format TLS_SAVE_3 (2026-12-20)
+
+### Analysis
+- Re-read the complete TLS concept and TLS rules. The concept specifies a small eight-slot inventory, no crafting, and checkpoint saves; persistence must preserve collected items without adding unrelated survival mechanics.
+- Re-read this development log and compared it with the actual branch. Confirmed the previous implementation persisted inventory/equipment only; room item objects were rebuilt from static JSON and could respawn after F9.
+- Inspected `RoomDefinition.cs`, `RoomDataLoader.cs`, `RoomObject.cs`, `StationRoom.cs`, `StationInteractionSystem.cs`, `SaveManager.cs`, `GameTLS.cs`, all five station object JSON files, and the room-loader/save tests.
+- Found that item definitions had no stable per-object identity. Inventory item IDs alone cannot identify which duplicate world pickup should remain removed.
+
+### Implemented
+- Added optional `ObjectId` to room object JSON definitions. Every existing station pickup now has a stable unique ID.
+- Loader validation now requires each item object to have a valid unique object ID within its room, in addition to a valid catalog item ID. Non-item objects cannot accidentally define pickup IDs.
+- `RoomObject.WorldItemId` uses a stable room/object key. Room-name spaces are normalized to hyphens (for example, `Station-Entrance/ration-01`) so keys are safe in the line-based save format.
+- `StationRoom` retains the complete original world-item ID catalog even after an item object is removed. This is necessary to validate repeated F9 loads after the first restoration has already hidden collected pickups.
+- Added `WorldPickupState`. Collection now adds the item to inventory and marks the stable world identity together; a full inventory leaves the world pickup untouched.
+- Added atomic world snapshot restoration: every collected ID must be well-formed, unique, and present in the current map catalog before live collected state changes.
+- Added `StationRoom.RemoveCollectedWorldItems()` and integrated it with F9 so collected pickups are removed from every station room after checkpoint restoration.
+- Upgraded checkpoint format to `TLS_SAVE_3`: preserves all existing progression/inventory/equipment fields and appends a bounded count plus stable collected-world-item IDs.
+- `TLS_SAVE_1` and `TLS_SAVE_2` remain readable. Older saves restore with no collected world pickups, so all static pickups are available as they were at the time those older formats were written.
+- Added tests for pickup collection, full-inventory behavior, unknown/duplicate snapshot rejection, stable room IDs, removal while retaining the original map catalog, save round-trip, TLS_SAVE_2 compatibility, malformed pickup data, and duplicate IDs.
+
+### CI and corrections
+- Initial CI caught a compile error in `StationRoom.RemoveCollectedWorldItems()`: LINQ `Contains` was used without importing `System.Linq`. Added the missing import.
+- Earlier failing CI runs are expected to remain visible in Actions because they tested the pre-fix commits. Do not report this stage as verified until CI for the latest branch head completes.
+- No local .NET SDK or interactive MonoGame runtime is available in the connected environment. Desktop visual validation remains outstanding.
+
+### Known limitations
+- World pickup state is persisted only when the player creates a checkpoint with F5, consistent with the existing checkpoint model. Items collected after the latest checkpoint will return if that older checkpoint is loaded.
+- World item IDs depend on stable room names and JSON object IDs. Renaming a room or changing an object's ID requires a save migration if released saves must remain compatible.
+- Food, medical kits, and batteries remain collectible but have no effects because the current project does not yet contain the health or flashlight-battery systems needed to use them coherently.
+- Native MonoGame runtime behavior and visual appearance have not been inspected.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check .NET and lighting CI for the latest `feature/world-item-interactions` head. Fix all failures and rerun until green.
+2. Inspect `WorldPickupState.cs`, `RoomDataLoader.cs`, `StationRoom.cs`, `StationInteractionSystem.cs`, `SaveManager.cs`, `GameTLS.cs`, and the new pickup/save tests.
+3. Confirm all five room pickup definitions load with stable IDs and that repeated F9 restores never respawn collected objects.
+4. Add or adjust tests for old TLS_SAVE_1/TLS_SAVE_2 compatibility and for unknown IDs that are syntactically valid but absent from the map.
+5. Keep F5 atomic and ensure invalid world state cannot partially replace inventory, progression, or room objects.
+6. Do not add food/medical/battery effects until their dependent gameplay systems exist; do not add crafting or rarity.
+7. Keep PR #10 in Draft until current-head CI passes and the MonoGame application can be visually inspected on a supported desktop runtime.
