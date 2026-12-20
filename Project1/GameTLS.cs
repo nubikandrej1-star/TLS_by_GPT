@@ -641,17 +641,20 @@ namespace The_Last_Signal
             int width = GraphicsDevice.Viewport.Width;
             int height = GraphicsDevice.Viewport.Height;
             const int horizontalPadding = 32;
-            const int interfaceBandHeight = 48;
+            const int topHudSafeArea = 80;
+            const int bottomInterfaceBandHeight = 48;
+            int availableHeight = Math.Max(1, height - topHudSafeArea - bottomInterfaceBandHeight);
             float scale = Math.Min(
                 (width - horizontalPadding) / (float)StationRoom.RoomWidth,
-                (height - interfaceBandHeight * 2) / (float)StationRoom.RoomHeight);
+                availableHeight / (float)StationRoom.RoomHeight);
             scale = Math.Max(0.1f, scale);
 
             int worldWidth = (int)MathF.Round(StationRoom.RoomWidth * scale);
             int worldHeight = (int)MathF.Round(StationRoom.RoomHeight * scale);
+            int availableTop = topHudSafeArea + (availableHeight - worldHeight) / 2;
             return new Rectangle(
                 (width - worldWidth) / 2,
-                (height - worldHeight) / 2,
+                availableTop,
                 worldWidth,
                 worldHeight);
         }
