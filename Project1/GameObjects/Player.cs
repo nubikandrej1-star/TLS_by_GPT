@@ -35,7 +35,7 @@ namespace TLS.GameObjects
         public void Update(GameTime gameTime, KeyboardState state, StationRoom room)
         {
             float deltaTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
-            float speed = state.IsKeyDown(Keys.LeftShift) ? 250f : 120f;
+            float speed = state.IsKeyDown(Keys.LeftShift) ? 330f : 165f;
             Vector2 direction = GetMovementDirection(state);
 
             if (direction == Vector2.Zero)
