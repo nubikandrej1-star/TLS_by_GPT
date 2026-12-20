@@ -20,6 +20,7 @@ namespace TLS.UI
         public bool SettingsChanged { get; private set; }
         public bool SaveRequested { get; private set; }
         public bool LoadRequested { get; private set; }
+        public bool ResumeRequested { get; private set; }
 
         public PauseMenu(Texture2D pixel, SpriteFont font)
         {
@@ -34,6 +35,7 @@ namespace TLS.UI
             SettingsChanged = false;
             SaveRequested = false;
             LoadRequested = false;
+            ResumeRequested = false;
 
             if (Pressed(keyboard, previousKeyboard, Keys.Right) ||
                 Pressed(keyboard, previousKeyboard, Keys.Down) ||
@@ -71,6 +73,7 @@ namespace TLS.UI
                     ReturnToMainMenuRequested = true;
                 if (GetSaveButton(screenWidth, screenHeight).Contains(mouse.Position)) SaveRequested = true;
                 if (GetLoadButton(screenWidth, screenHeight).Contains(mouse.Position)) LoadRequested = true;
+                if (GetResumeButton(screenWidth, screenHeight).Contains(mouse.Position)) ResumeRequested = true;
             }
 
             int wheelDelta = mouse.ScrollWheelValue - _lastWheel;
