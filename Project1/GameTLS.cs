@@ -41,6 +41,7 @@ namespace The_Last_Signal
         private GameHud _hud = default!;
         private bool _menuOpen;
         private bool _inventoryOpen;
+        private bool _gameOver;
         private int _selectedInventorySlot;
         private enum StartupState { Intro, MainMenu, Gameplay }
         private StartupState _startupState = StartupState.Intro;
@@ -168,6 +169,23 @@ namespace The_Last_Signal
                         _graphics.IsFullScreen = _settings.Fullscreen;
                         _graphics.ApplyChanges();
                     }
+                }
+
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
+            if (_gameOver)
+            {
+                if (Pressed(keyboard, Keys.Enter) || Pressed(keyboard, Keys.R))
+                    RestartAfterGameOver();
+                else if (Pressed(keyboard, Keys.Escape))
+                {
+                    _gameOver = false;
+                    _startupState = StartupState.MainMenu;
+                    _menuMusic.Play();
                 }
 
                 _previousKeyboard = keyboard;
@@ -337,6 +355,15 @@ namespace The_Last_Signal
 
             _flashlight.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
             _survival.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+            if (_survival.IsDead)
+            {
+                _gameOver = true;
+                _inventoryOpen = false;
+                _radioAudio?.Stop();
+                MediaPlayer.Stop();
+                _message = "SIGNAL LOST";
+                _messageTime = 0f;
+            }
             _generator.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
             if (_progression.PowerRestored && !_generator.IsPowered)
             {
@@ -392,6 +419,33 @@ namespace The_Last_Signal
         {
             _message = message;
             _messageTime = seconds;
+        }
+
+
+        private void RestartAfterGameOver()
+        {
+            _gameOver = false;
+            _menuOpen = false;
+            _inventoryOpen = false;
+            _progression.CurrentRoomIndex = 0;
+            _progression.PowerRestored = false;
+            _progression.TerminalRead = false;
+            _progression.SignalHeard = false;
+            _progression.GameCompleted = false;
+            _progression.IsRadioTuning = false;
+            _survival = new PlayerSurvivalState();
+            _inventory = new PlayerInventory();
+            _flashlight.Restore(100f, false);
+            _generator.Restore(GeneratorPowerSystem.DefaultFuelSeconds, false);
+            _radio.SetProgression(false, false);
+            _interactionSystem.RefreshRadioState();
+            foreach (StationRoom stationRoom in _rooms)
+                stationRoom.SetPower(false);
+            _player.TeleportTo(new Vector2(520, 180));
+            _startupState = StartupState.Gameplay;
+            MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
+            MediaPlayer.Play(_theme);
+            SetMessage("You are alone. Find out why the station went silent.", 8f);
         }
 
         private void SaveGame()
@@ -532,6 +586,30 @@ namespace The_Last_Signal
                     _inventory,
                     _inventoryOpen,
                     _selectedInventorySlot));
+
+            if (_gameOver)
+            {
+                _spriteBatch.Begin(samplerState: SamplerState.PointClamp, blendState: BlendState.AlphaBlend);
+                int width = GraphicsDevice.Viewport.Width;
+                int height = GraphicsDevice.Viewport.Height;
+                _spriteBatch.Draw(_pixel, new Rectangle(0, 0, width, height), new Color(1, 3, 7, 238));
+                string title = "SIGNAL LOST";
+                string subtitle = "LIFE SUPPORT FAILURE";
+                string actions = "ENTER / R  RESTART     ESC  MAIN MENU";
+                Vector2 titleSize = _hudFont.MeasureString(title);
+                Vector2 subSize = _hudFont.MeasureString(subtitle);
+                Vector2 actionSize = _hudFont.MeasureString(actions);
+                _spriteBatch.DrawString(_hudFont, title,
+                    new Vector2((width - titleSize.X) * 0.5f, height * 0.39f),
+                    new Color(190, 105, 91));
+                _spriteBatch.DrawString(_hudFont, subtitle,
+                    new Vector2((width - subSize.X) * 0.5f, height * 0.49f),
+                    new Color(137, 151, 145));
+                _spriteBatch.DrawString(_hudFont, actions,
+                    new Vector2((width - actionSize.X) * 0.5f, height * 0.62f),
+                    new Color(176, 190, 178));
+                _spriteBatch.End();
+            }
 
             if (_menuOpen)
             {

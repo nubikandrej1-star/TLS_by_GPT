@@ -961,3 +961,32 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 5. Localize HUD, inventory, pause menu, and interaction messages using the saved language setting.
 6. Inspect the full player atlas and animation pipeline before changing sprite animation.
 7. Keep runtime visual verification separate from CI compile/test claims.
+
+
+## Stage: Game Over and restart flow (2026-12-20)
+
+### Implemented
+- Added a terminal game-over state when player health reaches zero.
+- Stops radio and background music when the player dies and prevents normal gameplay/menu/inventory controls from running behind the game-over screen.
+- Added a dark "SIGNAL LOST / LIFE SUPPORT FAILURE" screen.
+- Enter or R restarts a fresh chapter-one run: resets progression flags, survival state, inventory, flashlight, generator fuel/power, radio progression, room power, and player spawn.
+- Escape returns to the title menu and resumes menu music.
+- Game-over state is transient and not saved as a checkpoint; a loaded valid checkpoint restores its saved survival state normally.
+
+### Verification
+- Implemented in source and pushed as the next branch revision. CI must complete before compile/test success is claimed.
+- The preceding HUD/inventory revision's .NET CI and lighting tests were still running at last check. The earlier TLS_SAVE_3 revision passed both workflows.
+- No native MonoGame runtime is available for visual verification.
+
+### Known limitations
+- No dedicated death animation or fade transition.
+- Restart currently restarts chapter one rather than returning to a checkpoint.
+- Item pickup and equip/unequip interactions remain outstanding.
+- Gameplay HUD, inventory and pause text are not yet fully localized.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check CI for the latest branch head and inspect failed job logs.
+2. Add world item pickup interaction and equipment transfer actions with compatibility/atomicity tests.
+3. Localize HUD, inventory, pause and interaction messages using saved language settings.
+4. Inspect player atlas layout and animation pipeline before changing sprite animation.
+5. Validate the complete experience in a desktop MonoGame runtime when available.
