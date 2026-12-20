@@ -48,8 +48,9 @@ namespace TLS.UI
 
         private void DrawTopHud(SpriteBatch batch, int width, GameHudState state)
         {
-            DrawPanel(batch, new Rectangle(0, 0, width, 44), new Color(5, 10, 15, 245));
-            DrawPanel(batch, new Rectangle(0, 43, width, 1), new Color(74, 112, 115, 210));
+            // Reserve enough space for the survival meters below the status row.
+            DrawPanel(batch, new Rectangle(0, 0, width, 78), new Color(5, 10, 15, 245));
+            DrawPanel(batch, new Rectangle(0, 77, width, 1), new Color(74, 112, 115, 210));
             DrawPanel(batch, new Rectangle(12, 7, 2, 29), new Color(112, 173, 151));
 
             batch.DrawString(_font, "OBJECTIVE",
@@ -163,9 +164,11 @@ namespace TLS.UI
 
         private void DrawInventoryOverlay(SpriteBatch batch, int width, int height, GameHudState state)
         {
-            int panelWidth = 510;
-            int panelHeight = 360;
-            int left = (width - panelWidth) / 2;
+            // Keep the inventory as a compact side drawer instead of obscuring the
+            // center of the world. Clamp it for smaller window sizes.
+            int panelWidth = Math.Min(430, Math.Max(300, width - 32));
+            int panelHeight = Math.Min(350, Math.Max(250, height - 32));
+            int left = width - panelWidth - 16;
             int top = (height - panelHeight) / 2;
             DrawPanel(batch, new Rectangle(left, top, panelWidth, panelHeight), new Color(4, 10, 15, 246));
             DrawPanel(batch, new Rectangle(left, top, panelWidth, 2), new Color(105, 153, 145));
@@ -179,7 +182,7 @@ namespace TLS.UI
             {
                 int y = top + 76 + i * 35;
                 bool active = i == selected;
-                DrawPanel(batch, new Rectangle(left + 18, y, 300, 29),
+                DrawPanel(batch, new Rectangle(left + 18, y, 225, 29),
                     active ? new Color(45, 68, 66, 235) : new Color(15, 25, 30, 220));
                 ItemStack item = i == 0 ? state.Inventory.Flashlight : state.Inventory.CarriedItems[i - 1];
                 string name = i == 0 ? "FLASHLIGHT" : "SLOT " + i;
@@ -188,16 +191,16 @@ namespace TLS.UI
                     new Vector2(left + 27, y + 7), active ? new Color(226, 231, 211) : new Color(155, 171, 165));
             }
 
-            batch.DrawString(_font, "EQUIPMENT", new Vector2(left + 340, top + 76),
+            batch.DrawString(_font, "EQUIPMENT", new Vector2(left + 260, top + 76),
                 new Color(176, 205, 188));
             EquipmentSlot[] slots = (EquipmentSlot[])Enum.GetValues(typeof(EquipmentSlot));
             for (int i = 0; i < slots.Length; i++)
             {
                 InventoryItemKind item = state.Inventory.Equipment[slots[i]];
                 batch.DrawString(_font, slots[i].ToString().ToUpperInvariant(),
-                    new Vector2(left + 340, top + 108 + i * 31), new Color(120, 145, 142));
+                    new Vector2(left + 260, top + 108 + i * 31), new Color(120, 145, 142));
                 batch.DrawString(_font, item == InventoryItemKind.None ? "EMPTY" : item.ToString().ToUpperInvariant(),
-                    new Vector2(left + 340, top + 121 + i * 31), new Color(207, 218, 203));
+                    new Vector2(left + 260, top + 121 + i * 31), new Color(207, 218, 203));
             }
             batch.DrawString(_font, "FOOD RESTORES HUNGER   MEDKIT RESTORES HP",
                 new Vector2(left + 20, top + panelHeight - 30), new Color(143, 164, 150));
