@@ -1343,3 +1343,11 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
   - `ee5fd6387e50fca36f2035470195cb3c19e2f142`
   - `6cd54a6c6a43fb1b9a2b572eeb964fff2a680e41`
 - New CI runs were queued for the corrected branch head. Build and test success remains pending.
+
+
+### Final cleanup
+- Updated the pause-menu controls layout so all key-binding rows remain inside the panel.
+- Removed the obsolete `_inventoryOpen` state and an unreachable duplicate Escape-pause branch from `GameTLS.Update()`.
+- Added commits `5ea18df48ac7ccc9e33eb5d31b40dda39e6b8b17` and `a0b355d13d9b6062b8184040124c8f8b33348aea`.
+- The current branch head at this update is `a0b355d13d9b6062b8184040124c8f8b33348aea`. CI runs for earlier corrected heads are still running; the newest head's .NET and lighting workflows are queued. No successful build/test claim is made yet.
+- The obsolete inventory state noted above has now been removed. The equipment overlay remains a read-only status panel; interaction for equipping and unequipping items is a separate future task.
