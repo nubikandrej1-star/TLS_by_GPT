@@ -585,3 +585,41 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Do not merge the old radio/lighting branch wholesale; its useful work is already represented in master.
 5. Remove stale remote refs only through an authorized delete-ref operation after confirming they are safe to remove; never force-update them to master as a substitute for deletion.
 6. On a supported desktop runtime, verify all five room transitions, locked-door prompts, generator/terminal/radio progression, radio tuning and lock behavior, pause/resume audio, flashlight cone boundaries, and F5/F9 save/load.
+
+
+## Stage: cinematic startup, atmospheric prologue, and original menu score (2026-12-20)
+
+### Pre-development analysis
+- Confirmed the repository default branch is `master`; the working feature branch was created from the current master head.
+- Inspected `Project1/GameTLS.cs`, `TLS.csproj`, `Player.cs`, `StationRoom.cs`, `GameHud.cs`, `PauseMenu.cs`, `RadioAudioSystem.cs`, `StationInteractionSystem.cs`, `RoomDataLoader.cs`, the content manifest, and both CI workflow definitions.
+- Confirmed the game currently starts directly in gameplay and starts the existing `Songs/Alone` track in `LoadContent`. The existing track is therefore not suitable as the new menu score.
+- Preserved the five-room JSON-driven station, player movement/collision, radio progression, save/load, lighting renderer, and pause/gameplay UI.
+
+### Implemented
+- Added `Project1/UI/IntroCutscene.cs`: a 42-second multi-scene prologue with animated station exterior, control-room displays, blackout imagery, signal visualization, silhouette reveal, camera drift, rain/dust, interference, and narrative captions. The story uses only established station context, the 97.3 MHz carrier clue, evacuation cancellation, and the signal's connection to the protagonist's future voice; it does not explain the signal's origin.
+- Added `Project1/Systems/CinematicAudioSystem.cs`: runtime-generated radio/static sweeps, low mechanical impact, and signal pulses. No music or continuous musical accompaniment is played during the prologue. All active cue instances are stopped on skip or completion.
+- Added `Project1/UI/MainMenuScreen.cs`: animated station/tower title screen with signal rings, atmospheric particles, and Enter/Escape controls.
+- Added `Project1/Systems/MainMenuMusic.cs`: a newly synthesized 32-second dark-ambient composition using a D-minor/add9 harmonic palette, evolving pads, low pulses, a recurring four-note signal motif, and a fade-to-silence loop boundary. It is generated as PCM at runtime and does not reuse or download the prior soundtrack.
+- Updated `Project1/GameTLS.cs` with explicit Intro, MainMenu, and Gameplay startup states. Enter skips the prologue immediately and opens the menu; natural completion opens the same menu; menu music starts in either path; Enter from the menu starts gameplay and stops the menu score. Escape exits from the title screen. Existing gameplay input and systems remain in the gameplay state.
+- Added disposal for the new audio and cinematic systems.
+
+### Verification
+- Source changes were committed sequentially to `feature/cinematic-intro-menu-audio`; the latest commit after the initial implementation is recorded in GitHub.
+- Automated CI has not yet run for this feature branch. A pull request to master is required to trigger the repository's configured workflows.
+- Local .NET build, automated test execution, and native MonoGame runtime inspection are not available through the connected GitHub editing environment at this stage.
+- Runtime checks still required: Enter skip at multiple points, natural completion, absence of music during the prologue, no residual cue playback after skip, seamless menu loop, menu-to-gameplay audio transition, and regression checks for station interactions and save/load.
+
+### Outstanding issues
+- Confirm both GitHub Actions workflows pass for the pull request head.
+- Verify the generated score and sound effects by listening on a supported desktop runtime; synthesis parameters have not been perceptually validated.
+- Visually inspect the cinematic and title composition at the 960x540 window size.
+- Add automated tests for startup state transitions if the current game architecture is refactored to expose those transitions independently of MonoGame input polling.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Fetch the latest PR head and inspect the complete diff against master, especially `Project1/GameTLS.cs` and the four new files.
+2. Run .NET CI and lighting workflows; fix every compile/test failure and rerun them.
+3. On a supported desktop runtime, test intro skip using Enter at startup, mid-scene, and near completion; confirm no cue remains audible and the menu score starts once.
+4. Allow the 42-second intro to finish and confirm it transitions to the identical menu state.
+5. Listen to the 32-second score across at least two loop boundaries; check for clicks, clipping, or abrupt transitions. Confirm no music plays during the intro.
+6. Start gameplay and verify the existing theme/audio behavior, radio tuning, generator, terminal, doors, pause/resume, F5 save, and F9 load.
+7. Do not merge until CI passes and desktop visual/audio behavior has been inspected. Record any environment limitations honestly.
