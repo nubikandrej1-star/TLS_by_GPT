@@ -585,3 +585,43 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Do not merge the old radio/lighting branch wholesale; its useful work is already represented in master.
 5. Remove stale remote refs only through an authorized delete-ref operation after confirming they are safe to remove; never force-update them to master as a substitute for deletion.
 6. On a supported desktop runtime, verify all five room transitions, locked-door prompts, generator/terminal/radio progression, radio tuning and lock behavior, pause/resume audio, flashlight cone boundaries, and F5/F9 save/load.
+
+
+## Stage: eight-slot inventory, equipment compatibility, and world pickups (2026-12-20)
+
+### Pre-development analysis
+- Re-read the complete TLS rules and game concept before implementation.
+- Inspected the JSON map loader, room/object definitions, StationRoom rendering and interaction discovery, StationInteractionSystem, GameTLS input/update loop, GameHud, project/test project references, and existing loader tests.
+- Preserved the current JSON-driven room architecture and extracted interaction/HUD responsibilities.
+- The concept explicitly limits carried inventory to eight slots and excludes crafting, loot rarity, and weapon upgrades. The inventory therefore uses a fixed eight-slot array and two explicit equipment slots (flashlight and radio).
+
+### Implemented
+- Added ItemCatalog and InventoryComponent with eight carried slots, item validation, safe add/remove operations, equipment compatibility checks, swapping equipment into the selected inventory slot, and safe unequip behavior when capacity allows.
+- Added ItemId to JSON room object definitions and an Item world-object type.
+- Added world item rendering, interaction discovery, pickup handling, and removal from the room only after successful inventory insertion.
+- Hardened RoomDataLoader to reject unknown item identifiers and item objects without valid ItemId values.
+- Integrated an inventory overlay in GameHud and I-key inventory controls in GameTLS. Number keys 1-8 select a slot; F and R equip/unequip the selected item for flashlight/radio slots; I or Escape closes the overlay.
+- Initialized the flashlight and radio as starting equipment.
+- Placed flashlight, food, battery, medical kit, and cassette tape pickups in the station entrance, main corridor, generator room, control room, and radio room.
+- Added InventoryComponentTests for eight-slot overflow, invalid IDs, incompatible equipment, equipment swaps, full-inventory unequip behavior, and invalid removal indices.
+- Added a room-loader regression test for unknown world-item identifiers.
+
+### Verification status
+- Source-level integration has been inspected after the changes, including the corrected item pickup and JSON validation code.
+- Automated build/test results are pending a pull-request CI run. No local .NET runtime is available through the connected GitHub source environment.
+- Native MonoGame visual/input validation has not been performed.
+- Do not merge until CI confirms the game build and both test projects pass.
+
+### Outstanding issues
+- The inventory is not yet serialized in SaveData; F5/F9 currently preserve the existing progression/player checkpoint only.
+- Food, medical kits, and batteries are currently collectible inventory items; consumption/effects are intentionally not invented in this stage because the existing game has no matching survival/health component to integrate.
+- The equipment slots model ownership/compatibility; the current flashlight and radio gameplay systems remain wired as before and do not yet toggle based on equipment state.
+- Verify the inventory overlay at 960x540 and confirm world pickups are reachable and visible in all five rooms.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Obtain CI results for the current branch and fix every build/test failure before merge.
+2. Inspect the full PR diff for accidental changes, especially RoomDataLoader, StationRoom, StationInteractionSystem, GameTLS, and GameHud.
+3. Add interaction-system tests for successful pickup, full-inventory pickup rejection without removing the world object, and repeated interaction after pickup.
+4. Decide and implement inventory persistence in SaveData with backward-compatible defaults before considering the inventory stage complete.
+5. Integrate item use only when the corresponding health/flashlight power mechanics exist; do not add arbitrary consumption effects.
+6. Perform native MonoGame runtime checks: collect every placed item, fill all eight slots, verify the ninth pickup remains in the world, equip/unequip compatible items, reject incompatible items, and confirm room transitions and existing generator/terminal/radio progression remain intact.
