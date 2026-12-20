@@ -4,7 +4,6 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using Microsoft.Xna.Framework.Media;
 using TLS.GameObjects;
 using TLS.GameData;
 using TLS.Systems;
@@ -22,8 +21,8 @@ namespace The_Last_Signal
         private LightingRenderer _lightingRenderer = default!;
         private Texture2D _pixel = default!;
         private SpriteFont _hudFont = default!;
-        private Song _theme = default!;
         private Player _player = default!;
+        private Texture2D _playerTexture = default!;
         private StationRoom[] _rooms = Array.Empty<StationRoom>();
         private readonly StationProgressionState _progression = new();
         private StationInteractionSystem _interactionSystem = default!;
@@ -85,14 +84,14 @@ namespace The_Last_Signal
             _settingsPath = Path.Combine(settingsDirectory, "settings.json");
             _settings = GameSettingsStore.Load(_settingsPath);
             _menuMusic = new MainMenuMusic();
-            _menuMusic.SetVolume(_settings.MasterVolume);
+            _menuMusic.SetVolume(0.34f * _settings.MasterVolume);
             _graphics.IsFullScreen = _settings.Fullscreen;
             _graphics.ApplyChanges();
             // Render targets must be created after display settings are applied.
             RecreateLightingRenderer();
             _hud = new GameHud(_pixel, _hudFont);
-            _player = Player.CreatePlayer(Content.Load<Texture2D>("Textures/PlayerAtlas"));
-            _theme = Content.Load<Song>("Songs/Alone");
+            _playerTexture = PlayerTextureFactory.Create(GraphicsDevice);
+            _player = Player.CreatePlayer(_playerTexture);
             _radioAudio = new RadioAudioSystem();
             string gameDataDirectory = Path.Combine(AppContext.BaseDirectory, "GameData");
             _rooms = RoomDataLoader.LoadMap(
@@ -107,7 +106,7 @@ namespace The_Last_Signal
 
             _interactionSystem = new StationInteractionSystem(
                 _rooms, _radio, _radioAudio, _progression, SetMessage,
-                volume => MediaPlayer.Volume = volume * _settings.MasterVolume,
+                volume => _menuMusic.SetVolume(volume * _settings.MasterVolume),
                 _generator);
 
             string saveDirectory = Path.Combine(
@@ -116,9 +115,6 @@ namespace The_Last_Signal
             Directory.CreateDirectory(saveDirectory);
             _savePath = Path.Combine(saveDirectory, "save.dat");
 
-            MediaPlayer.IsRepeating = true;
-            MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
-            MediaPlayer.Stop(); // The opening cinematic is deliberately music-free.
 
             _progression.CurrentRoomIndex = 0;
             _player.TeleportTo(new Vector2(520, 180));
@@ -161,8 +157,8 @@ namespace The_Last_Signal
                 {
                     if (!GameSettingsStore.TrySave(_settingsPath, _settings))
                         Serilog.Log.Warning("Could not persist title-screen settings to {SettingsPath}.", _settingsPath);
-                    _menuMusic.SetVolume(_settings.MasterVolume);
-                    MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
+                    _menuMusic.SetVolume(0.34f * _settings.MasterVolume);
+                    _menuMusic.SetVolume(0.34f * _settings.MasterVolume);
                     if (_graphics.IsFullScreen != _settings.Fullscreen)
                     {
                         _graphics.IsFullScreen = _settings.Fullscreen;
@@ -185,6 +181,7 @@ namespace The_Last_Signal
                 {
                     _gameOver = false;
                     _startupState = StartupState.MainMenu;
+                    _menuMusic.SetVolume(0.34f * _settings.MasterVolume);
                     _menuMusic.Play();
                 }
 
@@ -201,7 +198,7 @@ namespace The_Last_Signal
                     _menuOpen = false;
                     IsMouseVisible = false;
                     _radioAudio?.Resume();
-                    MediaPlayer.Resume();
+                    _menuMusic.Resume();
                 }
                 else
                 {
@@ -228,7 +225,7 @@ namespace The_Last_Signal
                 _menuOpen = true;
                 IsMouseVisible = true;
                 _radioAudio?.Pause();
-                MediaPlayer.Pause();
+                _menuMusic.Pause();
                 _pauseMenu.Update(
                     keyboard,
                     _previousKeyboard,
@@ -325,7 +322,7 @@ namespace The_Last_Signal
                             _progression.SignalHeard = true;
                             _radioAudio?.PlaySignalLock();
                             SetMessage("SIGNAL FOUND: \"...if anyone can hear this, do not come outside...\"", 9f);
-                            MediaPlayer.Volume = 0.5f * _settings.MasterVolume;
+                            _menuMusic.SetVolume(0.5f * _settings.MasterVolume);
                         }
                         else
                         {
@@ -360,7 +357,7 @@ namespace The_Last_Signal
                 _gameOver = true;
                 _inventoryOpen = false;
                 _radioAudio?.Stop();
-                MediaPlayer.Stop();
+                _menuMusic.Stop();
                 _message = "SIGNAL LOST";
                 _messageTime = 0f;
             }
@@ -371,7 +368,7 @@ namespace The_Last_Signal
                 foreach (StationRoom stationRoom in _rooms)
                     stationRoom.SetPower(false);
                 _radio.SetProgression(false, _progression.TerminalRead);
-                MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
+                _menuMusic.SetVolume(0.25f * _settings.MasterVolume);
                 SetMessage("The generator dies. Every powered light in the bunker goes dark.", 6f);
             }
 
@@ -397,6 +394,7 @@ namespace The_Last_Signal
 
             _intro.StopAudio();
             _startupState = StartupState.MainMenu;
+            _menuMusic.SetVolume(0.34f * _settings.MasterVolume);
             _menuMusic.Play();
         }
 
@@ -405,10 +403,9 @@ namespace The_Last_Signal
             if (_startupState != StartupState.MainMenu)
                 return;
 
-            _menuMusic.Stop();
             _startupState = StartupState.Gameplay;
-            MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
-            MediaPlayer.Play(_theme);
+            _menuMusic.SetVolume(0.25f * _settings.MasterVolume);
+            _menuMusic.Play();
             SetMessage("You are alone. Find out why the station went silent.", 8f);
         }
 
@@ -446,8 +443,8 @@ namespace The_Last_Signal
                 stationRoom.SetPower(false);
             _player.TeleportTo(new Vector2(520, 180));
             _startupState = StartupState.Gameplay;
-            MediaPlayer.Volume = 0.25f * _settings.MasterVolume;
-            MediaPlayer.Play(_theme);
+            _menuMusic.SetVolume(0.25f * _settings.MasterVolume);
+            _menuMusic.Play();
             SetMessage("You are alone. Find out why the station went silent.", 8f);
         }
 
@@ -529,7 +526,7 @@ namespace The_Last_Signal
                 stationRoom.SetPower(_generator.IsPowered);
             }
 
-            MediaPlayer.Volume = (_progression.SignalHeard ? 0.5f : _progression.PowerRestored ? 0.38f : 0.25f) * _settings.MasterVolume;
+            _menuMusic.SetVolume((_progression.SignalHeard ? 0.5f : _progression.PowerRestored ? 0.38f : 0.25f) * _settings.MasterVolume);
             SetMessage("Checkpoint loaded.");
         }
 
@@ -684,6 +681,7 @@ namespace The_Last_Signal
                 _lightingRenderer?.Dispose();
                 _spriteBatch?.Dispose();
                 _pixel?.Dispose();
+                _playerTexture?.Dispose();
             }
 
             base.Dispose(disposing);
