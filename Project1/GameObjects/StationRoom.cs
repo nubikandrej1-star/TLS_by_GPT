@@ -46,7 +46,7 @@ namespace TLS.GameObjects
                     item.BlocksLight,
                     item.ItemId,
                     item.Type.Equals(nameof(RoomObjectType.Item), StringComparison.OrdinalIgnoreCase)
-                        ? Name + "/" + item.ObjectId
+                        ? Name.Replace(' ', '-') + "/" + item.ObjectId
                         : null));
 
                 if (item.Type.Equals(nameof(RoomObjectType.Item), StringComparison.OrdinalIgnoreCase))
