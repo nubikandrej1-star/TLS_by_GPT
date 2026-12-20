@@ -29,6 +29,7 @@ namespace TLS.Systems
         private readonly Action<string, float> _setMessage;
         private readonly Action<float> _setMusicVolume;
         private readonly InventoryComponent _inventory;
+        private readonly WorldPickupState _worldPickups;
 
         public StationInteractionSystem(
             IReadOnlyList<StationRoom> rooms,
@@ -37,7 +38,8 @@ namespace TLS.Systems
             StationProgressionState state,
             Action<string, float> setMessage,
             Action<float> setMusicVolume,
-            InventoryComponent? inventory = null)
+            InventoryComponent? inventory = null,
+            WorldPickupState? worldPickups = null)
         {
             _rooms = rooms ?? throw new ArgumentNullException(nameof(rooms));
             _radio = radio ?? throw new ArgumentNullException(nameof(radio));
@@ -46,6 +48,7 @@ namespace TLS.Systems
             _setMessage = setMessage ?? throw new ArgumentNullException(nameof(setMessage));
             _setMusicVolume = setMusicVolume ?? throw new ArgumentNullException(nameof(setMusicVolume));
             _inventory = inventory ?? new InventoryComponent();
+            _worldPickups = worldPickups ?? new WorldPickupState();
         }
 
         public void Interact(Rectangle playerBounds, Action<Vector2> teleport)
@@ -67,9 +70,11 @@ namespace TLS.Systems
             switch (target.Type)
             {
                 case RoomObjectType.Item:
-                    if (string.IsNullOrWhiteSpace(target.ItemId) || !_inventory.TryAdd(target.ItemId))
+                    if (string.IsNullOrWhiteSpace(target.ItemId) ||
+                        string.IsNullOrWhiteSpace(target.WorldItemId) ||
+                        !_worldPickups.TryCollect(target.WorldItemId, target.ItemId, _inventory))
                     {
-                        _setMessage("Inventory full or item data invalid. Nothing was taken.", 4f);
+                        _setMessage("Inventory full or item already collected. Nothing was taken.", 4f);
                         break;
                     }
                     room.TryRemoveObject(target);
