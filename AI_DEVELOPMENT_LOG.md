@@ -835,3 +835,58 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 6. Add a compact inventory/health/hunger HUD and keyboard inventory overlay; ensure UI language comes from persistent settings.
 7. After these foundations are stable, implement generator fuel and bunker-wide powered light state together, with tests proving the powered room light works without the flashlight and shuts off at zero fuel.
 8. Do not claim gameplay integration, visual verification, or feature completion until those behaviors have tests and desktop runtime validation where possible.
+
+
+## Stage: finite generator fuel and bunker ambient power (2026-12-20)
+
+### Pre-development analysis
+- Re-read `TLS rules.txt` and the complete `TLS concept.txt`. The concept identifies generators as a world-light source, separate from the player flashlight, and specifies that lighting is a central rendering system.
+- Inspected the current gameplay update/draw loop in `GameTLS.cs`, `StationInteractionSystem.cs`, `StationRoom.cs`, `GameHud.cs`, and `LightingRenderer.cs`.
+- Found that generator interaction previously set a permanent boolean power flag; no fuel simulation existed.
+- Found that the lighting renderer used a fixed darkness opacity and only received the flashlight cone, so generator state could not affect bunker illumination independently.
+
+### Implemented
+- Added `Project1/Systems/GeneratorPowerSystem.cs`:
+  - 900-second initial fuel reserve.
+  - Explicit start/stop and powered state.
+  - Fuel drains only while running.
+  - Generator shuts down at zero fuel and cannot restart when empty.
+  - Input validation for invalid time/fuel values.
+- Integrated the generator into `StationInteractionSystem`:
+  - Generator interaction starts/restarts the generator only if fuel remains.
+  - Radio progression is restored when the generator restarts.
+  - Empty fuel reports a clear in-game message.
+- Integrated generator update into the active gameplay loop in `GameTLS.cs`:
+  - Menus and radio tuning return before the gameplay simulation, so generator fuel pauses in those states.
+  - When fuel reaches zero, room power is disabled, radio progression power is updated, and the gameplay music mix returns to the offline level.
+  - Loading a checkpoint with power restored currently starts the generator with a fresh 900-second reserve. Remaining fuel is not yet part of checkpoint data; this is a known persistence limitation.
+- Extended `LightingRenderer.Render` with validated per-frame darkness opacity.
+  - Powered bunker ambient illumination reduces darkness opacity from 0.86 to 0.48.
+  - The powered ambient state is global across station rooms and does not depend on flashlight charge or toggle state.
+  - Flashlight cone rendering remains separate and unchanged.
+- Added generator powered/fuel percentage to the gameplay HUD.
+- Added `Project1.Tests/GeneratorPowerSystemTests.cs` covering start, idle fuel preservation, drain, shutdown, restart, and invalid values.
+
+### Verification
+- Previous survival/inventory foundation CI completed successfully:
+  - .NET CI run 50632534002: success.
+  - Lighting tests run 50632534136: success.
+- The current generator/lighting integration commit requires its own CI run before a pass can be claimed.
+- Desktop runtime verification of the actual ambient-light appearance is not available in this environment.
+
+### Known limitations
+- Fuel remaining is not yet serialized. A checkpoint that records restored power reloads with a full 900-second generator reserve. The next save-format stage must add fuel seconds to TLS_SAVE_3 and preserve TLS_SAVE_1/TLS_SAVE_2 compatibility.
+- Current generator illumination is a global ambient brightness change, not individual spatial lamp pools or fixtures. It satisfies independent bunker-wide powered illumination as a first implementation; per-fixture light sources can follow when room lamp definitions are available.
+- The survival model and inventory remain independent of GameTLS and are not yet shown/used in gameplay.
+- Player animation and new sprite art remain outstanding.
+- Gameplay localization remains English outside title/settings.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check .NET CI and lighting tests for the latest branch head. Inspect logs and fix any failures.
+2. Inspect `SaveManager.cs`, all save tests, and `GameTLS.SaveGame/LoadGame` call sites.
+3. Add TLS_SAVE_3 with generator fuel seconds, HP, hunger, five carried slots, dedicated flashlight slot, and equipment slots. Keep TLS_SAVE_1 and TLS_SAVE_2 loading compatible with safe defaults.
+4. Validate every enum, quantity, slot compatibility, finite numeric value, room coordinate, and generator fuel bound before applying a snapshot. Invalid files must not partially mutate live state.
+5. Wire `PlayerSurvivalState` and `PlayerInventory` into the active gameplay session. Pause hunger drain during title/pause/radio/cutscene states; ensure the state is not duplicated.
+6. Add tests for TLS_SAVE_3 round-trip, legacy migration, malformed enums, slot incompatibility, invalid quantities, and fuel boundaries.
+7. After persistence is stable, add inventory overlay and HP/hunger HUD with keyboard navigation and localization.
+8. Do not claim per-fixture lamp pools, remaining-fuel persistence, or desktop visual verification until implemented and verified.
