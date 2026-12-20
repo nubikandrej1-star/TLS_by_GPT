@@ -28,6 +28,7 @@ namespace The_Last_Signal
         private readonly StationProgressionState _progression = new();
         private StationInteractionSystem _interactionSystem = default!;
         private readonly RadioSystem _radio = new RadioSystem();
+        private readonly FlashlightSystem _flashlight = new FlashlightSystem();
         private RadioAudioSystem? _radioAudio;
         private KeyboardState _previousKeyboard;
         private string _message = "You are alone. Find out why the station went silent.";
@@ -256,6 +257,16 @@ namespace The_Last_Signal
             if (Pressed(keyboard, Keys.Escape))
                 Exit();
 
+            if (Pressed(keyboard, Keys.T))
+            {
+                if (_flashlight.Toggle())
+                    SetMessage(_flashlight.IsOn ? "Flashlight on." : "Flashlight off.", 1.2f);
+                else
+                    SetMessage("The flashlight battery is empty.", 1.8f);
+            }
+
+            _flashlight.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+
             if (Pressed(keyboard, Keys.F5)) SaveGame();
             if (Pressed(keyboard, Keys.F9)) LoadGame();
 
@@ -390,11 +401,11 @@ namespace The_Last_Signal
                     _player.Draw(batch);
                 },
                 new NumericsVector2(playerCenter.X, playerCenter.Y),
-                lightRadius: 190f,
+                lightRadius: Math.Max(1f, _flashlight.LightRadius),
                 blockers: room.GetLightBlockers(),
                 worldScale: worldScale,
                 coneDirectionRadians: MathF.Atan2(_player.FacingDirection.Y, _player.FacingDirection.X),
-                coneHalfAngleRadians: MathF.PI / 3f,
+                coneHalfAngleRadians: _flashlight.ConeHalfAngle,
                 worldOffset: new Vector2(gameViewport.X, gameViewport.Y));
 
             _hud.Draw(
@@ -413,7 +424,10 @@ namespace The_Last_Signal
                     _progression.GameCompleted,
                     _message,
                     _messageTime,
-                    _visualTime));
+                    _visualTime,
+                    _flashlight.Battery,
+                    _flashlight.IsOn,
+                    _flashlight.IsIlluminating));
 
             if (_menuOpen)
             {
