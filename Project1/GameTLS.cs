@@ -28,6 +28,9 @@ namespace The_Last_Signal
         private readonly StationProgressionState _progression = new();
         private StationInteractionSystem _interactionSystem = default!;
         private readonly RadioSystem _radio = new RadioSystem();
+        private readonly InventoryComponent _inventory = new();
+        private bool _inventoryOpen;
+        private int _selectedInventorySlot;
         private RadioAudioSystem? _radioAudio;
         private KeyboardState _previousKeyboard;
         private string _message = "You are alone. Find out why the station went silent.";
@@ -82,7 +85,7 @@ namespace The_Last_Signal
 
             _interactionSystem = new StationInteractionSystem(
                 _rooms, _radio, _radioAudio, _progression, SetMessage,
-                volume => MediaPlayer.Volume = volume);
+                volume => MediaPlayer.Volume = volume, _inventory);
 
             string saveDirectory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -146,6 +149,46 @@ namespace The_Last_Signal
                     _previousMouse,
                     GraphicsDevice.Viewport.Width,
                     GraphicsDevice.Viewport.Height);
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
+            if (_inventoryOpen)
+            {
+                if (Pressed(keyboard, Keys.I) || Pressed(keyboard, Keys.Escape))
+                    _inventoryOpen = false;
+                else
+                {
+                    for (int i = 0; i < InventoryComponent.Capacity; i++)
+                        if (Pressed(keyboard, (Keys)((int)Keys.D1 + i))) _selectedInventorySlot = i;
+                    if (Pressed(keyboard, Keys.F))
+                    {
+                        if (_inventory.GetEquipped(EquipmentSlot.Flashlight) != null && _inventory.TryUnequip(EquipmentSlot.Flashlight))
+                            SetMessage("Flashlight moved to inventory.");
+                        else if (_inventory.TryEquip(_selectedInventorySlot, EquipmentSlot.Flashlight))
+                            SetMessage("Flashlight equipped.");
+                        else SetMessage("Selected item is not compatible with the flashlight slot.");
+                    }
+                    if (Pressed(keyboard, Keys.R))
+                    {
+                        if (_inventory.GetEquipped(EquipmentSlot.Radio) != null && _inventory.TryUnequip(EquipmentSlot.Radio))
+                            SetMessage("Radio moved to inventory.");
+                        else if (_inventory.TryEquip(_selectedInventorySlot, EquipmentSlot.Radio))
+                            SetMessage("Radio equipped.");
+                        else SetMessage("Selected item is not compatible with the radio slot.");
+                    }
+                }
+                _previousKeyboard = keyboard;
+                _previousMouse = mouse;
+                base.Update(gameTime);
+                return;
+            }
+
+            if (Pressed(keyboard, Keys.I))
+            {
+                _inventoryOpen = true;
                 _previousKeyboard = keyboard;
                 _previousMouse = mouse;
                 base.Update(gameTime);
