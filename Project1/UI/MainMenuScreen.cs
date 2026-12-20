@@ -99,7 +99,7 @@ namespace TLS.UI
             {
                 int bandWidth = width - band * width / 10;
                 batch.Draw(_pixel, new Rectangle((width - bandWidth) / 2, horizonY - 18 + band * 5,
-                    bandWidth, 1), new Color(61, 105, 91, (byte)(28 - band * 3)));
+                    bandWidth, 1), new Color(61, 105, 91, 28 - band * 3));
             }
             for (int i = 0; i < 18; i++)
             {
