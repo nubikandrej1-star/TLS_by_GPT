@@ -4,14 +4,14 @@ using Microsoft.Xna.Framework.Audio;
 namespace TLS.Systems
 {
     /// <summary>
-    /// Original procedural ambient score for The Last Signal.
-    /// A slow D-minor harmonic bed, sparse bell-like signal motif, and restrained radio noise
-    /// replace the former licensed song asset without importing third-party music.
+    /// Original procedural ambient score composed for The Last Signal.
+    /// A slow 6/8 pulse, hollow E-minor harmony, distant metallic motif and restrained
+    /// shortwave texture create tension without relying on an external music asset.
     /// </summary>
     public sealed class MainMenuMusic : IDisposable
     {
         private const int SampleRate = 22050;
-        private const int DurationSeconds = 40;
+        private const int DurationSeconds = 48;
         private readonly SoundEffect _composition;
         private SoundEffectInstance? _instance;
         private bool _disposed;
@@ -87,65 +87,91 @@ namespace TLS.Systems
         private static SoundEffect CreateComposition()
         {
             const int channels = 2;
+            const double barSeconds = 4.0;
             int sampleCount = SampleRate * DurationSeconds;
             byte[] pcm = new byte[sampleCount * channels * sizeof(short)];
 
-            // Original eight-bar progression: Dm(add9), Bbmaj7, Fmaj7/A, Csus2,
-            // Dm(add9), Gm6, Bbmaj7, Asus4. It resolves softly back into D minor.
+            // Twelve original bars in E minor. The suspended endings deliberately avoid
+            // a fully resolved cadence, leaving the loop with an unsettled, signal-like mood.
             double[][] chords =
             {
-                new[] { 73.416, 110.000, 146.832, 164.814, 220.000 },
-                new[] { 58.270, 116.541, 146.832, 174.614, 220.000 },
-                new[] { 55.000, 87.307, 130.813, 174.614, 220.000 },
-                new[] { 65.406, 98.000, 146.832, 196.000, 293.665 },
-                new[] { 73.416, 110.000, 146.832, 164.814, 220.000 },
-                new[] { 73.416, 110.000, 130.813, 174.614, 220.000 },
-                new[] { 58.270, 116.541, 146.832, 174.614, 220.000 },
-                new[] { 55.000, 82.407, 123.471, 164.814, 220.000 }
+                new[] { 41.203, 61.735, 82.407, 98.000, 123.471 },   // Em(add9)
+                new[] { 43.654, 65.406, 87.307, 103.826, 130.813 },  // F#dim / Em
+                new[] { 36.708, 55.000, 82.407, 110.000, 123.471 },  // D6/A
+                new[] { 32.703, 49.000, 73.416, 98.000, 110.000 },   // Cmaj7
+                new[] { 41.203, 61.735, 82.407, 98.000, 123.471 },
+                new[] { 49.000, 73.416, 98.000, 110.000, 146.832 },  // G6
+                new[] { 36.708, 55.000, 82.407, 98.000, 123.471 },
+                new[] { 32.703, 49.000, 73.416, 92.499, 110.000 },
+                new[] { 41.203, 61.735, 82.407, 98.000, 123.471 },
+                new[] { 43.654, 65.406, 87.307, 103.826, 130.813 },
+                new[] { 36.708, 55.000, 82.407, 110.000, 123.471 },
+                new[] { 41.203, 61.735, 82.407, 92.499, 123.471 }
             };
-            double[] motif = { 293.665, 349.228, 440.000, 392.000, 329.628, 261.626, 293.665, 220.000 };
-            uint noiseState = 0x51A7C3D1u;
+
+            // A sparse, original five-note phrase. Rest positions are intentional.
+            double[] motif = { 493.883, 440.000, 369.994, 329.628, 293.665, 369.994, 0.0, 246.942, 0.0, 329.628, 293.665, 220.000 };
+            double[] motifStarts = { 0.55, 1.72, 2.85, 4.55, 6.05, 7.42, 9.15, 10.45, 13.05, 14.22, 16.55, 18.15 };
+            uint noiseState = 0x6D2B79F5u;
+            double lowPhase = 0.0;
+            double previousNoise = 0.0;
 
             for (int i = 0; i < sampleCount; i++)
             {
                 double t = (double)i / SampleRate;
-                int bar = (int)(t / 5.0) % chords.Length;
-                double barPosition = (t % 5.0) / 5.0;
-                double chordFade = Math.Clamp(Math.Min(barPosition / 0.12, (1.0 - barPosition) / 0.12), 0.0, 1.0);
-                double pad = 0.0;
+                int bar = Math.Min((int)(t / barSeconds), chords.Length - 1);
+                double barPosition = (t % barSeconds) / barSeconds;
+                double edgeFade = Math.Clamp(Math.Min(barPosition / 0.16, (1.0 - barPosition) / 0.16), 0.0, 1.0);
 
+                double pad = 0.0;
                 for (int n = 0; n < chords[bar].Length; n++)
                 {
                     double frequency = chords[bar][n];
-                    double detune = Math.Sin(t * 0.17 + n * 1.7) * 0.18;
-                    double fundamental = Math.Sin(2.0 * Math.PI * (frequency + detune) * t + n * 0.43);
-                    double overtone = Math.Sin(2.0 * Math.PI * frequency * 2.003 * t + n * 0.21);
-                    pad += fundamental * (n == 0 ? 0.15 : 0.082) + overtone * 0.012;
+                    double drift = Math.Sin(t * (0.11 + n * 0.013) + n * 1.91) * 0.11;
+                    double phase = 2.0 * Math.PI * (frequency + drift) * t;
+                    double fundamental = Math.Sin(phase + n * 0.37);
+                    double upperPartial = Math.Sin(phase * 2.002 + n * 0.61);
+                    double breath = 0.78 + 0.22 * Math.Sin(2.0 * Math.PI * 0.047 * t + n * 0.4);
+                    pad += (fundamental * (n == 0 ? 0.13 : 0.064) +
+                        upperPartial * 0.009) * breath;
                 }
 
-                double sub = Math.Sin(2.0 * Math.PI * 36.708 * t) * 0.045;
-                double slowPulse = 0.82 + 0.18 * Math.Sin(2.0 * Math.PI * 0.035 * t);
-                double notePhase = t % 2.5;
-                int noteIndex = ((int)(t / 2.5)) % motif.Length;
-                double noteEnvelope = Math.Exp(-notePhase * 1.15) *
-                    Math.Clamp(notePhase / 0.06, 0.0, 1.0);
-                double bell = Math.Sin(2.0 * Math.PI * motif[noteIndex] * t) *
-                    0.065 * noteEnvelope;
-                double bellOvertone = Math.Sin(2.0 * Math.PI * motif[noteIndex] * 2.01 * t) *
-                    0.012 * noteEnvelope;
+                // Soft low pulse in a dotted-quarter feel, with no percussion transient.
+                double pulsePhase = (t % 2.0) / 2.0;
+                double pulseEnvelope = 0.5 + 0.5 * Math.Cos(2.0 * Math.PI * pulsePhase);
+                double sub = Math.Sin(2.0 * Math.PI * 41.203 * t) * (0.035 + pulseEnvelope * 0.018);
+                double lowDrone = Math.Sin(2.0 * Math.PI * 30.868 * t + Math.Sin(t * 0.09) * 0.3) * 0.028;
 
-                // Deterministic low-level static: no random allocations or runtime audio dependency.
+                double motifSignal = 0.0;
+                for (int n = 0; n < motif.Length; n++)
+                {
+                    if (motif[n] <= 0.0) continue;
+                    double start = motifStarts[n];
+                    double local = t - start;
+                    if (local < 0.0 || local > 2.1) continue;
+                    double attack = Math.Clamp(local / 0.035, 0.0, 1.0);
+                    double decay = Math.Exp(-local * 1.65);
+                    double shimmer = Math.Sin(2.0 * Math.PI * motif[n] * 2.76 * t) * 0.16;
+                    double fundamental = Math.Sin(2.0 * Math.PI * motif[n] * t);
+                    motifSignal += (fundamental * 0.052 + shimmer * 0.013) * attack * decay;
+                }
+
+                // Narrow-band shortwave hiss, smoothed to avoid harsh digital white noise.
                 noiseState = noiseState * 1664525u + 1013904223u;
-                double noise = ((noiseState >> 8) / 16777215.0 - 0.5) * 0.012;
-                double radioGate = 0.5 + 0.5 * Math.Sin(2.0 * Math.PI * 0.071 * t + 1.1);
-                double radio = noise * radioGate;
-                double fadeIn = Math.Clamp(t / 1.8, 0.0, 1.0);
-                double fadeOut = Math.Clamp((DurationSeconds - t) / 2.2, 0.0, 1.0);
-                double sample = (pad * (0.68 + 0.32 * chordFade) * slowPulse +
-                    sub + bell + bellOvertone + radio) * fadeIn * fadeOut * 0.48;
+                double white = ((noiseState >> 8) / 16777215.0 - 0.5) * 0.018;
+                previousNoise += (white - previousNoise) * 0.075;
+                double radioPulse = 0.5 + 0.5 * Math.Sin(2.0 * Math.PI * 0.083 * t + 0.8);
+                double radio = previousNoise * radioPulse;
 
-                // Gentle stereo drift gives the pads width while keeping the central motif focused.
-                double pan = Math.Sin(2.0 * Math.PI * 0.021 * t) * 0.12;
+                // A distant, quiet harmonic overtone slowly moves across the stereo field.
+                double ghost = Math.Sin(2.0 * Math.PI * 164.814 * t + Math.Sin(t * 0.21) * 0.7) *
+                    (0.009 + 0.004 * Math.Sin(t * 0.31));
+                double fadeIn = Math.Clamp(t / 2.4, 0.0, 1.0);
+                double fadeOut = Math.Clamp((DurationSeconds - t) / 2.8, 0.0, 1.0);
+                double sample = (pad * (0.76 + edgeFade * 0.24) + sub + lowDrone +
+                    motifSignal + radio + ghost) * fadeIn * fadeOut * 0.46;
+
+                double pan = Math.Sin(2.0 * Math.PI * 0.017 * t) * 0.17;
                 WriteSample(pcm, i, 0, sample * (1.0 - pan));
                 WriteSample(pcm, i, 1, sample * (1.0 + pan));
             }
