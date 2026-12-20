@@ -38,5 +38,7 @@ namespace TLS.GameData
         public string? JournalBody { get; set; }
         public string? ItemId { get; set; }
         public string? ObjectId { get; set; }
+        public float LightRadius { get; set; }
+        public float LightIntensity { get; set; }
     }
 }

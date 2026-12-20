@@ -1811,3 +1811,42 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 6. Add pure tests for metadata validation, world-position conversion, power-state activation, and multiple light sources. Add renderer-level tests only where the existing GPU test harness can exercise them reliably.
 7. Confirm both .NET and lighting workflows pass. Desktop visual inspection of menu, cutscene, grow lamps, player, and journal remains a separate required verification; do not claim it from CI.
 8. Keep all work on TLS/gpt; never modify another branch.
+
+
+
+## Stage: powered grow-lamp lighting (2026-12-20)
+
+### Pre-development analysis
+- Re-read TLS rules.txt and TLS concept.txt and inspected the current branch before changes. Working branch remains TLS/gpt at 7c620a8e203bb6b872b9b97fe756b6218d80cf6d.
+- Inspected room JSON loading/validation, RoomObject construction, StationRoom power state, the existing geometry-derived light-mask renderer, GameTLS render ordering, and current map-loader/lighting tests.
+- The lighting renderer previously supported one player flashlight cone. Its visibility polygon already respects room blocker geometry and radial attenuation. The renderer composites the resulting mask into the darkness layer before UI rendering.
+- GrowLamp objects existed in Growroom.json but had no power metadata or actual contribution to the lighting mask. Existing world-space coordinates are 640x360 and should remain unchanged.
+
+### Implemented
+- Added optional LightRadius and LightIntensity properties to room-object definitions and runtime room objects.
+- Added strict loader validation: light metadata is permitted only on GrowLamp objects that require power; radius must be finite and between 16 and 240 world units; intensity must be finite and in (0, 0.75].
+- Added immutable RoomLightSource descriptors with room-local center position, radius and intensity. StationRoom builds the descriptors once and exposes them only while PowerRestored is true.
+- Connected active room lights to LightingRenderer through an optional additionalLights argument. Each lamp receives its own full-circle visibility polygon against the same scaled blocker set used by the flashlight.
+- Changed visibility-mask drawing to additive alpha composition so overlapping sources accumulate illumination instead of overwriting one another. The player's flashlight remains a full-intensity directional cone; equipment lights are attenuated by their configured intensity.
+- Configured the Growroom's functioning emergency grow lamp as a powered source (radius 124, intensity 0.42). Updated its inspect text to match its powered emergency ballast. The second fixture remains off at its breaker and does not emit light.
+- GPU resources remain owned by LightingRenderer; room JSON contains only data. Existing room geometry, blockers, flashlight direction/cone, radial falloff, darkness opacity, and UI draw order are preserved.
+
+### Verification
+- Added map-loader tests for valid metadata and rejection of unpowered sources, wrong object types, oversized radius, excessive intensity, and zero intensity.
+- Added StationRoom tests for power-off/power-on transitions, source center calculation, and multiple simultaneous lights.
+- CI on the parent commit 7c620a8e203bb6b872b9b97fe756b6218d80cf6d was green (151 gameplay/save tests and 104 lighting tests). The new tests and renderer changes require fresh CI.
+- Local .NET SDK is unavailable in this environment. Actual GPU rendering and growroom visual balance have not been runtime-tested.
+
+### Known limitations
+- Light sources are currently white because the existing renderer uses a monochrome alpha mask. Colored light requires a deliberate renderer/compositing extension and is not implied by the JSON.
+- Only the first grow lamp is configured as functional; the second remains intentionally switched off in the room narrative.
+- Equipment lights are rebuilt into visibility polygons each frame. If the station adds many more sources, profile caching or a combined mesh may be warranted.
+- Desktop visual inspection is still required to tune the lamp radius/intensity and verify that blockers cast the intended shadows.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check both GitHub Actions workflows for the new TLS/gpt commit and inspect full failure logs if either fails.
+2. Review the growroom with the generator off and on in a desktop runtime. Confirm the powered lamp reveals nearby planters, shadows respect blockers, and the flashlight still behaves directionally.
+3. If runtime visuals are correct, add similarly authored data-driven sources only where the room story supports them. Do not make every decorative fixture emit light.
+4. Consider a reusable editor/debug overlay for visualizing light radii and blocker polygons; keep it disabled in normal gameplay.
+5. Continue the remaining environment pass: floor/wall variation, prop silhouettes, menu/cutscene screenshots at 16:9 and 4:3, and journal pagination.
+6. Keep all work on TLS/gpt; never modify another branch.

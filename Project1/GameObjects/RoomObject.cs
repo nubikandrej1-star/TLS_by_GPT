@@ -42,6 +42,8 @@ namespace TLS.GameObjects
         public string? JournalBody { get; }
         public string? ItemId { get; }
         public string? WorldItemId { get; }
+        public float LightRadius { get; }
+        public float LightIntensity { get; }
 
         public RoomObject(
             RoomObjectType type,
@@ -57,7 +59,9 @@ namespace TLS.GameObjects
             string? worldItemId = null,
             string? journalEntryId = null,
             string? journalTitle = null,
-            string? journalBody = null)
+            string? journalBody = null,
+            float lightRadius = 0f,
+            float lightIntensity = 0f)
         {
             Type = type;
             Bounds = bounds;
@@ -73,6 +77,8 @@ namespace TLS.GameObjects
             BlocksLight = blocksLight;
             ItemId = itemId;
             WorldItemId = worldItemId;
+            LightRadius = lightRadius;
+            LightIntensity = lightIntensity;
         }
     }
 }

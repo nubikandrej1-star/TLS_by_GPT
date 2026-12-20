@@ -721,7 +721,8 @@ namespace The_Last_Signal
                 worldScale: worldScale,
                 coneDirectionRadians: MathF.Atan2(_player.FacingDirection.Y, _player.FacingDirection.X),
                 coneHalfAngleRadians: _flashlight.ConeHalfAngle,
-                worldOffset: new Vector2(gameViewport.X, gameViewport.Y));
+                worldOffset: new Vector2(gameViewport.X, gameViewport.Y),
+                additionalLights: room.GetActiveLightSources());
 
             _hud.Draw(
                 _spriteBatch,

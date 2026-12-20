@@ -145,6 +145,13 @@ namespace TLS.GameData
                     return false;
                 }
 
+                bool hasLightMetadata = item.LightRadius != 0f || item.LightIntensity != 0f;
+                if (hasLightMetadata &&
+                    (type != RoomObjectType.GrowLamp || !item.RequiresPower ||
+                     !float.IsFinite(item.LightRadius) || item.LightRadius < 16f || item.LightRadius > 240f ||
+                     !float.IsFinite(item.LightIntensity) || item.LightIntensity <= 0f || item.LightIntensity > 0.75f))
+                    return false;
+
                 bool hasJournalMetadata =
                     !string.IsNullOrWhiteSpace(item.JournalEntryId) ||
                     !string.IsNullOrWhiteSpace(item.JournalTitle) ||

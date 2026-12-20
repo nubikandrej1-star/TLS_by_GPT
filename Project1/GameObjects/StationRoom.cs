@@ -16,6 +16,7 @@ namespace TLS.GameObjects
         private readonly List<string> _worldItemIds = new();
         private readonly Texture2D _pixel;
         private readonly IReadOnlyList<PolygonBlocker> _lightBlockers;
+        private readonly IReadOnlyList<RoomLightSource> _poweredLightSources;
 
         public const int RoomWidth = 640;
         public const int RoomHeight = 360;
@@ -53,12 +54,27 @@ namespace TLS.GameObjects
                     worldItemId,
                     item.JournalEntryId,
                     item.JournalTitle,
-                    item.JournalBody);
+                    item.JournalBody,
+                    item.LightRadius,
+                    item.LightIntensity);
                 _objects.Add(roomObject);
                 _allObjects.Add(roomObject);
                 if (worldItemId != null)
                     _worldItemIds.Add(worldItemId);
             }
+
+            var lightSources = new List<RoomLightSource>();
+            foreach (RoomObject obj in _allObjects)
+            {
+                if (obj.Type != RoomObjectType.GrowLamp || !obj.RequiresPower || obj.LightRadius <= 0f || obj.LightIntensity <= 0f)
+                    continue;
+
+                lightSources.Add(new RoomLightSource(
+                    new NumericsVector2(obj.Bounds.Center.X, obj.Bounds.Center.Y),
+                    obj.LightRadius,
+                    obj.LightIntensity));
+            }
+            _poweredLightSources = lightSources.AsReadOnly();
 
             // Room geometry is immutable after construction; build blocker polygons once
             // instead of allocating and validating them on every rendered frame.
@@ -66,6 +82,10 @@ namespace TLS.GameObjects
         }
 
         public void SetPower(bool restored) => PowerRestored = restored;
+
+        /// <summary>Returns local equipment lights only while station power is restored.</summary>
+        public IReadOnlyList<RoomLightSource> GetActiveLightSources() =>
+            PowerRestored ? _poweredLightSources : Array.Empty<RoomLightSource>();
 
         public bool TryRemoveObject(RoomObject target) => _objects.Remove(target);
 

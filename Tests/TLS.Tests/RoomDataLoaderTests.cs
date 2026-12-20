@@ -195,6 +195,48 @@ public sealed class RoomDataLoaderTests : IDisposable
         Assert.Single(warnings);
     }
 
+
+    [Fact]
+    public void LoadMap_PreservesValidPoweredGrowLampLightMetadata()
+    {
+        File.WriteAllText(Path.Combine(Rooms, "RoomA.json"),
+            """{"name":"Growroom","objectsFile":"RoomA.json"}""");
+        File.WriteAllText(Path.Combine(Objects, "RoomA.json"),
+            """[{"type":"GrowLamp","x":80,"y":60,"width":200,"height":16,"requiresPower":true,"lightRadius":124,"lightIntensity":0.42}]""");
+        WriteMap("RoomA.json");
+
+        var rooms = RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!);
+        var lamp = Assert.Single(Assert.Single(rooms).Objects);
+
+        Assert.Equal(124f, lamp.LightRadius);
+        Assert.Equal(0.42f, lamp.LightIntensity, 3);
+        Assert.True(lamp.RequiresPower);
+    }
+
+    [Theory]
+    [InlineData("GrowLamp", false, 124f, 0.42f)]
+    [InlineData("Shelf", true, 124f, 0.42f)]
+    [InlineData("GrowLamp", true, 300f, 0.42f)]
+    [InlineData("GrowLamp", true, 124f, 0.9f)]
+    [InlineData("GrowLamp", true, 124f, 0f)]
+    public void LoadMap_RejectsInvalidLightSourceMetadata(
+        string type, bool requiresPower, float radius, float intensity)
+    {
+        File.WriteAllText(Path.Combine(Rooms, "RoomA.json"),
+            """{"name":"Growroom","objectsFile":"RoomA.json"}""");
+        string objectJson = "[{\"type\":\"" + type +
+            "\",\"x\":80,\"y\":60,\"width\":200,\"height\":16," +
+            "\"requiresPower\":" + requiresPower.ToString().ToLowerInvariant() +
+            ",\"lightRadius\":" + radius.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+            ",\"lightIntensity\":" + intensity.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}]";
+        File.WriteAllText(Path.Combine(Objects, "RoomA.json"), objectJson);
+        WriteMap("RoomA.json");
+        var warnings = new System.Collections.Generic.List<string>();
+
+        Assert.Empty(RoomDataLoader.LoadMap(MapFile, Rooms, Objects, null!, warnings.Add));
+        Assert.Single(warnings);
+    }
+
     private void WriteMap(params string[] roomFiles)
     {
         string roomsJson = string.Join(", ", roomFiles.Select(file => $"\"{file}\""));

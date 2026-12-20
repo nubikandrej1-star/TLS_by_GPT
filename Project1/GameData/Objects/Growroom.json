@@ -94,7 +94,10 @@
     "colorR": 67,
     "colorG": 83,
     "colorB": 72,
-    "interactionText": "The grow lamp is still connected, but its ballast has burned out."
+    "requiresPower": true,
+    "lightRadius": 124,
+    "lightIntensity": 0.42,
+    "interactionText": "The ballast is worn, but its emergency circuit still holds. It only glows when the generator is running."
   },
   {
     "type": "GrowLamp",

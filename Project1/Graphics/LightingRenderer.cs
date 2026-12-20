@@ -101,7 +101,8 @@ public sealed class LightingRenderer : IDisposable
         float coneDirectionRadians = 0f,
         float coneHalfAngleRadians = MathF.PI,
         Microsoft.Xna.Framework.Vector2 worldOffset = default,
-        float darknessOpacity = DefaultDarknessOpacity)
+        float darknessOpacity = DefaultDarknessOpacity,
+        IReadOnlyList<RoomLightSource>? additionalLights = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -145,7 +146,27 @@ public sealed class LightingRenderer : IDisposable
             visibilityPolygon,
             scaledLightPosition,
             lightRadius * worldScale,
-            coneHalfAngleRadians >= MathF.PI - 0.0001f);
+            coneHalfAngleRadians >= MathF.PI - 0.0001f,
+            intensity: 1f);
+
+        if (additionalLights != null)
+        {
+            foreach (RoomLightSource source in additionalLights)
+            {
+                if (!float.IsFinite(source.Position.X) || !float.IsFinite(source.Position.Y) ||
+                    !float.IsFinite(source.Radius) || source.Radius <= 0f ||
+                    !float.IsFinite(source.Intensity) || source.Intensity <= 0f || source.Intensity > 1f)
+                    throw new ArgumentException("Additional light sources must have finite positions, positive radii and intensity in (0, 1].", nameof(additionalLights));
+
+                NumericsVector2 sourcePosition = source.Position * worldScale +
+                    new NumericsVector2(worldOffset.X, worldOffset.Y);
+                float scaledRadius = source.Radius * worldScale;
+                IReadOnlyList<NumericsVector2> sourcePolygon = LightProfileMaskBuilder.BuildCone(
+                    sourcePosition, scaledRadius, scaledBlockers, 0f, MathF.PI);
+                DrawVisibilityPolygon(sourcePolygon, sourcePosition, scaledRadius,
+                    closeLoop: true, intensity: source.Intensity);
+            }
+        }
 
         _graphicsDevice.SetRenderTarget(_darknessTarget);
         _graphicsDevice.Clear(Color.Transparent);
@@ -240,7 +261,8 @@ public sealed class LightingRenderer : IDisposable
         IReadOnlyList<NumericsVector2> polygon,
         NumericsVector2 origin,
         float radius,
-        bool closeLoop)
+        bool closeLoop,
+        float intensity)
     {
         if (polygon.Count < 2)
             return;
@@ -256,7 +278,7 @@ public sealed class LightingRenderer : IDisposable
             vertices.Capacity = requiredCapacity;
 
         var center = new VertexPositionColor(
-            new Vector3(origin.X, origin.Y, 0f), Color.White);
+            new Vector3(origin.X, origin.Y, 0f), new Color(255, 255, 255, (int)MathF.Round(255f * intensity)));
 
         // Flashlight visibility is an open arc. Closing it creates a false
         // triangle behind the player and illuminates the region outside the cone.
@@ -266,16 +288,16 @@ public sealed class LightingRenderer : IDisposable
             NumericsVector2 first = polygon[i];
             NumericsVector2 second = polygon[(i + 1) % polygon.Count];
 
-            VertexPositionColor firstInner = GetRingVertex(first, origin, radius, FalloffRingFractions[0]);
-            VertexPositionColor secondInner = GetRingVertex(second, origin, radius, FalloffRingFractions[0]);
+            VertexPositionColor firstInner = GetRingVertex(first, origin, radius, FalloffRingFractions[0], intensity);
+            VertexPositionColor secondInner = GetRingVertex(second, origin, radius, FalloffRingFractions[0], intensity);
             AddTriangle(vertices, center, firstInner, secondInner);
 
             for (int ring = 0; ring < FalloffRingFractions.Length - 1; ring++)
             {
-                VertexPositionColor firstInnerRing = GetRingVertex(first, origin, radius, FalloffRingFractions[ring]);
-                VertexPositionColor secondInnerRing = GetRingVertex(second, origin, radius, FalloffRingFractions[ring]);
-                VertexPositionColor firstOuterRing = GetRingVertex(first, origin, radius, FalloffRingFractions[ring + 1]);
-                VertexPositionColor secondOuterRing = GetRingVertex(second, origin, radius, FalloffRingFractions[ring + 1]);
+                VertexPositionColor firstInnerRing = GetRingVertex(first, origin, radius, FalloffRingFractions[ring], intensity);
+                VertexPositionColor secondInnerRing = GetRingVertex(second, origin, radius, FalloffRingFractions[ring], intensity);
+                VertexPositionColor firstOuterRing = GetRingVertex(first, origin, radius, FalloffRingFractions[ring + 1], intensity);
+                VertexPositionColor secondOuterRing = GetRingVertex(second, origin, radius, FalloffRingFractions[ring + 1], intensity);
 
                 AddTriangle(vertices, firstInnerRing, firstOuterRing, secondOuterRing);
                 AddTriangle(vertices, firstInnerRing, secondOuterRing, secondInnerRing);
@@ -288,7 +310,7 @@ public sealed class LightingRenderer : IDisposable
         try
         {
             _graphicsDevice.RasterizerState = RasterizerState.CullNone;
-            _graphicsDevice.BlendState = BlendState.Opaque;
+            _graphicsDevice.BlendState = BlendState.Additive;
 
             if (_visibilityMesh.Length < vertices.Count)
                 Array.Resize(ref _visibilityMesh, vertices.Count);
@@ -315,16 +337,17 @@ public sealed class LightingRenderer : IDisposable
         NumericsVector2 boundaryPoint,
         NumericsVector2 origin,
         float radius,
-        float ringFraction)
+        float ringFraction,
+        float intensity)
     {
         NumericsVector2 ray = boundaryPoint - origin;
         float distance = ray.Length();
         if (distance <= 1e-5f)
-            return new VertexPositionColor(new Vector3(origin.X, origin.Y, 0f), Color.White);
+            return new VertexPositionColor(new Vector3(origin.X, origin.Y, 0f), new Color(255, 255, 255, (int)MathF.Round(255f * intensity)));
 
         float ringDistance = MathF.Min(distance, radius * ringFraction);
         NumericsVector2 position = origin + ray / distance * ringDistance;
-        byte alpha = (byte)MathF.Round(GetRadialFalloffAlpha(ringDistance, radius) * 255f);
+        byte alpha = (byte)MathF.Round(GetRadialFalloffAlpha(ringDistance, radius) * intensity * 255f);
         return new VertexPositionColor(
             new Vector3(position.X, position.Y, 0f),
             new Color(255, 255, 255, (int)alpha));
