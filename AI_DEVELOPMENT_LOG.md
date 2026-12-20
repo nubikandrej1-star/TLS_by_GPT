@@ -1100,3 +1100,39 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Only then consider replacing per-frame `SortedSet<float>` allocation with a reusable scratch buffer and deterministic sort/deduplication. Ensure scratch storage is not shared across concurrent renderers.
 5. Profile the desktop build before and after any geometry-builder optimization; report measured allocations/frame and frame time rather than guessed performance.
 6. Keep all changes on `TLS/gpt`; do not alter other branches.
+
+
+## Stage: pooled visibility-angle buffers (2026-12-20)
+
+### Pre-development analysis
+- Re-read `TLS rules.txt` and the complete `TLS concept.txt`. The concept identifies the flashlight cone and dynamic 2D shadows as central systems, so the optimization preserves ray sampling and polygon occlusion behavior.
+- Re-read the development log and inspected the active `TLS/gpt` branch, `LightingGeometry.cs`, `LightingGeometryTests.cs`, and the lighting test workflow.
+- Confirmed that the previous renderer-buffer optimization was committed, but its dedicated CI runs were still executing when this stage began.
+- Identified that `Build()` and `BuildCone()` allocated a tree-based `SortedSet<float>` every call to sort and deduplicate ray angles. Each inserted angle also required a tree node. Both methods also allocated a fresh point list, which remains necessary for their current public return type.
+
+### Implemented
+- Replaced per-call `SortedSet<float>` instances with temporary float arrays rented from `ArrayPool<float>.Shared`.
+- Precomputed safe upper bounds from base-ray count and blocker vertex count, filled the rented arrays, sorted the populated range, and compacted exact duplicate angles in place.
+- Returned pooled arrays in `finally` blocks so they are returned even if ray processing throws.
+- Added a shared blocker validation/counting pass that rejects null entries and computes buffer capacity with checked arithmetic.
+- Preserved normalized circular angles, signed cone-relative angles, base ray sampling, blocker vertex epsilon samples, blocker ray intersections, and the existing `IReadOnlyList<Vector2>` return contract.
+- Added tests for cone endpoints across the -PI/PI angle wrap and for an origin inside a blocker.
+
+### Verification
+- Existing lighting tests cover base rays, blocker-vertex samples, cone boundaries, behind-player exclusion, blocker occlusion, and light origins inside blockers.
+- Added two targeted regression tests for angle-wrap endpoints and blocked light origins.
+- Source-level review confirms pooled arrays are returned in `finally` and only the populated array range is sorted.
+- CI for this stage must complete before the implementation can be called build/test verified. Desktop MonoGame runtime profiling is not available here; no measured FPS or allocation-rate improvement is claimed.
+
+### Known limitations
+- The builder still allocates the returned point list because callers consume an independent `IReadOnlyList<Vector2>`; changing this requires a carefully designed ownership or destination-buffer API.
+- The visibility ray loop still checks every blocker for every sample. Spatial acceleration should be considered only after representative profiling.
+- Exact float equality is used for deduplication, matching the prior `SortedSet<float>` behavior; no tolerance-based merging was introduced.
+- Runtime shadow silhouettes and flashlight behavior remain unverified in a desktop MonoGame session.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check .NET CI and Lighting Tests for the current `TLS/gpt` head. Inspect logs and resolve any build/test failures before further changes.
+2. Compare output equivalence for the old sorted-set and new pooled-array implementations using deterministic fixtures, especially coincident vertex angles and vertices near the circular 0/TAU seam.
+3. Review `LightingRenderer.Render()` call patterns to determine whether an explicit reusable output-buffer API would remove the remaining point-list allocations without exposing mutable shared state.
+4. Add allocation benchmarks for representative station-room blocker counts before considering spatial indexing or ray-loop changes.
+5. Keep all changes on `TLS/gpt`; preserve the concept's cone flashlight and dynamic shadow behavior.
