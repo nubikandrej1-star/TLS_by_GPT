@@ -18,6 +18,8 @@ namespace The_Last_Signal
         public bool TerminalRead { get; }
         public bool SignalHeard { get; }
         public bool GameCompleted { get; }
+        public float FlashlightBattery { get; }
+        public bool FlashlightOn { get; }
 
         public SaveData(
             int roomIndex,
@@ -25,7 +27,9 @@ namespace The_Last_Signal
             bool powerRestored,
             bool terminalRead,
             bool signalHeard,
-            bool gameCompleted)
+            bool gameCompleted,
+            float flashlightBattery = 100f,
+            bool flashlightOn = false)
         {
             RoomIndex = roomIndex;
             PlayerPosition = playerPosition;
@@ -33,6 +37,8 @@ namespace The_Last_Signal
             TerminalRead = terminalRead;
             SignalHeard = signalHeard;
             GameCompleted = gameCompleted;
+            FlashlightBattery = flashlightBattery;
+            FlashlightOn = flashlightOn;
         }
     }
 
@@ -42,8 +48,9 @@ namespace The_Last_Signal
     /// </summary>
     public static class SaveManager
     {
-        private const string SaveHeader = "TLS_SAVE_1";
-        private const int ExpectedLineCount = 8;
+        private const string SaveHeader = "TLS_SAVE_2";
+        private const string LegacySaveHeader = "TLS_SAVE_1";
+        private const int ExpectedLineCount = 10;
 
         public static bool TrySave(
             string path,
@@ -89,6 +96,8 @@ namespace The_Last_Signal
                     writer.WriteLine(data.TerminalRead.ToString());
                     writer.WriteLine(data.SignalHeard.ToString());
                     writer.WriteLine(data.GameCompleted.ToString());
+                    writer.WriteLine(data.FlashlightBattery.ToString("R", CultureInfo.InvariantCulture));
+                    writer.WriteLine(data.FlashlightOn.ToString());
 
                     writer.Flush();
                     stream.Flush(true);
@@ -150,7 +159,9 @@ namespace The_Last_Signal
                 }
 
                 string[] lines = File.ReadAllLines(path);
-                if (lines.Length != ExpectedLineCount || lines[0] != SaveHeader)
+                bool legacy = lines.Length == 8 && lines[0] == LegacySaveHeader;
+                bool current = lines.Length == ExpectedLineCount && lines[0] == SaveHeader;
+                if (!legacy && !current)
                 {
                     errorMessage = "Save file is invalid or incompatible.";
                     return false;
@@ -168,13 +179,25 @@ namespace The_Last_Signal
                     return false;
                 }
 
+                float flashlightBattery = 100f;
+                bool flashlightOn = false;
+                if (current &&
+                    (!float.TryParse(lines[8], NumberStyles.Float, CultureInfo.InvariantCulture, out flashlightBattery) ||
+                     !bool.TryParse(lines[9], out flashlightOn)))
+                {
+                    errorMessage = "Save file contains invalid flashlight data.";
+                    return false;
+                }
+
                 SaveData candidate = new SaveData(
                     roomIndex,
                     new Vector2(x, y),
                     powerRestored,
                     terminalRead,
                     signalHeard,
-                    gameCompleted);
+                    gameCompleted,
+                    flashlightBattery,
+                    flashlightOn);
 
                 if (!IsValid(candidate, roomCount, playerWidth, playerHeight))
                 {
@@ -206,6 +229,9 @@ namespace The_Last_Signal
                 return false;
 
             if (data.RoomIndex < 0 || data.RoomIndex >= roomCount)
+                return false;
+
+            if (!float.IsFinite(data.FlashlightBattery) || data.FlashlightBattery < 0f || data.FlashlightBattery > 100f || (data.FlashlightOn && data.FlashlightBattery <= 0f))
                 return false;
 
             // These progression flags are only reachable in this order in chapter one.
