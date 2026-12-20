@@ -1913,3 +1913,28 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 2. In a desktop runtime, inspect Growroom before and after generator restoration: only the first grow lamp should appear emissive, and only it should contribute a room light.
 3. Continue the environment pass by reviewing room prop silhouettes and the consistency between interaction text, power state, and rendered appearance.
 4. Keep all changes on TLS/gpt and do not alter other branches.
+
+
+## Stage: powered equipment visual-state audit (2026-12-20)
+
+### Pre-development analysis
+- Rechecked the previous commit CI: lighting geometry/rendering workflow passed; .NET CI was still in progress at the latest status check.
+- Audited all eight room object JSON files and the StationRoom render branches against RequiresPower metadata.
+- Found the same class of visual-state bug beyond grow lamps: Terminal and Radio rendering used room-wide PowerRestored directly. Both objects in the current map explicitly require power, but future unpowered/non-power-dependent instances of those types would incorrectly appear active whenever station power was restored.
+
+### Implemented
+- Updated Terminal and Radio appearance to use RoomObject.IsPoweredByStation(PowerRestored), aligning their emissive/active color with each object's explicit RequiresPower setting.
+- Added tests confirming Terminal and Radio equipment remains inactive without station power and activates when station power is restored.
+- No room JSON values or story text were changed; current map behavior remains the same while object-level power semantics are now consistent.
+
+### Verification
+- Source inspection confirms GrowLamp, Terminal, and Radio rendering now share the object-level power predicate.
+- Focused unit tests cover both Terminal and Radio power transitions. GitHub Actions will verify the updated project after push.
+- Local .NET SDK and desktop runtime remain unavailable; no local build or live visual validation is claimed.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Verify both CI workflows for this commit.
+2. Inspect Terminal, Radio, and GrowLamp visuals with station power off/on in a desktop runtime.
+3. Continue auditing power-dependent prop rendering against RequiresPower in room data.
+4. Avoid broad visual changes until a live screenshot pass is possible.
+5. Keep all repository changes on TLS/gpt only.

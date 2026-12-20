@@ -10,6 +10,21 @@ namespace TheLastSignal.Tests;
 public sealed class RoomLightSourceTests
 {
     [Theory]
+    [InlineData(RoomObjectType.Terminal)]
+    [InlineData(RoomObjectType.Radio)]
+    public void PowerDependentEquipmentTypesRequireExplicitPowerFlag(RoomObjectType type)
+    {
+        var equipment = new RoomObject(
+            type,
+            new Microsoft.Xna.Framework.Rectangle(0, 0, 40, 20),
+            Microsoft.Xna.Framework.Color.White,
+            requiresPower: true);
+
+        Assert.False(equipment.IsPoweredByStation(false));
+        Assert.True(equipment.IsPoweredByStation(true));
+    }
+
+    [Theory]
     [InlineData(true, false, false)]
     [InlineData(true, true, true)]
     [InlineData(false, false, false)]

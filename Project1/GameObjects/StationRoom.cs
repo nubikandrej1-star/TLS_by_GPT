@@ -184,9 +184,13 @@ namespace TLS.GameObjects
                 else if (obj.Type == RoomObjectType.Generator)
                     color = PowerRestored ? new Color(85, 145, 105) : new Color(105, 91, 72);
                 else if (obj.Type == RoomObjectType.Terminal)
-                    color = PowerRestored ? new Color(60, 130, 145) : new Color(40, 48, 52);
+                    color = obj.IsPoweredByStation(PowerRestored)
+                        ? new Color(60, 130, 145)
+                        : new Color(40, 48, 52);
                 else if (obj.Type == RoomObjectType.Radio)
-                    color = PowerRestored ? new Color(100, 115, 122) : new Color(55, 58, 62);
+                    color = obj.IsPoweredByStation(PowerRestored)
+                        ? new Color(100, 115, 122)
+                        : new Color(55, 58, 62);
                 else if (obj.Type == RoomObjectType.Item)
                     color = new Color(184, 157, 103);
 
