@@ -1062,3 +1062,41 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Profile `LightingRenderer.Render()` and `LightProfileMaskBuilder.BuildCone()` before optimizing further. Prefer reusable buffers or a scale-aware geometry API over caching visibility results that depend on player position.
 5. Launch the desktop game when available and visually inspect the HUD, inventory drawer, world bounds, atmosphere pass, lighting, and pause/game-over layering.
 6. Preserve the concept's atmosphere, room interactions, save compatibility, and UI-after-lighting render order.
+
+
+## Stage: lighting renderer allocation reduction (2026-12-20)
+
+### Pre-development analysis
+- Re-read `TLS rules.txt` and the complete `TLS concept.txt`; the work preserves the atmospheric 2D lighting approach and avoids changing the game's internal coordinate system.
+- Read the existing development log and compared it with the current `TLS/gpt` source and GitHub Actions runs.
+- Confirmed the previous HUD/viewport and static room-blocker changes passed both .NET CI run #175 and lighting workflow run #170 on commit `4511ada6be6398cea0480544c1dc872cd31d94fc`.
+- Inspected `LightingRenderer.Render()`, `DrawVisibilityPolygon()`, `LightProfileMaskBuilder.BuildCone()`, `PolygonBlocker`, and `StationRoom.GetLightBlockers()`.
+- Identified recurring allocations in the render loop: every frame recreated transformed blocker polygons and their vertex arrays even though StationRoom returns stable read-only blocker collections; every visibility pass also created a new mesh list and a new vertex array with `ToArray()`.
+- The visibility builder still creates angle and point collections per frame. This stage deliberately avoids changing its geometry algorithm until allocation profiling and test coverage justify a larger change.
+
+### Implemented
+- Added transformed-blocker caching in `LightingRenderer` for stable `ReadOnlyCollection<PolygonBlocker>` inputs. Cache keys include source collection identity, world scale, and world offset.
+- Arbitrary caller-owned mutable collections are still transformed on each call, avoiding stale geometry if a caller mutates a collection in place.
+- Added a reusable vertex list and retained mesh array for visibility polygon drawing. The list is cleared and reused; the array grows only when the required mesh size exceeds its current capacity.
+- Preserved ray casting, visibility polygon generation, radial falloff, render-target composition, and UI draw order.
+
+### Verification
+- Source review confirms the cache is only reused for the stable read-only collection returned by StationRoom, and transform changes invalidate the cached result.
+- Source review confirms the mesh array is passed with the active vertex count, not its full retained capacity.
+- Previous revision CI passed: .NET run #175 and lighting run #170, both successful on commit `4511ada6be6398cea0480544c1dc872cd31d94fc`.
+- The new renderer optimization commit `57d535bd92c433387fa0bc3a517a9c9535d52c12` requires fresh CI; do not claim it passes until its own .NET and lighting runs complete.
+- Native desktop MonoGame runtime and GPU profiling are unavailable here; no FPS or allocation-rate improvement is claimed as measured.
+
+### Outstanding issues
+- `LightProfileMaskBuilder.BuildCone()` still allocates sorted angle sets and visibility point lists each frame.
+- The renderer's retained mesh buffer is instance-owned and assumes the existing single-threaded MonoGame draw loop.
+- Actual flashlight cone, shadow silhouettes, and fullscreen composition still require visual inspection in a desktop runtime.
+- Inventory, equipment interaction, item pickup, and localization remain incomplete according to earlier development notes.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check .NET and lighting CI runs triggered by `57d535bd92c433387fa0bc3a517a9c9535d52c12`; inspect job logs and fix all failures before further optimization.
+2. Inspect `LightingGeometry.cs` and `LightingGeometryTests.cs` before optimizing `BuildCone()`. Preserve deterministic angular ordering, endpoint inclusion, blocker-vertex epsilon samples, and empty output when the light origin is inside a blocker.
+3. Add tests for cone boundary rays, blocker vertex visibility, and invalid blocker inputs before altering the visibility builder.
+4. Only then consider replacing per-frame `SortedSet<float>` allocation with a reusable scratch buffer and deterministic sort/deduplication. Ensure scratch storage is not shared across concurrent renderers.
+5. Profile the desktop build before and after any geometry-builder optimization; report measured allocations/frame and frame time rather than guessed performance.
+6. Keep all changes on `TLS/gpt`; do not alter other branches.
