@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Microsoft.Xna.Framework.Graphics;
 using TLS.GameObjects;
+using TLS.Systems;
 
 namespace TLS.GameData
 {
@@ -116,10 +117,33 @@ namespace TLS.GameData
                     (long)item.Y + item.Height > StationRoom.RoomHeight)
                     return false;
 
-                return type != RoomObjectType.Door ||
-                       (item.TargetRoom >= 0 && item.TargetRoom < roomCount &&
-                        item.TargetX >= 0 && item.TargetX < StationRoom.RoomWidth &&
-                        item.TargetY >= 0 && item.TargetY < StationRoom.RoomHeight);
+                if (type == RoomObjectType.Door)
+                    return item.TargetRoom >= 0 && item.TargetRoom < roomCount &&
+                           item.TargetX >= 0 && item.TargetX < StationRoom.RoomWidth &&
+                           item.TargetY >= 0 && item.TargetY < StationRoom.RoomHeight;
+
+                if (type == RoomObjectType.Item)
+                {
+                    if (!Enum.TryParse(item.ItemId, true, out InventoryItemKind itemKind) ||
+                        !Enum.IsDefined(typeof(InventoryItemKind), itemKind) ||
+                        itemKind == InventoryItemKind.None ||
+                        itemKind == InventoryItemKind.Flashlight ||
+                        itemKind == InventoryItemKind.Headwear ||
+                        itemKind == InventoryItemKind.Jacket ||
+                        itemKind == InventoryItemKind.Gloves ||
+                        itemKind == InventoryItemKind.Boots ||
+                        itemKind == InventoryItemKind.Accessory ||
+                        string.IsNullOrWhiteSpace(item.ObjectId) ||
+                        !WorldPickupState.IsValidId("room/" + item.ObjectId))
+                        return false;
+                }
+                else if (!string.IsNullOrWhiteSpace(item.ItemId) ||
+                         !string.IsNullOrWhiteSpace(item.ObjectId))
+                {
+                    return false;
+                }
+
+                return true;
             });
     }
 }
