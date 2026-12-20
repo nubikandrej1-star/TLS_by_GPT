@@ -219,7 +219,7 @@ namespace The_Last_Signal
             if (_messageTime > 0)
                 _messageTime = Math.Max(0f, _messageTime - (float)gameTime.ElapsedGameTime.TotalSeconds);
 
-            if (Pressed(keyboard, Keys.H))
+            if (Pressed(keyboard, Keys.Escape))
             {
                 _menuOpen = true;
                 IsMouseVisible = true;
@@ -664,7 +664,7 @@ namespace The_Last_Signal
                 _lightingRenderer?.Dispose();
                 _spriteBatch?.Dispose();
                 _pixel?.Dispose();
-                _playerTexture?.Dispose();\n                _hud?.Dispose();
+                _playerTexture?.Dispose();\n                _hud?.Dispose();\n                _hud?.Dispose();
             }
 
             base.Dispose(disposing);
