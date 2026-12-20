@@ -40,7 +40,8 @@ namespace The_Last_Signal
         private PauseMenu _pauseMenu = default!;
         private GameHud _hud = default!;
         private bool _menuOpen;
-        private bool _inventoryOpen;\n        private bool _equipmentOpen;
+        private bool _inventoryOpen;
+        private bool _equipmentOpen;
         private bool _gameOver;
         private int _selectedInventorySlot;
         private enum StartupState { Intro, MainMenu, Gameplay }
