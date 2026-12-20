@@ -124,7 +124,7 @@ namespace TLS.UI
         {
             DrawHeading(batch, "CURRENT RECORD", left + 24, top + 16);
             DrawLine(batch, "Location", location, left + 24, top + 38);
-            DrawLine(batch, "Power", powerRestored ? "ONLINE" : "OFFLINE", left + 24, top + 64);
+            DrawLine(batch, "Power", powerRestored ? "ONLINE" : "OFFLINE", left + 24, top + 45);
             DrawLine(batch, "Terminal", terminalRead ? "READ" : "UNREAD", left + 24, top + 90);
             DrawLine(batch, "Signal", signalFound ? "FOUND" : "UNKNOWN", left + 24, top + 116);
             batch.DrawString(_font, objective, new Vector2(left + 24, top + 148),
@@ -134,13 +134,13 @@ namespace TLS.UI
         private void DrawControls(SpriteBatch batch, int left, int top)
         {
             DrawHeading(batch, "KEY BINDINGS", left + 24, top + 18);
-            DrawLine(batch, "W  A  S  D", "Move", left + 24, top + 42);
+            DrawLine(batch, "W  A  S  D", "Move", left + 24, top + 28);
             DrawLine(batch, "LEFT SHIFT", "Run", left + 24, top + 64);
-            DrawLine(batch, "E", "Interact", left + 24, top + 86);
-            DrawLine(batch, "F5", "Save checkpoint", left + 24, top + 108);
-            DrawLine(batch, "F9", "Load checkpoint", left + 24, top + 130);
-            DrawLine(batch, "H", "Equipment", left + 24, top + 152);
-            DrawLine(batch, "ESC", "Pause / close menu", left + 24, top + 174);
+            DrawLine(batch, "E", "Interact", left + 24, top + 62);
+            DrawLine(batch, "F5", "Save checkpoint", left + 24, top + 79);
+            DrawLine(batch, "F9", "Load checkpoint", left + 24, top + 96);
+            DrawLine(batch, "H", "Equipment", left + 24, top + 113);
+            DrawLine(batch, "ESC", "Pause / close menu", left + 24, top + 130);
         }
 
         private void DrawFieldNotes(SpriteBatch batch, int left, int top)
