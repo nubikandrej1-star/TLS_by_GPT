@@ -134,7 +134,14 @@ namespace TLS.GameObjects
 
         public void Draw(SpriteBatch spriteBatch)
         {
-            // Floor seams belong behind room props, never on top of furniture.
+            // Paint the floor first, then its seams, then props. This keeps the
+            // surface details visible without drawing them over furniture.
+            foreach (RoomObject floor in _objects)
+            {
+                if (floor.Type == RoomObjectType.Floor)
+                    DrawTexturedObject(spriteBatch, floor, floor.Color);
+            }
+
             for (int x = 24; x < RoomWidth - 20; x += 32)
             {
                 spriteBatch.Draw(_pixel, new Rectangle(x, 22, 18, 2), new Color(91, 104, 111, 125));
@@ -145,6 +152,9 @@ namespace TLS.GameObjects
 
             foreach (RoomObject obj in _objects)
             {
+                if (obj.Type == RoomObjectType.Floor)
+                    continue;
+
                 Color color = obj.Color;
                 if (obj.Type == RoomObjectType.Door && obj.RequiresPower && !PowerRestored)
                     color = new Color(105, 35, 42);
