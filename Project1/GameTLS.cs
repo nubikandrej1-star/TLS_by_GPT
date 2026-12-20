@@ -32,6 +32,7 @@ namespace The_Last_Signal
         private readonly GeneratorPowerSystem _generator = new GeneratorPowerSystem();
         private PlayerSurvivalState _survival = new PlayerSurvivalState();
         private PlayerInventory _inventory = new PlayerInventory();
+        private readonly WorldPickupState _worldPickups = new WorldPickupState();
         private RadioAudioSystem? _radioAudio;
         private KeyboardState _previousKeyboard;
         private string _message = "You are alone. Find out why the station went silent.";
@@ -382,7 +383,7 @@ namespace The_Last_Signal
             _player.Update(gameTime, keyboard, room);
 
             if (Pressed(keyboard, Keys.E))
-                _interactionSystem.Interact(_player.Bounds, _player.TeleportTo);
+                _interactionSystem.Interact(_player.Bounds, _player.TeleportTo, _inventory, _worldPickups);
 
             _previousKeyboard = keyboard;
             _previousMouse = mouse;
