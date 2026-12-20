@@ -1025,3 +1025,40 @@ Finish consolidating the radio/HUD/lighting work without reverting the JSON-driv
 4. Verify that the player flashlight, occlusion blockers, atmosphere pass, inventory overlay, radio panel, game-over screen, and pause menu render in the correct order.
 5. If visual inspection finds another overlay defect, trace its exact draw call and viewport bounds before changing it.
 6. Profile CPU allocations and frame time in `LightingRenderer.Render()` and `LightProfileMaskBuilder.BuildCone()` before implementing further optimization.
+
+
+## Stage: gameplay viewport clearance and static lighting-geometry reuse (2026-12-20)
+
+### Pre-development analysis
+- Re-read the project rules and checked the active `TLS/gpt` branch, current source, and latest Actions status.
+- The lighting geometry workflow passed on commit `bd9e60ba0e14b037f449d55a79cdf17dcd85c8ab`; the .NET workflow was still executing its gameplay/save tests after a successful Release build.
+- Inspected `GameTLS.GetGameViewport()`, `GameHud.DrawTopHud()`, `GameHud.DrawSurvivalBars()`, `GameHud.DrawInventoryOverlay()`, `GameTLS.Draw()`, `StationRoom.GetLightBlockers()`, `LightingRenderer.Render()`, and `LightProfileMaskBuilder.BuildCone()`.
+- Confirmed a layout mismatch: the top HUD reserved 44 pixels, while survival meters were drawn from y=49 through y=71. The meters therefore occupied the upper part of the world viewport, which could make the game scene appear covered/cropped by UI.
+- Confirmed the inventory panel was a centered, opaque 510x360 rectangle, covering more than half of the 960x540 screen area while open.
+- Confirmed `StationRoom.GetLightBlockers()` rebuilt and validated the same immutable room polygons on every draw, causing avoidable per-frame allocations before the lighting renderer's own scaling work.
+
+### Implemented
+- Expanded the top HUD backing band to 78 pixels and moved its separator to y=77.
+- Updated `GetGameViewport()` to reserve an 80-pixel top safe area and a 48-pixel bottom band, vertically centering the world inside the remaining usable region. The survival bars no longer cover the world viewport.
+- Reworked the inventory overlay into a right-aligned side drawer, clamped for smaller windows, and reduced its content columns so the center of the game remains visible.
+- Cached each station room's light-blocker polygons once during construction. `GetLightBlockers()` now returns the immutable cached collection instead of allocating a new list and revalidating polygons every frame.
+- Kept explicit `BlocksLight` metadata and collision behavior unchanged.
+
+### Verification
+- Source-level checks confirm the viewport safe area is larger than the complete survival-meter draw range and that inventory is no longer centered.
+- Source-level checks confirm light blocker construction occurs once in the StationRoom constructor and the draw path reuses the cached collection.
+- CI for this revision must pass before compile/test success is claimed.
+- Desktop MonoGame visual inspection is still unavailable; the new layout is source-verified but not visually confirmed in a running game.
+
+### Known limitations
+- `LightingRenderer.Render()` still allocates scaled blocker polygons, ray-angle sets, visibility points, and a mesh each frame. Further optimization requires profiling and careful cache invalidation around player position, blocker geometry, radius, cone direction, and display scale.
+- The inventory drawer remains an overlay by design, but now leaves the central play area visible.
+- Fullscreen runtime behavior and UI readability on very small windows still need desktop verification.
+
+### NEXT DEVELOPMENT INSTRUCTIONS
+1. Check both CI workflows for this commit and inspect failed job logs. Require Release build, gameplay/save tests, and lighting tests to pass.
+2. Review the new HUD safe-area math at 960x540, 1280x720, and small supported window sizes. Add pure layout tests if a reusable layout helper is introduced.
+3. Inspect `StationRoom` construction and all room-object mutation paths. If room objects can later change their light-blocking bounds at runtime, add explicit invalidation/rebuild rather than silently returning stale polygons.
+4. Profile `LightingRenderer.Render()` and `LightProfileMaskBuilder.BuildCone()` before optimizing further. Prefer reusable buffers or a scale-aware geometry API over caching visibility results that depend on player position.
+5. Launch the desktop game when available and visually inspect the HUD, inventory drawer, world bounds, atmosphere pass, lighting, and pause/game-over layering.
+6. Preserve the concept's atmosphere, room interactions, save compatibility, and UI-after-lighting render order.
