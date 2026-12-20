@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace TLS.Systems
 {
@@ -22,14 +21,6 @@ namespace TLS.Systems
 
             _collected.Add(worldItemId);
             return true;
-        }
-
-        public bool TryMarkCollected(string worldItemId)
-        {
-            if (!IsValidId(worldItemId))
-                return false;
-
-            return _collected.Add(worldItemId);
         }
 
         /// <summary>
