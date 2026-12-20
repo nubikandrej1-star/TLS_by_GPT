@@ -115,5 +115,16 @@
     "targetX": 505,
     "targetY": 270,
     "interactionText": "Press E to open the door"
+  },
+  {
+    "type": "Item",
+    "x": 420,
+    "y": 250,
+    "width": 20,
+    "height": 20,
+    "colorR": 164,
+    "colorG": 112,
+    "colorB": 105,
+    "itemId": "medkit"
   }
 ]
