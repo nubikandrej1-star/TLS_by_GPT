@@ -343,20 +343,8 @@ namespace The_Last_Signal
                 return;
             }
 
-            string[] knownWorldItemIds = _rooms
-                .SelectMany(stationRoom => stationRoom.GetWorldItemIds())
-                .ToArray();
-            if (!_worldPickups.TryRestoreSnapshot(data!.CollectedWorldItemIds, knownWorldItemIds))
-            {
-                SetMessage("Save file contains invalid world pickup data.");
-                return;
-            }
-
-            foreach (StationRoom stationRoom in _rooms)
-                stationRoom.RemoveCollectedWorldItems(_worldPickups.CollectedIds);
-
-            // Restore inventory atomically before applying the remaining validated snapshot.
-            if (!_inventory.TryRestoreSnapshot(
+            var candidateInventory = new InventoryComponent();
+            if (!candidateInventory.TryRestoreSnapshot(
                 data!.InventoryItems,
                 data.EquippedFlashlight,
                 data.EquippedRadio))
@@ -364,6 +352,23 @@ namespace The_Last_Signal
                 SetMessage("Save file contains invalid inventory data.");
                 return;
             }
+
+            string[] knownWorldItemIds = _rooms
+                .SelectMany(stationRoom => stationRoom.GetWorldItemIds())
+                .ToArray();
+            if (!_worldPickups.TryRestoreSnapshot(data.CollectedWorldItemIds, knownWorldItemIds))
+            {
+                SetMessage("Save file contains invalid world pickup data.");
+                return;
+            }
+
+            // Both snapshots are validated before either live subsystem is changed.
+            _inventory.TryRestoreSnapshot(
+                data.InventoryItems,
+                data.EquippedFlashlight,
+                data.EquippedRadio);
+            foreach (StationRoom stationRoom in _rooms)
+                stationRoom.RemoveCollectedWorldItems(_worldPickups.CollectedIds);
 
             _progression.CurrentRoomIndex = data.RoomIndex;
             _player.TeleportTo(data.PlayerPosition);
