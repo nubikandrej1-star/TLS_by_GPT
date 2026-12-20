@@ -41,7 +41,7 @@ namespace TheLastSignal.Tests
         }
 
         [Fact]
-        public void TrySave_WritesVersionTwoCheckpointAndRoundTrips()
+        public void TrySave_WritesVersionThreeCheckpointAndRoundTrips()
         {
             SaveData expected = new SaveData(
                 2, new Vector2(100.5f, 80.25f), true, true, true, true,
